@@ -1,0 +1,304 @@
+/* Akrostiş — çekirdek mantık (DOM yok). Tarayıcıda window.Core, Node'da globalThis.Core.
+ * Veri: root.AKROSTIS_DATA = { tiers: { "1": "ev su ...", ..., "0": "..." }, mains: "kedi masa ...", related: { kedi: [...] } }
+ *   tiers: nadirlik kademesi -> boşlukla ayrılmış kök kelimeler. 1 çok yaygın ... 10 çok nadir, 0 = frekansı bilinmiyor.
+ */
+(function (root) {
+  'use strict';
+
+  // ---------- Türkçe harf işlemleri ----------
+  const lower = (s) => String(s).toLocaleLowerCase('tr-TR');
+  const upper = (s) => String(s).toLocaleUpperCase('tr-TR');
+  // Şapkalı harfleri düzleştir; birleşik nokta (i̇) gibi kalıntıları temizle.
+  const normalize = (s) =>
+    lower(String(s).normalize('NFC').trim())
+      .replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u')
+      .replace(/̇/g, '');
+  const LETTERS_RE = /^[abcçdefgğhıijklmnoöprsştuüvyz]+$/;
+  const firstChar = (w) => (w ? w[0] : ''); // Türkçe harflerin hepsi tek UTF-16 birimi
+  const isTurkishWord = (w) => LETTERS_RE.test(w);
+
+  // ---------- Kurallar ----------
+  const RULES = {
+    // Puan — bkz. scoreWord ve docs/PUANLAMA.md
+    rarityTable: [0, 10, 14, 20, 30, 45, 65, 90, 120, 160, 200], // kademe 1..10 → nadirlik puanı
+    unknownRarity: 8,        // derlemlerde hiç geçmeyen sözlük kelimesi
+    unknownDerivedRarity: 5, // …ama fiilden kolay türetilmiş (-ma, -ış) ise
+    relatedBonus: 30,        // ana kelimeyle anlam ilişkisi (KeNet / eş anlamlılar)
+    speedMax: 20,            // en hızlı cevapta hız puanı
+    speedGrace: 3,           // bu süreye kadar tam hız puanı (sn)
+    speedWindow: 12,         // sonra bu sürede sıfıra iner (sn)
+    comboStep: 0.1,
+    comboCap: 10,            // seri çarpanı en fazla ×2
+    goldMult: 2,             // altın harf
+    goldChance: 0.4,         // 2. turdan itibaren bir kelimede altın harf olma olasılığı
+    hintCost: 15,            // ipucu puanı
+    dailyLengths: [4, 5, 5, 6, 7], // günün oyunu: 5 kelime
+    passPenalty: 30,
+    wordBonusPerLetter: 15, // kelimenin tüm harflerini hatasız bitirince harf başına bonus
+    maxStrikes: 3,
+    lifeOnCleanWord: true,  // kusursuz kelime serisi hak geri verir (en fazla maxStrikes)
+    cleanWordsForLife: 3,   // kaç kusursuz kelimede 1 hak
+    timeStart: 18,          // ilk tur harf başına süre (sn)
+    timeFloor: 9,          // en kısa harf başı süre (sn)
+    timeDecay: 0.055,        // tur başına süre çarpanı azalması (üstel)
+    hardLetterBonus: 0.6,   // az kelimeli harflere en fazla bu oranda ek süre
+    typoGrace: true,        // sözlükteki bir kelimeye 1 harf uzaktaysa hak yemez, öneri gösterilir
+    minMainLen: 3,
+    maxMainLen: 8
+  };
+
+  // ---------- Veri ----------
+  const DICT = new Map();          // kelime -> kademe (0..10)
+  let MAIN_WORDS = [];
+  const RELATED = new Map();       // ana kelime -> Set(kelime)
+  const BY_LEN = new Map();        // uzunluk -> ana kelimeler (sıklık sırasıyla)
+  const RANK = new Map();          // ana kelime -> sıklık sırası (0 en yaygın)
+  const LETTER_TIME = new Map();   // baş harf -> süre çarpanı (1 … 1+hardLetterBonus)
+
+  function load(data) {
+    DICT.clear(); RELATED.clear(); BY_LEN.clear(); RANK.clear(); LETTER_TIME.clear();
+    const tiers = (data && data.tiers) || {};
+    // Önce yaygın kademeler: bir kelime iki kademede varsa küçük (yaygın) olan geçerli
+    const order = Object.keys(tiers).map(Number).sort((a, b) => (a === 0) - (b === 0) || a - b);
+    for (const t of order) {
+      for (const raw of String(tiers[t]).split(/\s+/)) {
+        const w = normalize(raw);
+        if (w && isTurkishWord(w) && !DICT.has(w)) DICT.set(w, t);
+      }
+    }
+    MAIN_WORDS = String((data && data.mains) || '').split(/\s+/).map(normalize)
+      .filter((w) => w && !w.includes('ğ') && DICT.has(w) &&
+        w.length >= RULES.minMainLen && w.length <= RULES.maxMainLen);
+    MAIN_WORDS = [...new Set(MAIN_WORDS)];
+    MAIN_WORDS.forEach((w, i) => RANK.set(w, i));
+    // Harf zorluğu: o harfle başlayan yaygın (kademe 1-5) kelime sayısı azsa süre uzar
+    const cnt = new Map();
+    for (const [w, t] of DICT) if (t >= 1 && t <= 5) cnt.set(w[0], (cnt.get(w[0]) || 0) + 1);
+    const avg = [...cnt.values()].reduce((a, b) => a + b, 0) / Math.max(cnt.size, 1);
+    for (const [l, n] of cnt) {
+      LETTER_TIME.set(l, Math.min(1 + RULES.hardLetterBonus, Math.max(1, Math.pow(avg / n, 0.35))));
+    }
+    for (const w of MAIN_WORDS) {
+      if (!BY_LEN.has(w.length)) BY_LEN.set(w.length, []);
+      BY_LEN.get(w.length).push(w);
+    }
+    const rel = (data && data.related) || {};
+    for (const [k, list] of Object.entries(rel)) {
+      const key = normalize(k);
+      const arr = Array.isArray(list) ? list : String(list).split(/\s+/);
+      const set = new Set(arr.map(normalize).filter((w) => w && w !== key));
+      if (set.size) RELATED.set(key, set);
+    }
+    api.MAIN_WORDS = MAIN_WORDS;
+    return { words: DICT.size, mains: MAIN_WORDS.length, related: RELATED.size };
+  }
+
+  const isRelated = (main, w) => {
+    const s = RELATED.get(main);
+    return !!(s && s.has(w));
+  };
+  // Kademe 0 = sözlükte var ama 6 derlemin hiçbirinde (~290 milyon kelime) geçmiyor: tanım gereği nadir.
+  // İstisna: fiilden kolayca türetilen -ma/-me/-ış/-iş… biçimleri (tanıtış, salçalama) orta kademe sayılır,
+  // yoksa her fiile ek getirerek bedava "nadir" puan toplanırdı.
+  const PRODUCTIVE_END = /(?:m[ae]|[ıiuü]ş|[ıiuü]m|l[ae]t)$/;
+  const rarityOf = (w) => {
+    const t = DICT.get(w);
+    if (t === undefined) return null;
+    if (t === 0) return PRODUCTIVE_END.test(w) ? RULES.unknownDerivedRarity : RULES.unknownRarity;
+    return Math.min(Math.max(t, 1), 10);
+  };
+  // Nadirlik adı (arayüz ve defter için)
+  const RARITY_LABELS = [
+    { min: 9, key: 'hazine', name: 'hazine' },
+    { min: 7, key: 'cok', name: 'çok nadir' },
+    { min: 5, key: 'nadir', name: 'nadir' },
+    { min: 3, key: 'bilinen', name: 'bilinen' },
+    { min: 1, key: 'yaygin', name: 'yaygın' }
+  ];
+  const rarityLabel = (r) => RARITY_LABELS.find((x) => r >= x.min) || RARITY_LABELS[RARITY_LABELS.length - 1];
+
+  // ---------- Puan ----------
+  // Nadirlik ana puandır (dışbükey tablo: nadir kelime yaygının 10-20 katı).
+  // Seri çarpanı sadece nadirlik + akrabaya uygulanır; hız küçük bir ektir. Altın harf hepsini ×2 yapar.
+  const rarityPoints = (r) => RULES.rarityTable[Math.min(Math.max(Math.round(r), 1), 10)];
+  const comboMult = (streak) => 1 + RULES.comboStep * Math.min(Math.max(streak, 0), RULES.comboCap);
+  const speedPoints = (sec) => {
+    const x = 1 - Math.max(0, sec - RULES.speedGrace) / RULES.speedWindow;
+    return Math.round(RULES.speedMax * Math.min(1, Math.max(0, x)));
+  };
+  function scoreWord({ rarity, related, seconds, streak, gold = false }) {
+    const r = rarityPoints(rarity);
+    const b = related ? RULES.relatedBonus : 0;
+    const s = speedPoints(seconds);
+    const m = comboMult(streak);
+    const g = gold ? RULES.goldMult : 1;
+    return { rarity: r, related: b, speed: s, mult: m, gold: g, total: Math.round(((r + b) * m + s) * g) };
+  }
+
+  // ---------- Yazım hatası yakını ----------
+  // w'ye tek düzenleme (silme, ekleme, değiştirme, yer değiştirme) uzaklıktaki sözlük kelimesi.
+  // Baş harf korunur (aynı harfle başlamalı). En yaygın (kademesi en küçük) aday döner.
+  const ALPHA = 'abcçdefgğhıijklmnoöprsştuüvyz';
+  function nearestWord(w, letter, main, used) {
+    if (w.length < 3) return null;
+    let best = null, bestTier = 99;
+    const consider = (c) => {
+      if (c[0] !== letter || c === main || (used && used.has(c))) return;
+      const t = DICT.get(c);
+      if (t === undefined) return;
+      const rank = t === 0 ? 11 : t;
+      if (rank < bestTier) { best = c; bestTier = rank; }
+    };
+    for (let i = 0; i < w.length; i++) {
+      consider(w.slice(0, i) + w.slice(i + 1));                                    // silme
+      if (i < w.length - 1) consider(w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2)); // yer değiştirme
+      for (const ch of ALPHA) {
+        if (ch !== w[i]) consider(w.slice(0, i) + ch + w.slice(i + 1));            // değiştirme
+        consider(w.slice(0, i) + ch + w.slice(i));                                 // ekleme
+      }
+    }
+    for (const ch of ALPHA) consider(w + ch);
+    return best;
+  }
+
+  // ---------- Çekimli form → kök ----------
+  // Puan verilmez ama hak da yenmez: oyuncuya kökü yazması söylenir. Kuyruk Türkçe çekim eki
+  // kalıbına uymalı (uydurma kelimeler hak yemeye devam etsin diye).
+  const NOUN_TAIL = new RegExp('^(?:l[ae]r)?(?:[ıiuü]m[ıiuü]z|[ıiuü]n[ıiuü]z|s[ıiuü]|[ıiuü]m|[ıiuü]n|[ıiuü]|m|n|l[ae]r[ıi])?' +
+    '(?:n?d[ae]n|n?t[ae]n|n?d[ae]|n?t[ae]|[yn]?[ae]|[yn]?[ıiuü]|n[ıiuü]n|[ıiuü]n|y?l[ae]|c[ae]|ç[ae]|d[ae]ki|t[ae]ki|ki)?' +
+    '(?:d[ıiuü]r|t[ıiuü]r|y?d[ıiuü]|y?m[ıiuü]ş|s[ıiuü]n)?$');
+  const VERB_TAIL = new RegExp('^(?:[ıiuü]?yor|d[ıiuü]|t[ıiuü]|y?[ae]c[ae][kğ]|[ae]r|[ıiuü]r|r|m[ıiuü]ş|y?[ae]bil[ıiuü]r|' +
+    'm[ae]z|m[ae]d[ıiuü]|m[ae]y[ıiuü]p|m[ae]|y?[ıiuü]p|y?[ae]n|m[ae]k|y?[ae]l[ıi]m|s[ae]|y?[ae])' +
+    '(?:d[ıiuü]|t[ıiuü]|m[ıiuü]ş|s[ae])?' +
+    '(?:[ıiuü]?m|s[ıiuü]n|[ıiuü]z|s[ıiuü]n[ıiuü]z|l[ae]r|n[ıiuü]z|k|n)?$');
+  const SOFT = { b: 'p', c: 'ç', d: 't', ğ: 'k', g: 'k' };
+  // Önce isim kökü (en uzun), yoksa fiil (mastar) aranır: ağaçlar → ağaç (ağaçlamak değil)
+  function rootOf(w) {
+    let verb = null;
+    for (let L = w.length - 1; L >= 2; L--) {
+      const p = w.slice(0, L), tail = w.slice(L);
+      if (tail.length > 10) break;
+      const soft = SOFT[p[L - 1]] ? p.slice(0, -1) + SOFT[p[L - 1]] : null;
+      if (NOUN_TAIL.test(tail)) {
+        if (DICT.has(p)) return p;
+        if (soft && DICT.has(soft)) return soft;
+      }
+      if (!verb && VERB_TAIL.test(tail)) {
+        for (const stem of soft ? [p, soft] : [p]) {
+          for (const inf of [stem + 'mak', stem + 'mek']) if (!verb && DICT.has(inf)) verb = inf;
+        }
+      }
+    }
+    return verb;
+  }
+
+  // ---------- Doğrulama ----------
+  // strike: true → hata hakkı yer. Yazım/kural hataları (harf, tekrar, ana kelime) hak yemez.
+  function validate(input, { letter, main, used }) {
+    const w = normalize(input);
+    if (!w) return { ok: false, reason: 'empty', strike: false };
+    if (!isTurkishWord(w)) return { ok: false, reason: 'chars', strike: false, word: w };
+    if (firstChar(w) !== letter) return { ok: false, reason: 'letter', strike: false, word: w };
+    if (w === main) return { ok: false, reason: 'main', strike: false, word: w };
+    if (used && used.has(w)) return { ok: false, reason: 'used', strike: false, word: w };
+    if (w.length < 2) return { ok: false, reason: 'short', strike: false, word: w };
+    if (!DICT.has(w)) {
+      const root = rootOf(w);
+      const near = RULES.typoGrace ? nearestWord(w, letter, main, used) : null;
+      // İkisi de varsa: yazım adayı belirgin şekilde daha yaygınsa onu öner (kalme → kalem, 'kal' değil)
+      const tierOf = (x) => { const t = DICT.get(x); return t === 0 ? 11 : t; };
+      if (near && (!root || tierOf(near) + 1 < tierOf(root))) {
+        return { ok: false, reason: 'typo', strike: false, word: w, suggestion: near };
+      }
+      if (root) return { ok: false, reason: 'inflected', strike: false, word: w, suggestion: root };
+      return { ok: false, reason: 'unknown', strike: true, word: w };
+    }
+    return { ok: true, word: w, rarity: rarityOf(w), related: isRelated(main, w) };
+  }
+
+  // ---------- Zorluk ----------
+  const HARD = new Set([...'çöşüjvyz']);
+  const hardCount = (w) => { let n = 0; for (const c of w) if (HARD.has(c)) n++; return n; };
+  // Tur numarasına (0'dan) göre ana kelime uzunluk aralığı
+  const lengthRange = (round) =>
+    round < 2 ? [3, 4] : round < 4 ? [4, 5] : round < 7 ? [5, 6] : round < 10 ? [5, 7] : [6, 8];
+  // Harf başına süre (sn): turla üstel azalır (20 → 9), az kelimeli harflerde uzar. 0,5 sn'ye yuvarlanır.
+  const baseSeconds = (round) =>
+    RULES.timeFloor + (RULES.timeStart - RULES.timeFloor) * Math.exp(-RULES.timeDecay * Math.max(0, round));
+  const letterFactor = (letter) => LETTER_TIME.get(letter) || 1;
+  const secondsPerLetter = (round, letter) => Math.round(baseSeconds(round) * letterFactor(letter) * 2) / 2;
+
+  // Ana kelimeler sıklığa göre sıralı gelir. İlk turlarda sadece en yaygınlar sorulur,
+  // havuz tur ilerledikçe genişler (az bilinen kelimeler ancak ileride çıkar).
+  const rankLimit = (round) => 600 + 250 * Math.max(0, round);
+
+  function pickMain(round, rng = Math.random, recent = []) {
+    const [lo, hi] = lengthRange(round);
+    const recentSet = new Set(recent);
+    const maxRank = rankLimit(round);
+    let pool = [];
+    for (let L = lo; L <= hi; L++) {
+      for (const w of BY_LEN.get(L) || []) if (!recentSet.has(w) && RANK.get(w) < maxRank) pool.push(w);
+    }
+    if (pool.length < 20) {
+      for (let L = lo; L <= hi; L++) for (const w of BY_LEN.get(L) || []) if (!recentSet.has(w) && !pool.includes(w)) pool.push(w);
+    }
+    if (!pool.length) pool = MAIN_WORDS.filter((w) => !recentSet.has(w));
+    if (!pool.length) pool = MAIN_WORDS;
+    const hardBias = Math.min(round * 0.2, 2.5);
+    let total = 0;
+    const weights = pool.map((w) => { const x = 1 + hardCount(w) * hardBias; total += x; return x; });
+    let x = rng() * total;
+    for (let i = 0; i < pool.length; i++) { x -= weights[i]; if (x < 0) return pool[i]; }
+    return pool[pool.length - 1];
+  }
+
+  // ---------- Tohumlu rastgelelik ve günün oyunu ----------
+  const hash = (str) => { let h = 2166136261; for (const c of str) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  function rngFor(seed) { // mulberry32
+    let a = typeof seed === 'number' ? seed >>> 0 : hash(String(seed));
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  const dayKey = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  // Herkese aynı: tarih tohumuyla 5 yaygın ana kelime ve altın harf yerleri
+  function dailyPlan(key) {
+    const rng = rngFor('akrostis:' + key);
+    const words = [], gold = [];
+    for (const L of RULES.dailyLengths) {
+      const pool = (BY_LEN.get(L) || []).filter((w) => RANK.get(w) < 1500 && !words.includes(w));
+      const w = pool.length ? pool[Math.floor(rng() * pool.length)] : (BY_LEN.get(L) || MAIN_WORDS)[0];
+      words.push(w);
+      gold.push(words.length >= 2 && rng() < 0.6 ? Math.floor(rng() * w.length) : -1);
+    }
+    return { key, words, gold };
+  }
+  // Sonsuz oyunda altın harf: ilk turda yok, sonra goldChance olasılıkla bir harf
+  const goldIndex = (round, word, rng = Math.random) =>
+    round >= 1 && rng() < RULES.goldChance ? Math.floor(rng() * word.length) : -1;
+
+  // İpucu: önce ana kelimenin akrabası, yoksa bilinen ama sıradan olmayan (kademe 3-5) bir kelime.
+  function hintFor(main, letter, used) {
+    const ok = (w) => w[0] === letter && w !== main && !(used && used.has(w)) && w.length >= 3 && DICT.has(w);
+    const rel = [...(RELATED.get(main) || [])].filter(ok);
+    if (rel.length) {
+      rel.sort((a, b) => (DICT.get(a) || 11) - (DICT.get(b) || 11));
+      return { word: rel[0], related: true };
+    }
+    let best = null;
+    for (const [w, t] of DICT) {
+      if (t >= 3 && t <= 5 && ok(w) && (!best || t > DICT.get(best))) { best = w; if (t === 5) break; }
+    }
+    return best ? { word: best, related: false } : null;
+  }
+
+  const api = {
+    lower, upper, normalize, firstChar, isTurkishWord, RULES, DICT, RELATED, MAIN_WORDS,
+    load, isRelated, nearestWord, rootOf, rarityOf, rarityLabel, rarityPoints, comboMult, speedPoints, scoreWord, validate,
+    dayKey, rngFor, dailyPlan, hintFor, goldIndex,
+    hardCount, lengthRange, secondsPerLetter, baseSeconds, letterFactor, pickMain, rankLimit, RANK
+  };
+  root.Core = api;
+  if (root.AKROSTIS_DATA) load(root.AKROSTIS_DATA);
+})(typeof window !== 'undefined' ? window : globalThis);

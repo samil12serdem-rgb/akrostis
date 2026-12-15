@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#F4EEE3">
+<title>Akrostiş</title>
+<meta name="claude:search" content="Akrostiş, mobil için Türkçe bir kelime oyunu. Ekrana bir ana kelime gelir; oyuncu süre dolmadan her harfiyle başlayan bir kelime yazar. Nadir ve ana kelimeyle ilgili kelimeler daha çok puan getirir; 3 hak, günlük bulmaca, kelime defteri ve unvanlar var. Sade kâğıt zemin ve harf taşları görünümünde.">
+<meta name="description" content="Kelimenin her harfiyle başlayan bir kelime yaz. Nadir kelime, akraba kelime ve hız daha çok puan.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- Bricolage Grotesque (SIL OFL 1.1). Font CSS'e gömülü: dosyadan açınca (file://) ve çevrimdışı da çalışır. -->
+<link rel="stylesheet" href="fonts/font.css?v=6">
+<style>
+  /* Tasarım sistemi (Aşama 4): sıcak kâğıt zemin, mürekkep, tek vurgu (kobalt), tek font ailesi.
+     Yüzey katmanı ve yumuşak gölge "dokunulabilir taş" hissi verir; süsleme yok. */
+  :root {
+    --bg: #F4EEE3;
+    --surface: #FBF8F2;
+    --ink: #1A1814;
+    --ink-2: rgba(26, 24, 20, .64);   /* zemin üstünde ≥ 4.5:1 */
+    --ink-3: rgba(26, 24, 20, .42);
+    --line: rgba(26, 24, 20, .11);
+    --line-2: rgba(26, 24, 20, .22);
+    --accent: #2443C4;
+    --accent-soft: rgba(36, 67, 196, .09);
+    --on-dark: #FBF8F2;
+    --r-sm: 10px; --r: 14px; --r-lg: 20px;
+    --lift: 0 1px 0 rgba(26, 24, 20, .05), 0 8px 20px -12px rgba(26, 24, 20, .28);
+    --key: 0 2px 0 var(--line-2);
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --spring: cubic-bezier(.34, 1.4, .5, 1);
+    --app-h: 100dvh;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Oyun ekranı ---------- */
+  .app {
+    height: var(--app-h);
+    max-width: 480px;
+    margin: 0 auto;
+    padding: max(16px, env(safe-area-inset-top)) 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+  .scorebox { display: flex; flex-direction: column; line-height: 1; }
+  .scorebox small { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+  .score { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+  .meta { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .pill {
+    height: 30px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center;
+    font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .round:empty { display: none; }
+  .round { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); }
+  .combo { background: var(--accent-soft); color: var(--accent); opacity: 0; transform: scale(.85); transition: opacity .3s var(--ease), transform .35s var(--spring); }
+  .combo.on { opacity: 1; transform: none; }
+  .lives { display: flex; gap: 5px; padding: 0 2px 0 4px; }
+  .lives i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: background .4s var(--ease), box-shadow .4s var(--ease); }
+  .lives i.lost { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+  .lives i.drop { animation: drop 480ms var(--ease); }
+
+  .timer { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .timer .fill { height: 100%; border-radius: 4px; background: var(--accent); transform-origin: left center; transition: background .4s var(--ease); }
+  .timer.low .fill { background: var(--ink); }
+
+  .stage { margin-top: 3vh; display: flex; flex-direction: column; gap: 16px; }
+  @media (hover: hover) and (min-height: 640px) { .stage { margin-top: 12vh; } }
+  .tiles { display: flex; justify-content: center; gap: 6px; padding-top: 6px; }
+  .tiles[data-len="7"], .tiles[data-len="8"] { gap: 4px; } /* 320 px'te 8 harf de rahat sığsın */
+  .tile {
+    position: relative;
+    flex: 1 1 0; max-width: 56px; min-width: 0;
+    aspect-ratio: 4 / 5;
+    display: grid; place-items: center;
+    background: var(--surface);
+    border-radius: var(--r-sm);
+    box-shadow: inset 0 0 0 1px var(--line), var(--key);
+    font-size: clamp(20px, 7.2vw, 30px);
+    font-weight: 750;
+    line-height: 1;
+    transition: background .3s var(--ease), color .3s var(--ease), box-shadow .3s var(--ease), transform .35s var(--spring);
+  }
+  .tile.active { color: var(--accent); background: #fff; box-shadow: inset 0 0 0 2px var(--accent), 0 6px 16px -6px rgba(36, 67, 196, .45); transform: translateY(-4px); }
+  .tile.done { background: var(--ink); color: var(--on-dark); box-shadow: 0 2px 0 #000; }
+  .tile.related { background: var(--accent); color: var(--on-dark); box-shadow: 0 2px 0 #18308F; }
+  .tile.skipped { background: transparent; color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--line-2); }
+  .tile.gold { box-shadow: inset 0 0 0 2px var(--accent), var(--key); }
+  .tile.gold.active { box-shadow: inset 0 0 0 2px var(--accent), 0 6px 16px -6px rgba(36, 67, 196, .45); }
+  .tile.gold::after {
+    content: '×2'; position: absolute; top: -9px; right: -6px;
+    font-size: 11px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 8px;
+    background: var(--accent); color: var(--on-dark); box-shadow: 0 0 0 2px var(--bg);
+  }
+  .tile.done.gold, .tile.related.gold { box-shadow: 0 2px 0 #000; }
+  .tile.rare::before {
+    content: ''; position: absolute; left: 25%; right: 25%; bottom: 7px; height: 3px; border-radius: 2px;
+    background: var(--accent);
+  }
+  .tile.related.rare::before { background: var(--on-dark); }
+  .tile.enter { animation: tileIn 480ms var(--spring) both; animation-delay: calc(var(--i) * 45ms); }
+  .tile.glow { animation: glow 520ms var(--ease); }
+  @media (min-width: 600px) { .tiles .tile { max-width: 70px; font-size: 36px; border-radius: var(--r); } .tiles { gap: 8px; } }
+
+  .feedback { min-height: 46px; line-height: 1.35; text-align: center; font-size: 16px; color: var(--ink-2); }
+  .feedback b { color: var(--ink); font-weight: 700; }
+  .feedback .tag { color: var(--accent); font-weight: 600; }
+  .feedback .warn { color: var(--ink); font-weight: 700; }
+  .feedback .muted { color: var(--ink-3); }
+  .feedback .sub { display: block; font-size: 13.5px; color: var(--ink-3); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .feedback .new { color: var(--on-dark); background: var(--accent); border-radius: 6px; padding: 1px 6px; font-size: 12.5px; font-weight: 700; vertical-align: 1px; }
+  .feedback.show { animation: blurIn 320ms var(--ease) both; }
+
+  .entry { display: grid; gap: 10px; }
+  .field { position: relative; }
+  .entry input {
+    width: 100%; height: 58px;
+    font-size: 19px; /* 16px+ : iOS yakınlaştırmasın */
+    font-weight: 500;
+    padding: 0 64px 0 18px;
+    border: 0; border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--line-2), var(--lift);
+    outline: none;
+    transition: box-shadow .25s var(--ease);
+  }
+  .entry input::placeholder { color: var(--ink-3); font-weight: 400; }
+  .entry input:focus { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px rgba(36, 67, 196, .14), var(--lift); }
+  .entry input:disabled { opacity: .6; }
+  .go {
+    position: absolute; right: 7px; top: 7px; width: 44px; height: 44px;
+    display: grid; place-items: center; border: 0; border-radius: 11px; cursor: pointer;
+    background: var(--ink); color: var(--on-dark); transition: transform .2s var(--ease), opacity .2s;
+  }
+  .go:active { transform: scale(.92); }
+  .go svg { width: 20px; height: 20px; }
+  .entry.shake .field { animation: shake 420ms var(--ease); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pass {
+    height: 46px; padding: 0 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 0; border-radius: 12px; background: transparent; cursor: pointer;
+    box-shadow: inset 0 0 0 1.5px var(--line-2);
+    font-size: 15.5px; font-weight: 600; color: var(--ink);
+    transition: background .2s var(--ease);
+  }
+  .pass .cost { font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .pass:active { background: var(--accent-soft); }
+  .pass:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .score.bump { animation: pop 320ms var(--spring); }
+
+  /* ---------- Ekranlar (başlangıç, bitiş, paneller) ---------- */
+  .screen {
+    position: fixed; inset: 0; z-index: 5;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 14px; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); text-align: center;
+    overflow-y: auto; overscroll-behavior: contain;
+    transition: opacity .4s var(--ease), filter .4s var(--ease), visibility 0s linear 0s;
+  }
+  /* İçerik kısa ekranda kaymadan taşmasın, uzun ekranda ortalansın */
+  .screen > :first-child { margin-top: auto; }
+  .screen > :last-child { margin-bottom: auto; }
+  .screen.hidden { opacity: 0; filter: blur(6px); visibility: hidden; pointer-events: none; transition: opacity .4s var(--ease), filter .4s var(--ease), visibility 0s linear .4s; }
+  .screen p { margin: 0; max-width: 320px; font-size: 16.5px; line-height: 1.45; color: var(--ink-2); }
+  .col { width: min(340px, 100%); display: grid; gap: 10px; }
+
+  /* Marka: harfleri taşlara dizilmiş başlık */
+  .brand { margin: 0; display: flex; justify-content: center; gap: 4px; font-size: clamp(22px, 7.6vw, 34px); font-weight: 800; line-height: 1; }
+  .brand span {
+    width: clamp(30px, 9vw, 44px); aspect-ratio: 4 / 5; display: grid; place-items: center;
+    border-radius: 9px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), var(--key);
+    animation: tileIn 520ms var(--spring) both; animation-delay: calc(var(--i) * 50ms);
+  }
+  .brand span:first-child { background: var(--ink); color: var(--on-dark); box-shadow: 0 2px 0 #000; }
+  .screen .lead { font-size: 16.5px; }
+
+  .card {
+    background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line), var(--lift);
+    padding: 16px 18px; text-align: left;
+  }
+  .titlecard { display: grid; gap: 8px; font-size: 14.5px; color: var(--ink-2); }
+  .titlecard .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .titlecard b { color: var(--ink); font-size: 17px; font-weight: 750; }
+  .xpbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .xpbar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform .7s var(--ease); }
+
+  .primary, .secondary {
+    width: 100%; min-height: 56px; padding: 8px 24px; border-radius: var(--r); cursor: pointer;
+    font-size: 17.5px; font-weight: 700; line-height: 1.2;
+    transition: transform .2s var(--ease), background .2s var(--ease);
+  }
+  .primary { border: 0; background: var(--ink); color: var(--on-dark); box-shadow: 0 3px 0 #000, 0 12px 24px -14px rgba(0, 0, 0, .5); }
+  .secondary { border: 0; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-2), var(--key); }
+  .primary:active, .secondary:active { transform: translateY(2px); }
+  .primary:disabled, .secondary:disabled { opacity: .5; cursor: default; transform: none; }
+  .btnsub { display: block; font-size: 13.5px; font-weight: 500; opacity: .72; margin-top: 3px; }
+  .daily { text-align: left; display: flex; align-items: center; gap: 14px; padding: 12px 18px; min-height: 68px; }
+  .daily .dtext { flex: 1; }
+  .daily .badge {
+    flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+    background: var(--accent); color: var(--on-dark); font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums;
+  }
+  .screen .best { font-size: 15px; color: var(--ink-2); }
+  .screen .best:empty { display: none; }
+  .screen .best.new { color: var(--accent); font-weight: 700; }
+  .screen .load-help { font-size: 15.5px; color: var(--ink); }
+  .links { display: flex; gap: 2px; align-items: center; justify-content: center; }
+  .linkbtn {
+    border: 0; background: none; padding: 10px 12px; min-height: 44px; cursor: pointer; border-radius: 10px;
+    font-size: 15px; font-weight: 600; color: var(--ink-2); text-decoration: none; display: inline-flex; align-items: center;
+  }
+  .linkbtn:hover { color: var(--ink); background: var(--line); }
+
+  /* Bitiş */
+  .screen .reason { color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.45; }
+  .screen .reason .last { color: var(--ink-2); font-size: 14.5px; font-weight: 400; }
+  .screen .reason .last b { color: var(--ink); font-weight: 650; }
+  .screen .big { font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums; animation: pop 520ms var(--spring) both; }
+  .poem { display: grid; gap: 4px; }
+  .poem:empty { display: none; }
+  .poem .pl { display: flex; align-items: center; gap: 10px; font-size: 16px; min-height: 30px; }
+  .poem .pl i {
+    flex: none; width: 28px; height: 30px; border-radius: 7px; display: grid; place-items: center; font-style: normal;
+    font-weight: 800; font-size: 15px; background: var(--ink); color: var(--on-dark);
+  }
+  .poem .pl.rel i { background: var(--accent); }
+  .poem .pl.miss i { background: transparent; color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--line-2); }
+  .poem .pl span { font-weight: 600; }
+  .poem .pl.miss span { color: var(--ink-3); font-weight: 400; }
+  .poem .pl em { margin-left: auto; font-style: normal; font-size: 13.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .poem .ph { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+  .highlights { list-style: none; padding: 14px 18px; margin: 0; display: grid; gap: 6px; font-size: 15.5px; color: var(--ink-2); text-align: left; }
+  .highlights:empty { display: none; }
+  .highlights li { display: flex; gap: 8px; }
+  .highlights li::before { content: ''; flex: none; width: 6px; height: 6px; margin-top: .55em; border-radius: 50%; background: var(--line-2); }
+  .highlights b { color: var(--ink); font-weight: 700; }
+  .highlights .acc { color: var(--accent); font-weight: 650; }
+  .sharebox { width: 100%; font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 12px; border-radius: var(--r); border: 0; box-shadow: inset 0 0 0 1.5px var(--line-2); background: var(--surface); color: var(--ink); resize: none; }
+
+  /* Paneller */
+  .screen.scroll { justify-content: flex-start; }
+  .screen.scroll > :first-child { margin-top: 0; }
+  .panel { width: min(440px, 100%); text-align: left; display: grid; gap: 12px; padding-bottom: 30px; }
+  .panel h2 { margin: 2px 0 2px; font-size: 32px; font-weight: 800; letter-spacing: -.02em; }
+  .panel h3 { margin: 10px 0 0; font-size: 17.5px; font-weight: 750; }
+  .panel p, .panel li { color: var(--ink-2); font-size: 15.5px; line-height: 1.55; margin: 0; max-width: none; }
+  .panel b { color: var(--ink); font-weight: 650; }
+  .panel ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+  .panel .back { justify-self: start; margin-left: -12px; color: var(--accent); }
+  .ptable { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; background: var(--surface); border-radius: var(--r); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+  .ptable td { padding: 8px 12px; border-top: 1px solid var(--line); color: var(--ink-2); }
+  .ptable tr:first-child td { border-top: 0; }
+  .ptable i, .ptable em { font-style: normal; color: var(--ink-3); } /* fontun italiği yok: sahte eğik yerine soluk */
+  .ptable td:last-child { text-align: right; color: var(--ink); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); border-radius: 9px; padding: 4px 10px; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .chip.r9 { background: var(--accent); box-shadow: none; color: var(--on-dark); }
+  .chip.r7 { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); }
+  .counts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; }
+  .counts div { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; padding: 10px 2px; font-size: 12px; line-height: 1.25; color: var(--ink-2); }
+  .counts b { display: block; font-size: 21px; font-weight: 800; margin-bottom: 2px; }
+
+  [hidden] { display: none !important; } /* display tanımlı öğelerde de hidden çalışsın */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  @keyframes blurIn { from { opacity: 0; filter: blur(8px); transform: translateY(6px); } to { opacity: 1; filter: blur(0); transform: none; } }
+  @keyframes tileIn { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+  @keyframes glow {
+    0% { box-shadow: 0 0 0 0 rgba(36, 67, 196, 0); }
+    35% { box-shadow: 0 0 0 5px rgba(36, 67, 196, .16), 0 0 26px rgba(36, 67, 196, .38); }
+    100% { box-shadow: 0 0 0 0 rgba(36, 67, 196, 0); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: none; }
+    20% { transform: translateX(-6px); }
+    45% { transform: translateX(5px); }
+    70% { transform: translateX(-3px); }
+    85% { transform: translateX(1.5px); }
+  }
+  @keyframes drop { 0% { transform: scale(1); } 40% { transform: scale(1.6); } 100% { transform: scale(1); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile.enter, .feedback.show, .score.bump, .brand span, .screen .big { animation: fadeIn 200ms linear both; animation-delay: 0ms; }
+    .tile.glow, .entry.shake .field, .lives i.drop { animation: none; }
+    .tile.active { transform: none; }
+    .combo { transform: none; }
+    .xpbar i { transition: none; }
+    .screen, .screen.hidden { filter: none; }
+  }
+</style>
+</head>
+<body>
+<main class="app" id="app" aria-label="Akrostiş oyunu">
+  <div class="top">
+    <div class="scorebox"><small aria-hidden="true">Puan</small><div class="score" id="score" aria-label="Skor">0</div></div>
+    <div class="meta">
+      <span class="pill round" id="roundLabel" aria-label="Tur"></span>
+      <span class="pill combo" id="combo" aria-label="Seri çarpanı">×1</span>
+      <span class="lives" id="lives" aria-label="Kalan hak: 3"><i></i><i></i><i></i></span>
+    </div>
+  </div>
+  <div class="timer" id="timer" role="progressbar" aria-label="Kalan süre" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fill"></div></div>
+  <div class="stage">
+    <div class="tiles" id="tiles" role="group" aria-label="Ana kelime"></div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <form class="entry" id="entry" autocomplete="off">
+      <label class="sr" for="word">Kelime</label>
+      <div class="field">
+        <input id="word" type="text" lang="tr" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24" placeholder="">
+        <button type="submit" class="go" id="go" aria-label="Gönder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="actions">
+        <button type="button" class="pass hint" id="hint" aria-label="İpucu (15 puan düşer)">İpucu <span class="cost" aria-hidden="true">−15</span></button>
+        <button type="button" class="pass" id="pass" aria-label="Pas geç (30 puan düşer)">Pas <span class="cost" aria-hidden="true">−30</span></button>
+      </div>
+    </form>
+  </div>
+</main>
+
+<section class="screen" id="startScreen">
+  <h1 class="brand" aria-label="Akrostiş"><span style="--i:0">A</span><span style="--i:1">K</span><span style="--i:2">R</span><span style="--i:3">O</span><span style="--i:4">S</span><span style="--i:5">T</span><span style="--i:6">İ</span><span style="--i:7">Ş</span></h1>
+  <p class="lead">Kelimenin her harfiyle başlayan bir kelime yaz. Kelime ne kadar nadirse o kadar çok puan.</p>
+  <div class="card titlecard col" id="titleCard" hidden>
+    <div class="row"><b id="titleName">Acemi</b><span id="titleXp">0 XP</span></div>
+    <div class="xpbar"><i id="xpFill"></i></div>
+    <div class="row"><span id="titleNext"></span><span id="bookCount"></span></div>
+  </div>
+  <div class="menu col">
+    <button class="primary daily" id="dailyBtn" disabled><span class="badge" id="dailyBadge" aria-hidden="true">5</span><span class="dtext">Günün Akrostişi<span class="btnsub" id="dailyInfo">5 kelime · herkese aynı</span></span></button>
+    <button class="secondary" id="startBtn" disabled>Yükleniyor…</button>
+  </div>
+  <p class="best" id="startBest"></p>
+  <p class="load-help" id="loadHelp" role="alert" hidden>Oyun dosyaları yüklenemedi. <b>index.html</b>'i klasördeki diğer dosyalarla birlikte Chrome, Edge, Firefox ya da Safari'de aç (dosyaya çift tıkla).</p>
+  <nav class="links" aria-label="Diğer">
+    <button class="linkbtn" id="bookBtn" type="button">Defter</button>
+    <button class="linkbtn" id="helpBtn" type="button">Puanlama</button>
+    <a class="linkbtn credits-link" href="kaynaklar.html">Kaynaklar</a>
+  </nav>
+</section>
+
+<section class="screen hidden" id="endScreen" aria-live="polite">
+  <p class="reason" id="endReason"></p>
+  <div class="big" id="endScore">0</div>
+  <p class="best" id="endBest"></p>
+  <div class="card col poem" id="endPoem"></div>
+  <ul class="card col highlights" id="endHighlights"></ul>
+  <div class="card titlecard col" id="endTitle">
+    <div class="row"><b id="endTitleName"></b><span id="endXp"></span></div>
+    <div class="xpbar"><i id="endXpFill"></i></div>
+    <div class="row"><span id="endTitleNext"></span></div>
+  </div>
+  <textarea class="sharebox col" id="shareBox" rows="7" readonly hidden aria-label="Paylaşım metni"></textarea>
+  <div class="col endbtns">
+    <button class="primary" id="shareBtn" hidden>Sonucu paylaş</button>
+    <button class="primary" id="againBtn">Tekrar oyna</button>
+    <button class="secondary" id="menuBtn">Ana menü</button>
+  </div>
+</section>
+
+<section class="screen scroll hidden" id="helpScreen" aria-labelledby="helpTitle">
+  <div class="panel">
+    <button class="linkbtn back" data-back type="button">← Geri</button>
+    <h2 id="helpTitle">Puanlama</h2>
+    <p>Her harf için o harfle başlayan bir kelime yaz. Puanı en çok <b>kelimenin nadirliği</b> belirler.</p>
+    <h3>1. Nadirlik (ana puan)</h3>
+    <p>Kelimeler, ~290 milyon kelimelik 6 Türkçe metin derleminde (altyazı, haber, Vikipedi, web) ne sıklıkla geçtiğine göre 10 kademeye ayrıldı.</p>
+    <table class="ptable" id="rarityTable"></table>
+    <p>Derlemlerin hiçbirinde geçmeyen sözlük kelimeleri <b>çok nadir</b> sayılır. Fiilden kolay türetilenler (-ma, -ış) <b>nadir</b> sayılır.</p>
+    <h3>2. Akraba kelime: +30</h3>
+    <p>Yazdığın kelime ana kelimeyle anlamca bağlantılıysa: eş anlamlısı, türü, parçası, aynı ailedeki şey. Örnek: <b>KAŞIK</b> için çatal, bıçak, kepçe; <b>BULUT</b> için yağmur, sis. Kaynak: Türkçe WordNet (KeNet). Kutu mavi olur.</p>
+    <h3>3. Seri: ×2'ye kadar</h3>
+    <p>Arka arkaya her doğru kelime çarpanı 0,1 artırır (en fazla ×2). Pas, süre dolması ya da sözlükte olmayan kelime seriyi sıfırlar. Çarpan nadirlik ve akraba puanına uygulanır.</p>
+    <h3>4. Hız: +20'ye kadar</h3>
+    <p>İlk 3 saniyede tam puan, sonra 12 saniyede sıfıra iner. Küçük bir ek; acele etme, nadir kelime düşün.</p>
+    <h3>Süre</h3>
+    <p>İlk kelimelerde harf başına 18 saniye var; oyun ilerledikçe 9 saniyeye doğru kısalır. Az kelimesi olan harflerde (J, Ü, I gibi) süre daha uzundur.</p>
+    <h3>5. Altın harf: ×2</h3>
+    <p>Bazı kelimelerde bir harf <b>×2</b> işaretlidir; o harfe yazdığın kelimenin tüm puanı ikiye katlanır.</p>
+    <h3>Kusursuz kelime</h3>
+    <p>Bir kelimenin bütün harflerini hatasız, passız ve ipucusuz bitirirsen harf başına +15 alırsın. <b>Art arda 3 kusursuz kelime</b> kaybettiğin bir hakkı geri getirir; hakların doluyken bu seri birikmez.</p>
+    <h3>Haklar</h3>
+    <ul>
+      <li><b>Hak gider:</b> sözlükte olmayan (uydurma) kelime, süre dolması.</li>
+      <li><b>Hak gitmez:</b> yanlış harf, tekrar, ana kelimenin kendisi, ekli yazım (kök önerilir), tek harf yazım hatası (doğrusu önerilir).</li>
+      <li><b>Pas:</b> −30 · <b>İpucu:</b> −15 (önce akraba bir kelimenin ilk iki harfini gösterir)</li>
+    </ul>
+    <h3>Günün Akrostişi</h3>
+    <p>Herkese aynı 5 kelime. İlk oyunun sayılır, seri tutar. Her 7 günlük seride 1 <b>seri koruması</b> kazanırsın: bir gün kaçırırsan seri kopmaz. Sonucu kelimeleri göstermeden paylaşabilirsin.</p>
+    <h3>Unvan</h3>
+    <p id="titleLadder"></p>
+  </div>
+</section>
+
+<section class="screen scroll hidden" id="bookScreen" aria-labelledby="bookTitle">
+  <div class="panel">
+    <button class="linkbtn back" data-back type="button">← Geri</button>
+    <h2 id="bookTitle">Defter</h2>
+    <p id="bookSummary"></p>
+    <div class="counts" id="bookCounts"></div>
+    <h3>En nadir kelimelerin</h3>
+    <div class="chips" id="bookChips"></div>
+    <h3>Rekorlar</h3>
+    <ul id="bookStats"></ul>
+  </div>
+</section>
+
+<!-- ?v=N: sw.js VERSION ile birlikte artırılır; tarayıcı önbelleği eski JS vermesin (test kontrol eder) -->
+<script src="data/dict.js?v=6"></script>
+<script src="data/mains.js?v=6"></script>
+<script src="data/related.js?v=6"></script>
+<script src="js/core.js?v=6"></script>
+<script src="js/meta.js?v=6"></script>
+<script src="js/game.js?v=6"></script>
+<script>
+  // Güvenlik ağı: script dosyaları hiç yüklenemezse (eksik dosya, dosyaları ayrı açan önizleyiciler)
+  // "Yükleniyor…" sonsuza dek kalmasın, ne yapılacağı yazsın.
+  window.addEventListener('load', function () {
+    if (window.__akrostis && window.Core && window.Core.DICT.size > 0) return;
+    var b = document.getElementById('startBtn');
+    b.disabled = true;
+    b.textContent = 'Açılamadı';
+    document.getElementById('loadHelp').hidden = false;
+  });
+  // Çevrimdışı çalışma: yalnızca http(s) üzerinden sunulduğunda (dosyadan açınca service worker çalışmaz)
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/[?&]test\b/.test(location.search)) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+</script>
+</body>
+</html>
