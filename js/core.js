@@ -38,8 +38,8 @@
     maxStrikes: 3,
     lifeOnCleanWord: true,  // kusursuz kelime serisi hak geri verir (en fazla maxStrikes)
     cleanWordsForLife: 3,   // kaç kusursuz kelimede 1 hak
-    timeStart: 18,          // ilk tur harf başına süre (sn)
-    timeFloor: 9,          // en kısa harf başı süre (sn)
+    timeStart: 16.5,        // ilk tur harf başına süre (sn) — Aşama 8: 1,5 sn kısaldı
+    timeFloor: 7.5,         // en kısa harf başı süre (sn)
     timeDecay: 0.055,        // tur başına süre çarpanı azalması (üstel)
     hardLetterBonus: 0.6,   // az kelimeli harflere en fazla bu oranda ek süre
     typoGrace: true,        // sözlükteki bir kelimeye 1 harf uzaktaysa hak yemez, öneri gösterilir
