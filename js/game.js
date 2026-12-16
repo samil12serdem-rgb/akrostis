@@ -1,4 +1,4 @@
-/* Akrostiş — arayüz ve oyun akışı */
+/* Harfiyen — arayüz ve oyun akışı */
 (function () {
   'use strict';
   const C = window.Core;
@@ -66,6 +66,33 @@
     void node.offsetWidth;
     node.classList.add(cls);
   }
+  // Kıvılcım ve konfeti: yalnızca süs; hareket azaltma tercihinde CSS gizler
+  const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function burst(node, n) {
+    if (!node || calm()) return;
+    for (let i = 0; i < n; i++) {
+      const sp = document.createElement('span');
+      const a = (i / n) * Math.PI * 2 + Math.random() * .5, d = 34 + Math.random() * 22;
+      sp.className = 'spark' + (i % 3 === 0 ? ' p' : '');
+      sp.style.setProperty('--dx', (Math.cos(a) * d).toFixed(1) + 'px');
+      sp.style.setProperty('--dy', (Math.sin(a) * d).toFixed(1) + 'px');
+      node.appendChild(sp);
+      setTimeout(() => sp.remove(), 750);
+    }
+  }
+  function confetti(box, n) {
+    if (!box || calm()) return;
+    box.textContent = '';
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('i');
+      const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.6, d = 70 + Math.random() * 90;
+      c.style.setProperty('--dx', (Math.cos(a) * d).toFixed(1) + 'px');
+      c.style.setProperty('--dy', (Math.sin(a) * d + 60).toFixed(1) + 'px');
+      c.style.setProperty('--rot', Math.round(Math.random() * 720 - 360) + 'deg');
+      c.style.animationDelay = Math.round(Math.random() * 180) + 'ms';
+      box.appendChild(c);
+    }
+  }
   function say(html) {
     el.feedback.innerHTML = html;
     if (html) restartAnim(el.feedback, 'show');
@@ -111,7 +138,7 @@
 
   function setBar(frac) {
     const f = Math.min(1, Math.max(0, frac));
-    el.fill.style.transform = 'scaleX(' + f.toFixed(4) + ')';
+    el.fill.style.transform = 'translateX(' + ((f - 1) * 100).toFixed(3) + '%)'; // kaydırma: uçtaki nokta ezilmesin
     el.timer.classList.toggle('low', f < 0.25);
     el.timer.setAttribute('aria-valuenow', String(Math.round(f * 100)));
   }
@@ -140,7 +167,7 @@
     freezeBar(frac);
     void el.fill.offsetWidth; // başlangıç durumunu uygula
     el.fill.style.transition = 'transform ' + Math.round(rem) + 'ms linear, background .4s ease';
-    el.fill.style.transform = 'scaleX(0)';
+    el.fill.style.transform = 'translateX(-100%)';
     el.timer.setAttribute('aria-valuenow', String(Math.round(frac * 100)));
     const lowAt = rem - 0.25 * S.letterMs;
     if (lowAt > 0) S.lowTimer = setTimeout(() => el.timer.classList.add('low'), lowAt);
@@ -167,6 +194,7 @@
   const SCREENS = () => [el.start, el.end, el.help, el.book];
   function show(screen) {
     SCREENS().forEach((sc) => sc.classList.toggle('hidden', sc !== screen));
+    document.body.classList.toggle('onscreen', !!screen); // ekran açıkken arkadaki oyun görünmesin
   }
 
   function renderStart() {
@@ -219,8 +247,8 @@
     S.playing = true;
     el.input.value = '';
     el.input.disabled = false;
+    show(null); // önce görünür olmalı: gizli öğe odak alamaz
     el.input.focus({ preventScroll: true }); // dokunma anında: mobil klavye açılsın
-    show(null);
     say('');
     renderTop(false);
     nextRound();
@@ -286,15 +314,11 @@
     const isNew = M ? M.addWord(v.word, v.rarity, pts.total) : false;
     if (isNew) S.newWords.push(v.word);
     restartAnim(el.tiles.children[S.idx], 'glow');
-    // Puan dökümü: oyuncu neden bu puanı aldığını görsün
-    const parts = ['nadirlik ' + pts.rarity];
-    if (pts.related) parts.push('akraba +' + pts.related);
-    if (pts.speed) parts.push('hız +' + pts.speed);
-    if (pts.mult > 1) parts.push('seri ' + fmtMult(pts.mult));
-    if (pts.gold > 1) parts.push('altın ×2');
+    restartAnim(el.tiles.children[S.idx], 'pop');
+    burst(el.tiles.children[S.idx], v.rarity >= 7 ? 10 : 6);
+    // Sade geri bildirim: kelime, puan, etiket. Ayrıntılı döküm Puanlama panelinde (oyuncuyu bilgiyle boğmamak için).
     say('<b>' + esc(v.word) + '</b> +' + fmt(pts.total) + ' · <span class="tag">' + label.name + (v.related ? ' · akraba' : '') + '</span>' +
-      (isNew ? ' <span class="new">yeni</span>' : '') +
-      '<span class="sub">' + parts.join(' · ') + '</span>');
+      (isNew ? ' <span class="new">yeni</span>' : ''));
     el.input.value = '';
     renderTop(true);
     advance();
@@ -449,19 +473,19 @@
     }
     el.endBest.textContent = bestLine;
     el.endBest.classList.toggle('new', bestNew);
+    el.endReason.classList.toggle('lost', S.strikes >= C.RULES.maxStrikes);
+    if (bestNew || (S.mode === 'daily' && dailyRec && dailyRec.counted)) later(() => confetti($('confetti'), 28), 250);
+    else $('confetti').textContent = '';
 
-    // Öne çıkanlar
+    // Öne çıkanlar: en fazla 2 satır. En iyi kelimeler zaten şiirde görünüyor.
     const hl = [];
-    if (S.bestWord) hl.push('En iyi kelime: <b>' + esc(S.bestWord.word) + '</b> · ' + fmt(S.bestWord.points));
-    if (S.rarest && S.rarest.rarity >= 5 && (!S.bestWord || S.rarest.word !== S.bestWord.word)) {
-      hl.push('En nadir: <b>' + esc(S.rarest.word) + '</b> · ' + C.rarityLabel(S.rarest.rarity).name);
-    }
-    if (S.words) hl.push(fmt(S.words) + ' kelime' + (S.maxStreak > 1 ? ' · en uzun seri ' + S.maxStreak : ''));
-    if (S.newWords.length) hl.push('<span class="acc">Deftere ' + S.newWords.length + ' yeni kelime</span>');
     if (dailyRec && dailyRec.counted) {
       if (dailyRec.usedFreeze) hl.push('<span class="acc">Seri koruması kullanıldı</span>');
       if (dailyRec.streak > 1) hl.push('<span class="acc">' + dailyRec.streak + ' gün seri</span>' + (dailyRec.earnedFreeze ? ' · 1 seri koruması kazandın' : ''));
     }
+    if (S.newWords.length) hl.push('<span class="acc">Deftere ' + S.newWords.length + ' yeni kelime</span>');
+    if (S.rarest && S.rarest.rarity >= 5) hl.push('En nadir: <b>' + esc(S.rarest.word) + '</b> · ' + C.rarityLabel(S.rarest.rarity).name);
+    hl.splice(2);
     el.endHighlights.innerHTML = hl.map((h) => '<li>' + h + '</li>').join('');
     renderPoem();
 

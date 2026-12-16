@@ -1,4 +1,4 @@
-/* Akrostiş — çekirdek mantık (DOM yok). Tarayıcıda window.Core, Node'da globalThis.Core.
+/* Harfiyen — çekirdek mantık (DOM yok). Tarayıcıda window.Core, Node'da globalThis.Core.
  * Veri: root.AKROSTIS_DATA = { tiers: { "1": "ev su ...", ..., "0": "..." }, mains: "kedi masa ...", related: { kedi: [...] } }
  *   tiers: nadirlik kademesi -> boşlukla ayrılmış kök kelimeler. 1 çok yaygın ... 10 çok nadir, 0 = frekansı bilinmiyor.
  */

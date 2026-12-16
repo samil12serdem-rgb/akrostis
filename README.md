@@ -1,4 +1,4 @@
-# Akrostiş
+# Harfiyen: Kelime Oyunu
 
 Türkçe kelime oyunu: ana kelimenin her harfiyle başlayan bir kelime yaz.
 

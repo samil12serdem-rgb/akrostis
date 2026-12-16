@@ -1,4 +1,4 @@
-/* Akrostiş — kalıcı ilerleme (DOM yok): kelime defteri, XP/unvan, günün oyunu serisi, istatistik.
+/* Harfiyen — kalıcı ilerleme (DOM yok): kelime defteri, XP/unvan, günün oyunu serisi, istatistik.
  * Tarayıcıda window.Meta, Node'da globalThis.Meta. Depolama hata verirse (gizli mod) bellekte çalışır.
  */
 (function (root) {
@@ -156,7 +156,7 @@
     const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
     const sq = { miss: '⬜', yaygin: '⬛', bilinen: '⬛', nadir: '🟦', cok: '🟦', hazine: '🟨' };
     const rows = grid.map((row) => row.map((c) => sq[c] || '⬜').join(''));
-    return `Akrostiş · ${d} ${months[m - 1]} ${y}\n${score.toLocaleString('tr-TR')} puan · ${rank}` +
+    return `Harfiyen · ${d} ${months[m - 1]} ${y}\n${score.toLocaleString('tr-TR')} puan · ${rank}` +
       (streak > 1 ? ` · ${streak} gün seri` : '') + '\n' + rows.join('\n');
   }
 
