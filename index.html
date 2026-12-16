@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <!-- Baloo 2 (SIL OFL 1.1), logodaki yuvarlak harflere uygun. Font CSS'e gömülü: dosyadan açınca (file://) ve çevrimdışı da çalışır. -->
-<link rel="stylesheet" href="fonts/font.css?v=12">
+<link rel="stylesheet" href="fonts/font.css?v=13">
 <style>
   /* Tasarım sistemi (Aşama 5, logoya göre): sakin krem zemin, koyu mor yazı, vurgu ve efektler mor,
      altın yalnızca küçük ödüllerde. Tek font: Baloo 2 (yuvarlak). Bilgi az, boşluk bol. */
@@ -628,7 +628,7 @@
 
 <section class="screen" id="startScreen">
   <div class="cornerbtns"><button type="button" class="icon snd" id="soundBtn2" aria-label="Ses efektleri" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button><button type="button" class="icon" id="profileBtn" aria-label="Profil ve ayarlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div>
-  <h1 class="brand"><img src="icons/logo.webp?v=12" width="720" height="377" alt="Harfüzyon: Kelime Oyunu"></h1>
+  <h1 class="brand"><img src="icons/logo.webp?v=13" width="720" height="377" alt="Harfüzyon: Kelime Oyunu"></h1>
   <p class="lead">Her harfle başlayan bir kelime yaz.<br>Kelime ne kadar nadirse puan o kadar çok.</p>
   <div class="card titlecard col" id="titleCard" hidden>
     <div class="row"><b id="titleName">Acemi</b><span id="titleXp">0 XP</span></div>
@@ -776,14 +776,14 @@
 </div>
 
 <!-- ?v=N: sw.js VERSION ile birlikte artırılır; tarayıcı önbelleği eski JS vermesin (test kontrol eder) -->
-<script src="data/dict.js?v=12"></script>
-<script src="data/mains.js?v=12"></script>
-<script src="data/related.js?v=12"></script>
-<script src="js/config.js?v=12"></script>
-<script src="js/online.js?v=12"></script>
-<script src="js/core.js?v=12"></script>
-<script src="js/meta.js?v=12"></script>
-<script src="js/game.js?v=12"></script>
+<script src="data/dict.js?v=13"></script>
+<script src="data/mains.js?v=13"></script>
+<script src="data/related.js?v=13"></script>
+<script src="js/config.js?v=13"></script>
+<script src="js/online.js?v=13"></script>
+<script src="js/core.js?v=13"></script>
+<script src="js/meta.js?v=13"></script>
+<script src="js/game.js?v=13"></script>
 <script>
   // Güvenlik ağı: script dosyaları hiç yüklenemezse (eksik dosya, dosyaları ayrı açan önizleyiciler)
   // "Yükleniyor…" sonsuza dek kalmasın, ne yapılacağı yazsın.
@@ -795,7 +795,8 @@
     document.getElementById('loadHelp').hidden = false;
   });
   // Çevrimdışı çalışma: yalnızca http(s) üzerinden sunulduğunda (dosyadan açınca service worker çalışmaz)
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/[?&]test\b/.test(location.search)) {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/[?&]test\b/.test(location.search) &&
+      !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
 </script>

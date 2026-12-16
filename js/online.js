@@ -11,6 +11,11 @@
   // file:// üzerinden giriş yönlendirmesi çalışmaz; testler de HARFIYEN_OFFLINE ile sunucuyu kapatır
   const local = !!(root.location && root.location.protocol === 'file:');
   const enabled = !!(URL_ && KEY && !testMode && !local && !root.HARFIYEN_OFFLINE && root.fetch && root.crypto && root.crypto.subtle);
+  // Mobil uygulama (Capacitor): giriş sistem tarayıcısında açılır, dönüş özel şemayla (app.harfuzyon.oyun://auth) gelir.
+  const CAP = root.Capacitor;
+  const native = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+  const NATIVE_REDIRECT = CFG.nativeRedirect || 'app.harfuzyon.oyun://auth';
+  const plugin = (n) => (CAP && CAP.Plugins && CAP.Plugins[n]) || null;
   const LS = (() => { try { return root.localStorage; } catch (e) { return null; } })();
   const get = (k, d) => { try { const v = LS && LS.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const set = (k, v) => { try { if (LS) { if (v == null) LS.removeItem(k); else LS.setItem(k, JSON.stringify(v)); } } catch (e) { /* yok say */ } };
@@ -27,6 +32,7 @@
     return root;
   }
   function redirectUrl() {
+    if (native) return NATIVE_REDIRECT;
     if (CFG.redirectUrl) return CFG.redirectUrl;
     const w = navWindow();
     return w.location.origin + w.location.pathname;
@@ -46,7 +52,10 @@
       provider, redirect_to: redirectUrl(),
       code_challenge: await challenge(verifier), code_challenge_method: 's256'
     });
-    navWindow().location.assign(URL_ + '/auth/v1/authorize?' + q.toString());
+    const url = URL_ + '/auth/v1/authorize?' + q.toString();
+    const browser = native && plugin('Browser');
+    if (browser) { await browser.open({ url, presentationStyle: 'popover' }); return; }
+    navWindow().location.assign(url);
   }
 
   async function authFetch(path, body) {
@@ -75,15 +84,15 @@
     emit();
   }
 
-  // Giriş dönüşü: ?code=… (PKCE). Adres çubuğundan temizlenir.
-  async function handleRedirect() {
-    if (!enabled) return null;
-    const u = new URL(root.location.href);
-    const code = u.searchParams.get('code');
-    const err = u.searchParams.get('error_description') || u.searchParams.get('error');
-    if (!code && !err) return null;
-    u.searchParams.delete('code'); u.searchParams.delete('error'); u.searchParams.delete('error_code'); u.searchParams.delete('error_description');
-    root.history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+  // Giriş dönüşü: ?code=… (PKCE). Web'de adres çubuğundan temizlenir; uygulamada özel şemalı adresle gelir.
+  function readReturn(href) {
+    let u; try { u = new URL(href); } catch (e) { return null; }
+    const p = new URLSearchParams(u.search + (u.hash ? '&' + u.hash.slice(1) : ''));
+    const code = p.get('code');
+    const err = p.get('error_description') || p.get('error');
+    return code || err ? { u, code, err } : null;
+  }
+  async function exchange(code, err) {
     if (err) return { error: err };
     const verifier = get(V_KEY, null);
     set(V_KEY, null);
@@ -93,6 +102,27 @@
       flush();
       return { ok: true };
     } catch (e) { return { error: e.message }; }
+  }
+  async function handleRedirect() {
+    if (!enabled || native) return null;
+    const r = readReturn(root.location.href);
+    if (!r) return null;
+    const u = r.u;
+    ['code', 'error', 'error_code', 'error_description'].forEach((k) => u.searchParams.delete(k));
+    root.history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+    return exchange(r.code, r.err);
+  }
+  // Uygulamada dönüş: işletim sistemi özel şemalı adresi uygulamaya verir
+  const returnListeners = new Set();
+  if (enabled && native && plugin('App')) {
+    plugin('App').addListener('appUrlOpen', async (ev) => {
+      if (!ev || !ev.url || ev.url.indexOf(NATIVE_REDIRECT) !== 0) return;
+      const r = readReturn(ev.url);
+      if (!r) return;
+      try { const b = plugin('Browser'); b && await b.close(); } catch (e) { /* zaten kapalı */ }
+      const res = await exchange(r.code, r.err);
+      returnListeners.forEach((f) => { try { f(res); } catch (e) { /* yok say */ } });
+    });
   }
 
   async function token() {
@@ -167,7 +197,8 @@
 
   root.addEventListener && root.addEventListener('online', flush);
   root.Online = {
-    enabled, user, signIn, signOut, deleteAccount, handleRedirect, submit, flush, leaderboard,
-    onChange(f) { listeners.add(f); return () => listeners.delete(f); }
+    enabled, native, user, signIn, signOut, deleteAccount, handleRedirect, submit, flush, leaderboard,
+    onChange(f) { listeners.add(f); return () => listeners.delete(f); },
+    onReturn(f) { returnListeners.add(f); return () => returnListeners.delete(f); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

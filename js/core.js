@@ -55,8 +55,11 @@
   const RANK = new Map();          // ana kelime -> sıklık sırası (0 en yaygın)
   const LETTER_TIME = new Map();   // baş harf -> süre çarpanı (1 … 1+hardLetterBonus)
 
+  const HIDDEN = new Set();        // ekranda kendiliğinden gösterilmeyen kelimeler (scripts/gosterilmeyen.txt)
+
   function load(data) {
-    DICT.clear(); RELATED.clear(); BY_LEN.clear(); RANK.clear(); LETTER_TIME.clear();
+    DICT.clear(); RELATED.clear(); BY_LEN.clear(); RANK.clear(); LETTER_TIME.clear(); HIDDEN.clear();
+    for (const w of String((data && data.hidden) || '').split(/\s+/)) if (w) HIDDEN.add(normalize(w));
     const tiers = (data && data.tiers) || {};
     // Önce yaygın kademeler: bir kelime iki kademede varsa küçük (yaygın) olan geçerli
     const order = Object.keys(tiers).map(Number).sort((a, b) => (a === 0) - (b === 0) || a - b);
@@ -67,7 +70,7 @@
       }
     }
     MAIN_WORDS = String((data && data.mains) || '').split(/\s+/).map(normalize)
-      .filter((w) => w && !w.includes('ğ') && DICT.has(w) &&
+      .filter((w) => w && !w.includes('ğ') && DICT.has(w) && !HIDDEN.has(w) &&
         w.length >= RULES.minMainLen && w.length <= RULES.maxMainLen);
     MAIN_WORDS = [...new Set(MAIN_WORDS)];
     MAIN_WORDS.forEach((w, i) => RANK.set(w, i));
@@ -280,7 +283,7 @@
 
   // İpucu: önce ana kelimenin akrabası, yoksa bilinen ama sıradan olmayan (kademe 3-5) bir kelime.
   function hintFor(main, letter, used) {
-    const ok = (w) => w[0] === letter && w !== main && !(used && used.has(w)) && w.length >= 3 && DICT.has(w);
+    const ok = (w) => w[0] === letter && w !== main && !(used && used.has(w)) && w.length >= 3 && DICT.has(w) && !HIDDEN.has(w);
     const rel = [...(RELATED.get(main) || [])].filter(ok);
     if (rel.length) {
       rel.sort((a, b) => (DICT.get(a) || 11) - (DICT.get(b) || 11));

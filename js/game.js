@@ -780,6 +780,8 @@
     if (btn) { btn.disabled = true; btn.classList.add('busy'); }
     Promise.resolve(Account.signIn(provider)).then(() => {
       if (!Account.online) { renderProfile(); if (!el.board.classList.contains('hidden')) renderBoard(); }
+      // Uygulamada giriş ayrı bir tarayıcı penceresinde açılır; vazgeçilirse düğme tekrar kullanılabilsin
+      else if (O && O.native && btn) { btn.disabled = false; btn.classList.remove('busy'); }
     }).catch(() => {
       if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
       toast('Giriş başlatılamadı. İnternet bağlantını kontrol et.');
@@ -966,11 +968,13 @@
   syncSound();
   // Google/Apple girişinden dönüş
   if (O) {
-    O.handleRedirect().then((r) => {
+    const afterSignin = (r) => {
       if (!r) { O.flush(); return; }
       if (r.ok) { const u = O.user(); toast('Hoş geldin' + (u ? ', ' + u.name : '') + '!'); if (!S.playing) openPanel(el.board, renderBoard); }
       else toast('Giriş tamamlanamadı: ' + r.error);
-    });
+    };
+    O.onReturn(afterSignin);
+    O.handleRedirect().then(afterSignin);
   }
   reset();
   renderTop(false);
