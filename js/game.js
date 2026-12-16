@@ -200,6 +200,7 @@
   }
 
   function renderTiles(enter) {
+    if (enter && document.documentElement.classList.contains('tight')) requestAnimationFrame(fitGame);
     if (enter) {
       el.tiles.textContent = '';
       S.letters.forEach((ch, i) => {
@@ -905,6 +906,20 @@
     root.classList.toggle('tight', h < 440);
     root.classList.toggle('tighter', h < 290);
     if (window.scrollY) window.scrollTo(0, 0);
+    if (Math.round(h) !== fitGame.h) { fitGame.h = Math.round(h); fitGame(); }
+  }
+  // Klavye açıkken (sıkı düzen) taşlar, giriş kutusu ve düğmeler kalan alanı dolduracak kadar büyür:
+  // en küçük ölçekten en büyüğe ikili arama; alt sıradaki düğmeler görünür alanın içinde kalan en büyük ölçek seçilir.
+  const FIT = { th: [34, 70], ih: [44, 60], ph: [34, 50], kg: [5, 18], tl: [18, 30] };
+  function fitGame() {
+    const root = document.documentElement, app = $('app'), last = app.querySelector('.actions');
+    const set = (k) => Object.keys(FIT).forEach((n) => root.style.setProperty('--' + n, (FIT[n][0] + (FIT[n][1] - FIT[n][0]) * k).toFixed(1) + 'px'));
+    if (!root.classList.contains('tight') || !last) { Object.keys(FIT).forEach((n) => root.style.removeProperty('--' + n)); return; }
+    const fits = () => last.getBoundingClientRect().bottom <= app.getBoundingClientRect().bottom - 6;
+    let lo = 0, hi = 1;
+    set(1); if (fits()) return;
+    for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; set(m); if (fits()) lo = m; else hi = m; }
+    set(lo);
   }
   window.addEventListener('resize', fitViewport);
   if (vv) { vv.addEventListener('resize', fitViewport); vv.addEventListener('scroll', fitViewport); }

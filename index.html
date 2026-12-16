@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <!-- Grandstander (SIL OFL 1.1), logodaki el yazısı harflere uygun. Font CSS'e gömülü: dosyadan açınca (file://) ve çevrimdışı da çalışır. -->
-<link rel="stylesheet" href="fonts/font.css?v=19">
+<link rel="stylesheet" href="fonts/font.css?v=20">
 <style>
   /* Tasarım sistemi (Aşama 5, logoya göre): sakin krem zemin, koyu mor yazı, vurgu ve efektler mor,
      altın yalnızca küçük ödüllerde. Tek font: Grandstander (yuvarlak). Bilgi az, boşluk bol. */
@@ -761,7 +761,7 @@
      Klavye açılınca görünür alan ~300 px'e iner. iOS bunu CSS'e yansıtmaz (100vh değişmez), görünür
      alanı da kaydırır: oyun alanı görünür alana sabitlenir (--app-y) ve JS 'tight' sınıfı koyar. */
   .app { position: fixed; top: 0; left: 0; right: 0; transform: translateY(var(--app-y, 0px)); z-index: 1; }
-  html.tight .app { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; gap: 8px; }
+  html.tight .app { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 8px; gap: var(--kg, 8px); }
   html.tight .topbar { min-height: 38px; margin-bottom: 0; }
   html.tight .topbar .icon { width: 38px; height: 38px; border-radius: 12px; }
   html.tight .round { display: none; }
@@ -771,22 +771,18 @@
   html.tight .combo { height: 24px; padding: 0 7px; font-size: 13px; }
   html.tight .lives { padding: 5px 8px; gap: 5px; }
   html.tight .lives i { width: 18px; height: 18px; }
-  html.tight .stage { margin-top: 0 !important; gap: 8px; }
+  html.tight .stage { margin-top: 0 !important; gap: var(--kg, 8px); }
   html.tight .tiles { padding-top: 2px; }
-  html.tight .tile { aspect-ratio: auto; height: 42px; font-size: 22px; }
+  html.tight .tile { aspect-ratio: auto; height: var(--th, 42px); max-width: calc(var(--th, 42px) * .92); font-size: calc(var(--th, 42px) * .5); }
   html.tight .tile.active { transform: translateY(-2px); }
   html.tight .tile.gold::after { top: -6px; font-size: 10px; padding: 2px 4px; }
   html.tight .feedback { min-height: 36px; font-size: 14.5px; line-height: 1.25; }
   html.tight .feedback .sub { font-size: 12.5px; margin-top: 1px; }
-  html.tight .entry input { height: 50px; }
-  html.tight .go { top: 3px; }
-  html.tight .pass { height: 40px; }
-  html.tighter .tile { height: 36px; font-size: 19px; }
+  html.tight .entry input { height: var(--ih, 50px); font-size: calc(var(--ih, 50px) * .38); }
+  html.tight .go { top: calc((var(--ih, 50px) - 44px) / 2); }
+  html.tight .pass { height: var(--ph, 40px); }
   html.tighter .feedback { min-height: 20px; font-size: 13.5px; }
   html.tighter .feedback .sub { display: none; }
-  html.tighter .entry input { height: 46px; }
-  html.tighter .go { top: 1px; }
-  html.tighter .pass { height: 36px; }
   @media (max-width: 340px) { html.tight .top { left: 54px; right: 54px; } html.tight .lives i { width: 15px; height: 15px; } html.tight .score { font-size: 23px; } }
   /* Ana ekran: önce Başla (büyük), altında Günün Akrostişi, altında ilerleme kartı */
   .primary.play { min-height: 62px; font-size: 22px; letter-spacing: .01em; }
@@ -830,10 +826,8 @@
   /* Aşama 14: kalan süre, çubuğun üstünde geri sayar */
   .timerwrap { position: relative; }
   .timerwrap { margin-top: 20px; }
-  html.tight .timerwrap { margin-top: 20px; }
-  html.tighter .timerwrap { margin-top: 17px; }
-  html.tight .timeleft { font-size: 22px; }
-  html.tighter .timeleft { font-size: 19px; }
+  html.tight .timerwrap { margin-top: calc(var(--tl, 22px) - 2px); }
+  html.tight .timeleft { font-size: var(--tl, 22px); }
   .timeleft { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); font-size: 28px; font-weight: 900; line-height: 1;
     color: var(--cream); text-shadow: 0 2px 0 rgba(0, 0, 0, .35); pointer-events: none; transition: color .3s; }
   .timeleft:empty { display: none; }
@@ -873,7 +867,7 @@
 
 <section class="screen" id="startScreen">
   <div class="cornerbtns"><button type="button" class="icon snd" id="soundBtn2" aria-label="Ses efektleri" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button><button type="button" class="icon" id="profileBtn" aria-label="Profil ve ayarlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div>
-  <h1 class="brand banner"><img src="icons/banner.webp?v=19" width="1200" height="615" alt="Harfüzyon: Kelime Oyunu"></h1>
+  <h1 class="brand banner"><img src="icons/banner.webp?v=20" width="1200" height="615" alt="Harfüzyon: Kelime Oyunu"></h1>
   <p class="lead">Her harfle başlayan bir kelime yaz.<br>Kelime ne kadar nadirse o kadar çok puan alırsın.</p>
   <div class="menu col">
     <button class="primary play" id="startBtn" disabled>Yükleniyor…</button>
@@ -1022,14 +1016,14 @@
 </div>
 
 <!-- ?v=N: sw.js VERSION ile birlikte artırılır; tarayıcı önbelleği eski JS vermesin (test kontrol eder) -->
-<script src="data/dict.js?v=19"></script>
-<script src="data/mains.js?v=19"></script>
-<script src="data/related.js?v=19"></script>
-<script src="js/config.js?v=19"></script>
-<script src="js/online.js?v=19"></script>
-<script src="js/core.js?v=19"></script>
-<script src="js/meta.js?v=19"></script>
-<script src="js/game.js?v=19"></script>
+<script src="data/dict.js?v=20"></script>
+<script src="data/mains.js?v=20"></script>
+<script src="data/related.js?v=20"></script>
+<script src="js/config.js?v=20"></script>
+<script src="js/online.js?v=20"></script>
+<script src="js/core.js?v=20"></script>
+<script src="js/meta.js?v=20"></script>
+<script src="js/game.js?v=20"></script>
 <script>
   // Güvenlik ağı: script dosyaları hiç yüklenemezse (eksik dosya, dosyaları ayrı açan önizleyiciler)
   // "Yükleniyor…" sonsuza dek kalmasın, ne yapılacağı yazsın.
