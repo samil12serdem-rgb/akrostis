@@ -1,4 +1,4 @@
-// Harfiyen — çevrim içi katman (Supabase). Harici kütüphane yok: Auth (PKCE) ve RPC için küçük bir fetch istemcisi.
+// Harfüzyon — çevrim içi katman (Supabase). Harici kütüphane yok: Auth (PKCE) ve RPC için küçük bir fetch istemcisi.
 // Yapılandırma js/config.js içinde: window.HARFIYEN_CONFIG = { supabaseUrl, supabaseKey }.
 // Yapılandırma yoksa ya da ağ yoksa oyun çevrim dışı çalışmaya devam eder.
 (function (root) {

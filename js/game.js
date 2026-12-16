@@ -1,4 +1,4 @@
-/* Harfiyen — arayüz ve oyun akışı */
+/* Harfüzyon — arayüz ve oyun akışı */
 (function () {
   'use strict';
   const C = window.Core;

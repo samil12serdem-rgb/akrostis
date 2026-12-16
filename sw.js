@@ -1,11 +1,11 @@
-/* Harfiyen — çevrimdışı önbellek. Önce ağ: güncellemeler hemen görünür. Dosya listesi değişince VERSION'ı artırın. */
-const VERSION = 'akrostis-v11';
+/* Harfüzyon — çevrimdışı önbellek. Önce ağ: güncellemeler hemen görünür. Dosya listesi değişince VERSION'ı artırın. */
+const VERSION = 'akrostis-v12';
 const ASSETS = [
   './', './index.html', './kaynaklar.html', './gizlilik.html', './kosullar.html', './hesap-silme.html', './manifest.webmanifest',
   './js/config.js', './js/online.js', './js/core.js', './js/meta.js', './js/game.js',
   './data/dict.js', './data/mains.js', './data/related.js',
   './fonts/font.css',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/logo.webp'
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/logo.webp'
 ];
 
 self.addEventListener('install', (e) => {

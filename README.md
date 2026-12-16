@@ -1,4 +1,4 @@
-# Harfiyen: Kelime Oyunu
+# Harfüzyon: Kelime Oyunu
 
 Türkçe kelime oyunu: ana kelimenin her harfiyle başlayan bir kelime yaz.
 
