@@ -7,7 +7,7 @@
 <title>Harfüzyon · Kaynaklar</title>
 <meta name="claude:search" content="Harfüzyon kelime oyununun kaynaklar sayfası: kullanılan sözlük, kelime listeleri ve fontun lisansları.">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
-<link rel="stylesheet" href="fonts/font.css?v=14">
+<link rel="stylesheet" href="fonts/font.css?v=19">
 <style>
   :root { --cream: #FBF5EA; --ink: #2B1748; --ink-2: rgba(43, 23, 72, .68); --line: rgba(43, 23, 72, .10); --accent: #6D28D9; }
   * { box-sizing: border-box; }
@@ -26,7 +26,8 @@
 </head>
 <body>
 <main>
-  <a class="back" href="index.html">← Oyuna dön</a>
+  <a class="back" id="backLink" href="index.html">← Oyuna dön</a>
+  <script>if (location.hash === '#profil') { var b = document.getElementById('backLink'); b.href = 'index.html#profil'; b.textContent = '← Profile dön'; }</script>
   <h1>Kaynaklar</h1>
   <p>Harfüzyon'in sözlüğü, nadirlik sırası ve akraba kelimeleri açık kaynaklardan derlendi. Oyun internetsiz de oynanır; yalnızca giriş ve liderlik tablosu için internete bağlanır.</p>
 
@@ -41,6 +42,9 @@
   <ul>
     <li><b>FrequencyWords</b> (Hermit Dave, OpenSubtitles 2018) · CC BY-SA 4.0 · <a href="https://github.com/hermitdave/FrequencyWords">github.com/hermitdave/FrequencyWords</a></li>
     <li><b>Leipzig Corpora Collection</b>: Türkçe haber 2020 ve 2024, Vikipedi 2021, web 2019, karma 2014 · CC BY · <a href="https://wortschatz.uni-leipzig.de/en/download/Turkish">wortschatz.uni-leipzig.de</a><br>D. Goldhahn, T. Eckart, U. Quasthoff (2012): Building Large Monolingual Dictionaries at the Leipzig Corpora Collection. LREC 2012.</li>
+    <li><b>Tatoeba</b> Türkçe cümleleri (gündelik dil sıklığı) · CC BY 2.0 FR · <a href="https://tatoeba.org">tatoeba.org</a></li>
+    <li><b>Wordbank</b> Türkçe TİGE (çocukların bildiği kelimeler, tanıdıklık) · CC BY 4.0 · <a href="https://wordbank.stanford.edu">wordbank.stanford.edu</a><br>Frank, M. C. ve ark. (2017): Wordbank. Journal of Child Language. Ölçek: Aksu-Koç, A. ve ark. (2011), TİGE.</li>
+    <li><b>Concepticon / NoRaRe</b> üzerinden tanıdıklık ve edinim yaşı normları · CC BY 4.0 · <a href="https://norare.clld.org">norare.clld.org</a><br>Göz, İ., Tekcan, A. İ., Erciyes, A. A. (2017), Behavior Research Methods · Raman, I., Raman, E., Mertan, B. (2014), Behavior Research Methods.</li>
   </ul>
 
   <h2>Akraba kelimeler</h2>

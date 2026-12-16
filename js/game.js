@@ -35,29 +35,26 @@
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       return ctx;
     };
-    function tone(f1, f2, dur, type, vol, delay) {
+    // Aşama 13: yumuşak, çan/marimba benzeri ses — sinüs + hafif üst ton, yumuşak giriş, uzun sönüm, alçak geçiren süzgeç.
+    // Yalnızca doğru kelimede çalar (düğme, hata, pas, ipucu sesleri kaldırıldı).
+    function bell(freq, delay, vol) {
       const c = ac(); if (!c) return;
-      const t = c.currentTime + (delay || 0);
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = type || 'sine';
-      o.frequency.setValueAtTime(f1, t);
-      if (f2 && f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(c.destination);
-      o.start(t); o.stop(t + dur + 0.02);
+      const t = c.currentTime + 0.01 + (delay || 0);
+      const out = c.createGain(), lp = c.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.3;
+      out.gain.setValueAtTime(0.0001, t);
+      out.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.015);
+      out.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      out.connect(lp).connect(c.destination);
+      [[1, 1], [2, 0.18], [3.01, 0.05]].forEach(([m, a]) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = freq * m; g.gain.value = a;
+        o.connect(g).connect(out); o.start(t); o.stop(t + 0.95);
+      });
     }
     const FX = {
-      ok: () => { tone(660, 660, 0.12, 'triangle', 0.13); tone(990, 990, 0.16, 'triangle', 0.11, 0.07); },
-      rare: () => { [660, 830, 990, 1320].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.11, i * 0.06)); },
-      bad: () => tone(220, 180, 0.14, 'square', 0.05),
-      strike: () => { tone(300, 140, 0.32, 'sawtooth', 0.06); },
-      pass: () => tone(520, 360, 0.16, 'sine', 0.08),
-      hint: () => { tone(880, 880, 0.08, 'sine', 0.07); tone(1175, 1175, 0.1, 'sine', 0.06, 0.06); },
-      word: () => { [523, 659, 784].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.1, i * 0.08)); },
-      over: () => { [523, 440, 349].forEach((f, i) => tone(f, f, 0.26, 'triangle', 0.1, i * 0.14)); },
-      record: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.1, i * 0.07)); }
+      ok: () => { bell(659.25, 0, 0.06); bell(987.77, 0.09, 0.05); },                       // mi → si
+      rare: () => { [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => bell(f, i * 0.085, 0.05)); } // nadir: parıltı
     };
     return {
       play(name) { if (on && FX[name]) { try { FX[name](); } catch (e) { /* ses yoksa sessiz devam */ } } },
@@ -280,12 +277,20 @@
     }
     runClock();
   }
+  // Aşama 14: kalan süre çubuğun üstünde saniye saniye geri sayar (duraklatınca durur)
+  const timeLeftEl = $('timeLeft');
+  setInterval(() => {
+    const show = S.playing && S.letterMs && !S.busy;
+    const txt = show ? String(Math.ceil(remainingMs() / 1000)) : '';
+    if (timeLeftEl.textContent !== txt) timeLeftEl.textContent = txt;
+    timeLeftEl.classList.toggle('low', show && remainingMs() < 0.25 * S.letterMs);
+  }, 100);
   // Uyuyan sekme vb. için yedek: süre bittiyse yakala
   setInterval(() => { if (S.playing && !S.busy && !S.pausedAt && S.letterMs && remainingMs() <= 0) letterTimeUp(); }, 500);
 
   // ---------- Ekranlar ----------
   const SCREENS = () => [el.start, el.end, el.help, el.book, el.pause, el.board, el.profile];
-  const TABS = () => ({ [el.book.id]: el.bookBtn, [el.board.id]: el.boardBtn, [el.help.id]: el.helpBtn });
+  const TABS = () => ({ [el.book.id]: el.bookBtn, [el.start.id]: $('homeBtn'), [el.board.id]: el.boardBtn });
   function show(screen) {
     SCREENS().forEach((sc) => sc.classList.toggle('hidden', sc !== screen));
     document.body.classList.toggle('onscreen', !!screen); // ekran açıkken arkadaki oyun görünmesin
@@ -309,12 +314,12 @@
     }
     el.startBtn.disabled = false;
     el.dailyBtn.disabled = false;
-    el.startBtn.textContent = 'Sonsuz oyun';
+    el.startBtn.textContent = 'Başla';
     const resumable = S.playing && S.userPaused;
     el.resumeBtn.hidden = !resumable;
-    if (resumable) $('resumeInfo').textContent = (S.mode === 'daily' ? 'Günün Akrostişi' : 'Sonsuz oyun') + ' · ' + fmt(S.score) + ' puan · ' + C.upper(S.main);
+    if (resumable) $('resumeInfo').textContent = (S.mode === 'daily' ? 'Günün Akrostişi' : 'Oyun') + ' · ' + fmt(S.score) + ' puan · ' + C.upper(S.main);
     const P = M ? M.profile : { best: 0, xp: 0, words: {} };
-    el.startBest.textContent = P.best ? 'Sonsuz rekor ' + fmt(P.best) : '';
+    el.startBest.textContent = P.best ? 'Rekorun ' + fmt(P.best) : '';
     // unvan kartı: ilk oyundan sonra görünür
     if (M && (P.games > 0 || P.xp > 0)) {
       const t = M.titleOf(P.xp);
@@ -396,7 +401,8 @@
         short: 'Biraz daha uzun bir kelime',
         typo: '“' + esc(v.word) + '” sözlükte yok · <b>' + esc(v.suggestion || '') + '</b> mi?',
         inflected: 'Eksiz, kök hâlini yaz: <b>' + esc(v.suggestion || '') + '</b>',
-        unknown: '“' + esc(v.word) + '” sözlükte yok'
+        unknown: '“' + esc(v.word) + '” sözlükte yok',
+        blocked: 'Bu kelime oyunda kullanılamaz'
       }[v.reason];
       restartAnim(el.entry, 'shake');
       if (v.strike) { el.input.value = ''; strike(msg); }
@@ -629,7 +635,7 @@
     el.shareBox.hidden = true;
     el.share.hidden = S.mode !== 'daily';
     el.share.textContent = 'Sonucu paylaş';
-    el.again.textContent = S.mode === 'daily' ? 'Sonsuz oyuna geç' : 'Tekrar oyna';
+    el.again.textContent = S.mode === 'daily' ? 'Oyuna başla' : 'Tekrar oyna';
     el.again.className = S.mode === 'daily' ? 'secondary' : 'primary';
 
     setTimeout(() => {
@@ -685,7 +691,7 @@
       ? top.map(([w, r]) => '<span class="chip' + (r >= 9 ? ' r9' : r >= 7 ? ' r7' : '') + '" title="' + C.rarityLabel(r).name + '">' + esc(w) + '</span>').join('')
       : '<p>Nadir kelime bulunca burada görünür.</p>';
     const st = [];
-    if (P.best) st.push('Sonsuz oyun rekoru: <b>' + fmt(P.best) + '</b>');
+    if (P.best) st.push('Oyun rekoru: <b>' + fmt(P.best) + '</b>');
     if (P.stats.bestWord) st.push('En yüksek puanlı kelime: <b>' + esc(P.stats.bestWord.word) + '</b> · ' + fmt(P.stats.bestWord.points));
     if (P.stats.bestCombo) st.push('En uzun seri: <b>' + P.stats.bestCombo + '</b>');
     if (P.daily.best) st.push('En uzun günlük seri: <b>' + P.daily.best + ' gün</b>' + (P.daily.freeze ? ' · 1 seri koruması hazır' : ''));
@@ -699,10 +705,19 @@
     const back = sc.querySelector('[data-back]');
     if (back) back.focus({ preventScroll: true });
   }
+  // Geri: alt sayfadan (Puanlama) açıldığı yere, değilse ana menüye
+  let panelFrom = null;
+  function goBack() {
+    const from = panelFrom;
+    panelFrom = null;
+    if (from === el.profile && !el.help.classList.contains('hidden')) openPanel(el.profile, renderProfile);
+    else toMenu();
+  }
   function toMenu() {
+    panelFrom = null;
     renderStart();
     show(el.start);
-    (el.dailyBtn.disabled ? el.startBtn : el.dailyBtn).focus({ preventScroll: true });
+    (el.startBtn.disabled ? el.dailyBtn : el.startBtn).focus({ preventScroll: true });
   }
 
   // ---------- Duraklat / devam et ----------
@@ -803,7 +818,7 @@
     $('boardList').innerHTML = html;
     const acc = Account.get();
     let me;
-    if (!mine) me = '<div class="card meCard"><span>' + (boardKind === 'daily' ? 'Bugünün Akrostişini oynayınca sıralamaya girersin.' : 'Bu dönemde henüz sonsuz oyun rekorun yok. Bir oyun oyna, yerini al.') + '</span></div>';
+    if (!mine) me = '<div class="card meCard"><span>' + (boardKind === 'daily' ? 'Bugünün Akrostişini oynayınca sıralamaya girersin.' : 'Bu dönemde henüz rekorun yok. Bir oyun oyna, yerini al.') + '</span></div>';
     else me = '<div class="card meCard"><b>' + mine.rank + '.</b><span>' + esc(acc ? acc.name : '') + ', ' + KIND_LABEL[boardKind] + ' sıralamada <b class="inl">' + fmt(mine.score) + '</b> rekorunla ' + mine.rank + '. sıradasın.</span></div>';
     $('boardMe').innerHTML = me;
   }
@@ -820,7 +835,7 @@
       for (let i = 0; i < 8; i++) rows.push({ rank: i + 1, name: '■■■■■ ■.'.slice(0, 4 + Math.floor(rnd() * 5)), score: 1000 + Math.floor(rnd() * 9000) });
       $('boardMe').innerHTML = '';
       $('boardList').innerHTML = rows.map((r, i) => '<li class="' + (i < 3 ? 'm' + (i + 1) : '') + '" aria-hidden="true"><span class="rk">' + (i + 1) + '</span><span class="nm">' + r.name + '</span><span class="sc">●●●●</span></li>').join('');
-      $('boardLockText').textContent = 'Liderlik tablosunu görmek için giriş yap. ' + (KIND_LABEL[boardKind][0].toLocaleUpperCase('tr') + KIND_LABEL[boardKind].slice(1)) + ' sıralamada yerini de burada görürsün.';
+      $('boardLockText').textContent = 'Sıralamayı görmek için giriş yap. ' + (KIND_LABEL[boardKind][0].toLocaleUpperCase('tr') + KIND_LABEL[boardKind].slice(1)) + ' sıralamada yerini de burada görürsün.';
       return;
     }
     if (!Account.online) {
@@ -880,10 +895,18 @@
 
   // ---------- Klavye açılınca düzen: görünür alanı izle ----------
   const vv = window.visualViewport;
+  // Aşama 12: iOS klavye açınca görünür alanı kaydırır (offsetTop); oyun alanı onunla birlikte iner,
+  // alan küçüldükçe 'tight' / 'tighter' sıkı düzeni açılır (iPhone 6s'te klavye açıkken ~300 px kalır).
   function fitViewport() {
-    if (vv) document.documentElement.style.setProperty('--app-h', Math.round(vv.height) + 'px');
+    const h = vv ? vv.height : window.innerHeight;
+    const root = document.documentElement;
+    root.style.setProperty('--app-h', Math.round(h) + 'px');
+    root.style.setProperty('--app-y', Math.round(vv ? Math.max(0, vv.offsetTop) : 0) + 'px');
+    root.classList.toggle('tight', h < 440);
+    root.classList.toggle('tighter', h < 290);
     if (window.scrollY) window.scrollTo(0, 0);
   }
+  window.addEventListener('resize', fitViewport);
   if (vv) { vv.addEventListener('resize', fitViewport); vv.addEventListener('scroll', fitViewport); }
   fitViewport();
 
@@ -899,18 +922,20 @@
   el.again.addEventListener('click', () => startGame('endless'));
   el.menu.addEventListener('click', toMenu);
   el.share.addEventListener('click', shareResult);
-  el.helpBtn.addEventListener('click', () => openPanel(el.help, renderHelp));
+  // Puanlama artık profilin içinde: geri düğmesi profile döner
+  el.helpBtn.addEventListener('click', () => { panelFrom = el.profile; openPanel(el.help, renderHelp); });
+  $('homeBtn').addEventListener('click', toMenu);
   el.bookBtn.addEventListener('click', () => openPanel(el.book, renderBook));
   el.boardBtn.addEventListener('click', () => openPanel(el.board, renderBoard));
   el.profileBtn.addEventListener('click', () => openPanel(el.profile, renderProfile));
   document.querySelectorAll('[data-board]').forEach((b) => b.addEventListener('click', () => { boardKind = b.dataset.board; renderBoard(); }));
-  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', toMenu));
+  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', goBack));
   // oyun içi: durdur, ses
   $('pauseBtn').addEventListener('click', pauseGame);
   $('resumeGameBtn').addEventListener('click', resumeGame);
   $('pauseMenuBtn').addEventListener('click', toMenu);
   el.resumeBtn.addEventListener('click', resumeGame);
-  document.querySelectorAll('.snd').forEach((b) => b.addEventListener('click', () => { Sound.set(!Sound.on); if (Sound.on) Sound.play('hint'); }));
+  document.querySelectorAll('.snd').forEach((b) => b.addEventListener('click', () => { Sound.set(!Sound.on); }));
   $('soundBtn').addEventListener('pointerdown', (e) => { if (S.playing) e.preventDefault(); });
   $('soundToggle').addEventListener('change', (e) => Sound.set(e.target.checked));
   // giriş: Google / Apple (ad sağlayıcıdan gelir)
@@ -934,7 +959,7 @@
     if (!$('deleteModal').hidden) { closeDelete(); return; }
     if (S.playing && !S.userPaused && document.body.classList.contains('onscreen') === false) { pauseGame(); return; }
     if (S.userPaused && !el.pause.classList.contains('hidden')) { resumeGame(); return; }
-    if ([el.help, el.book, el.board, el.profile].some((sc) => !sc.classList.contains('hidden'))) toMenu();
+    if ([el.help, el.book, el.board, el.profile].some((sc) => !sc.classList.contains('hidden'))) goBack();
   });
 
   // ---------- Arka planda süzülen alfabe: 29 harf, dört yönden, aynı anda 7-8 tane ----------
@@ -980,5 +1005,10 @@
   renderTop(false);
   setBar(1);
   renderStart();
-  if (!el.dailyBtn.disabled) el.dailyBtn.focus({ preventScroll: true });
+  if (!el.startBtn.disabled) el.startBtn.focus({ preventScroll: true });
+  // Ayarlardaki sayfalardan (Kaynaklar, Gizlilik, Koşullar) dönünce profil açık gelsin
+  if (location.hash === '#profil') {
+    history.replaceState(null, '', location.pathname + location.search);
+    openPanel(el.profile, renderProfile);
+  }
 })();

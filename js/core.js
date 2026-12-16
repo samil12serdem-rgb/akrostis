@@ -38,9 +38,9 @@
     maxStrikes: 3,
     lifeOnCleanWord: true,  // kusursuz kelime serisi hak geri verir (en fazla maxStrikes)
     cleanWordsForLife: 3,   // kaç kusursuz kelimede 1 hak
-    timeStart: 16.5,        // ilk tur harf başına süre (sn) — Aşama 8: 1,5 sn kısaldı
-    timeFloor: 7.5,         // en kısa harf başı süre (sn)
-    timeDecay: 0.055,        // tur başına süre çarpanı azalması (üstel)
+    // Aşama 14: harf başına süre tablosu [bu tura kadar, saniye] — Osman'ın belirlediği değerler
+    timeTable: [[2, 16], [5, 15], [7, 14], [9, 13], [11, 11], [19, 10], [Infinity, 8]],
+    timeStart: 16,          // ilk tur harf başına süre (sn)
     hardLetterBonus: 0.6,   // az kelimeli harflere en fazla bu oranda ek süre
     typoGrace: true,        // sözlükteki bir kelimeye 1 harf uzaktaysa hak yemez, öneri gösterilir
     minMainLen: 3,
@@ -56,10 +56,14 @@
   const LETTER_TIME = new Map();   // baş harf -> süre çarpanı (1 … 1+hardLetterBonus)
 
   const HIDDEN = new Set();        // ekranda kendiliğinden gösterilmeyen kelimeler (scripts/gosterilmeyen.txt)
+  const BLOCKED = new Set();       // küfür/argo/cinsellik: yazılsa da kabul edilmez (scripts/yasakli.txt)
+  // Sözlükte olmayan ama açıkça küfür/cinsellik kökü taşıyan girişler (çekimli, uydurma yazımlar): hak yemez, kabul de edilmez
+  const BLOCKED_STEM = /^(?:amc[ıi]k|amk|aq|siki[şsl]|sikt|sikey|sikim|orospu|yarr?a[kğ]|pezeven|kahpe|puşt|ibne|göt(?!ür)|piç|porno|seks|fahiş|taşş?a[kğ]|yavşa[kğ]|kaltak|sürtü[kğ]|gavat|kevaşe|mastürb|orgazm|vajin|penis)/;
 
   function load(data) {
-    DICT.clear(); RELATED.clear(); BY_LEN.clear(); RANK.clear(); LETTER_TIME.clear(); HIDDEN.clear();
+    DICT.clear(); RELATED.clear(); BY_LEN.clear(); RANK.clear(); LETTER_TIME.clear(); HIDDEN.clear(); BLOCKED.clear();
     for (const w of String((data && data.hidden) || '').split(/\s+/)) if (w) HIDDEN.add(normalize(w));
+    for (const w of String((data && data.blocked) || '').split(/\s+/)) if (w) { BLOCKED.add(normalize(w)); HIDDEN.add(normalize(w)); }
     const tiers = (data && data.tiers) || {};
     // Önce yaygın kademeler: bir kelime iki kademede varsa küçük (yaygın) olan geçerli
     const order = Object.keys(tiers).map(Number).sort((a, b) => (a === 0) - (b === 0) || a - b);
@@ -146,7 +150,7 @@
     if (w.length < 3) return null;
     let best = null, bestTier = 99;
     const consider = (c) => {
-      if (c[0] !== letter || c === main || (used && used.has(c))) return;
+      if (c[0] !== letter || c === main || (used && used.has(c)) || HIDDEN.has(c)) return;
       const t = DICT.get(c);
       if (t === undefined) return;
       const rank = t === 0 ? 11 : t;
@@ -195,6 +199,9 @@
     return verb;
   }
 
+  // ---------- Yasaklı kelimeler ----------
+  const isBlocked = (w) => BLOCKED.has(w) || (!DICT.has(w) && BLOCKED_STEM.test(w));
+
   // ---------- Doğrulama ----------
   // strike: true → hata hakkı yer. Yazım/kural hataları (harf, tekrar, ana kelime) hak yemez.
   function validate(input, { letter, main, used }) {
@@ -205,8 +212,10 @@
     if (w === main) return { ok: false, reason: 'main', strike: false, word: w };
     if (used && used.has(w)) return { ok: false, reason: 'used', strike: false, word: w };
     if (w.length < 2) return { ok: false, reason: 'short', strike: false, word: w };
+    if (isBlocked(w)) return { ok: false, reason: 'blocked', strike: false, word: w };
     if (!DICT.has(w)) {
       const root = rootOf(w);
+      if (root && BLOCKED.has(root)) return { ok: false, reason: 'blocked', strike: false, word: w };
       const near = RULES.typoGrace ? nearestWord(w, letter, main, used) : null;
       // İkisi de varsa: yazım adayı belirgin şekilde daha yaygınsa onu öner (kalme → kalem, 'kal' değil)
       const tierOf = (x) => { const t = DICT.get(x); return t === 0 ? 11 : t; };
@@ -222,12 +231,19 @@
   // ---------- Zorluk ----------
   const HARD = new Set([...'çöşüjvyz']);
   const hardCount = (w) => { let n = 0; for (const c of w) if (HARD.has(c)) n++; return n; };
-  // Tur numarasına (0'dan) göre ana kelime uzunluk aralığı
-  const lengthRange = (round) =>
-    round < 2 ? [3, 4] : round < 4 ? [4, 5] : round < 7 ? [5, 6] : round < 10 ? [5, 7] : [6, 8];
-  // Harf başına süre (sn): turla üstel azalır (20 → 9), az kelimeli harflerde uzar. 0,5 sn'ye yuvarlanır.
-  const baseSeconds = (round) =>
-    RULES.timeFloor + (RULES.timeStart - RULES.timeFloor) * Math.exp(-RULES.timeDecay * Math.max(0, round));
+  // Tur numarasına (0'dan) göre ana kelime uzunluk aralığı. Aşama 12: her turda değil, kademe kademe uzar;
+  // en uzun 7-8 harf (süre de kısaldığı için daha uzunu insan için yorucu).
+  //   1-4. tur: 3-4 harf · 5-9: 4-5 · 10-15: 5-6 · 16-22: 5-7 · 23. turdan sonra: 6-8 (çoğu 7-8)
+  const LENGTH_STEPS = [[4, [3, 4]], [9, [4, 5]], [15, [5, 6]], [22, [5, 7]], [Infinity, [6, 8]]];
+  const lengthRange = (round) => LENGTH_STEPS.find(([until]) => Math.max(0, round) < until)[1];
+  // Harf başına süre (sn), Osman'ın belirlediği tablo (Aşama 14): tur → saniye.
+  //   1-2: 16 · 3-5: 15 · 6-7: 14 · 8-9: 13 · 10-11: 11 · 12-19: 10 · 20. turdan sonra hep 8
+  // Az kelimeli harflerde (J, Ü…) üstüne ek süre gelir (letterFactor). 0,5 sn'ye yuvarlanır.
+  const baseSeconds = (round) => {
+    const tur = Math.max(0, round) + 1;
+    const row = RULES.timeTable.find(([until]) => tur <= until);
+    return row ? row[1] : RULES.timeTable[RULES.timeTable.length - 1][1];
+  };
   const letterFactor = (letter) => LETTER_TIME.get(letter) || 1;
   const secondsPerLetter = (round, letter) => Math.round(baseSeconds(round) * letterFactor(letter) * 2) / 2;
 
@@ -243,6 +259,8 @@
     for (let L = lo; L <= hi; L++) {
       for (const w of BY_LEN.get(L) || []) if (!recentSet.has(w) && RANK.get(w) < maxRank) pool.push(w);
     }
+    // 6-8 harf kademesinde 7-8 harfliler ağır bassın (6 harflilerin yarısı elenir)
+    if (hi >= 8) pool = pool.filter((w) => w.length > 6 || rng() < 0.5);
     if (pool.length < 20) {
       for (let L = lo; L <= hi; L++) for (const w of BY_LEN.get(L) || []) if (!recentSet.has(w) && !pool.includes(w)) pool.push(w);
     }
@@ -298,7 +316,7 @@
 
   const api = {
     lower, upper, normalize, firstChar, isTurkishWord, RULES, DICT, RELATED, MAIN_WORDS,
-    load, isRelated, nearestWord, rootOf, rarityOf, rarityLabel, rarityPoints, comboMult, speedPoints, scoreWord, validate,
+    load, isRelated, isBlocked, BLOCKED, nearestWord, rootOf, rarityOf, rarityLabel, rarityPoints, comboMult, speedPoints, scoreWord, validate,
     dayKey, rngFor, dailyPlan, hintFor, goldIndex,
     hardCount, lengthRange, secondsPerLetter, baseSeconds, letterFactor, pickMain, rankLimit, RANK
   };
