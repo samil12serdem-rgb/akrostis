@@ -1,5 +1,5 @@
 /* Harfüzyon — çevrimdışı önbellek. Önce ağ: güncellemeler hemen görünür. Dosya listesi değişince VERSION'ı artırın. */
-const VERSION = 'akrostis-v13';
+const VERSION = 'akrostis-v14';
 const ASSETS = [
   './', './index.html', './kaynaklar.html', './gizlilik.html', './kosullar.html', './hesap-silme.html', './manifest.webmanifest',
   './js/config.js', './js/online.js', './js/core.js', './js/meta.js', './js/game.js',

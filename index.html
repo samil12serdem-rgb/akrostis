@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#FCF6EC">
+<meta name="theme-color" content="#22094A">
 <title>Harfüzyon: Kelime Oyunu</title>
 <meta name="claude:search" content="Harfüzyon, mobil için Türkçe bir kelime oyunu. Ekrana bir ana kelime gelir; oyuncu süre dolmadan her harfiyle başlayan bir kelime yazar. Nadir ve ana kelimeyle ilgili kelimeler daha çok puan getirir; 3 hak, günlük bulmaca, kelime defteri ve unvanlar var. Krem zemin, mor vurgular ve yuvarlak harf taşları görünümünde.">
 <meta name="description" content="Kelimenin her harfiyle başlayan bir kelime yaz. Nadir kelime, akraba kelime ve hız daha çok puan.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<!-- Baloo 2 (SIL OFL 1.1), logodaki yuvarlak harflere uygun. Font CSS'e gömülü: dosyadan açınca (file://) ve çevrimdışı da çalışır. -->
-<link rel="stylesheet" href="fonts/font.css?v=13">
+<!-- Grandstander (SIL OFL 1.1), logodaki el yazısı harflere uygun. Font CSS'e gömülü: dosyadan açınca (file://) ve çevrimdışı da çalışır. -->
+<link rel="stylesheet" href="fonts/font.css?v=14">
 <style>
   /* Tasarım sistemi (Aşama 5, logoya göre): sakin krem zemin, koyu mor yazı, vurgu ve efektler mor,
-     altın yalnızca küçük ödüllerde. Tek font: Baloo 2 (yuvarlak). Bilgi az, boşluk bol. */
+     altın yalnızca küçük ödüllerde. Tek font: Grandstander (yuvarlak). Bilgi az, boşluk bol. */
   :root {
     --bg: #FBF5EA;
     --surface: #FFFDF8;
@@ -41,7 +41,7 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font-family: 'Baloo 2', ui-rounded, ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Grandstander', ui-rounded, ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overflow: hidden;
@@ -594,6 +594,167 @@
     .tile.pop, .spark, .confetti i, .screen .best.new { animation: none !important; }
     .spark, .confetti { display: none; }
   }
+
+  /* ---------- Aşama 11: yeni logo teması (2026-12-16) ----------
+     Logodaki gibi koyu mor girdaplı zemin; zemindeki yazılar krem, kartlar krem üstüne koyu mor.
+     Ana düğmeler ve tamamlanan harfler turuncu, akraba ve ödüller altın sarısı (şerit rengi).
+     Yazı tipi: Grandstander (logodaki el yazısı harflere benzer, Türkçe harflerin hepsi var). */
+  :root {
+    --night: #22094A; --plum: #3A1379; --violet: #6A2BC2; --lilac: #B98BFF;
+    --orange: #F57A1F; --orange-hi: #FF9E45; --orange-deep: #B54A06;
+    --honey: #F7BD3A; --honey-deep: #C98A12;
+    --cream: #FFF4E2; --cream-2: #F6E3C4;
+    --bg: var(--night); --surface: var(--cream);
+    --ink: #FFF4E2; --ink-2: rgba(255, 244, 226, .80); --ink-3: rgba(255, 244, 226, .58);
+    --line: rgba(255, 244, 226, .14); --line-2: rgba(255, 244, 226, .26);
+    --accent: #7B34D6; --accent-hi: #9A5BF0; --accent-deep: #4A1796; --accent-soft: rgba(123, 52, 214, .14);
+    --gold: var(--honey); --gold-ring: #FFD27A; --on-dark: #FFF4E2;
+    --grad: radial-gradient(120% 80% at 50% 38%, #6A2BC2 0%, #47169A 38%, #2C0C5E 70%, #1A0638 100%);
+  }
+  html { background: #1A0638; }
+  body { background: var(--grad) fixed; font-weight: 600; letter-spacing: .005em; }
+  body::before { /* logodaki girdap halkaları */
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: repeating-radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0) 0 46px, rgba(185, 139, 255, .07) 48px 52px, rgba(255, 255, 255, 0) 54px 96px);
+  }
+  /* krem yüzeyler: içlerindeki yazı koyu mor */
+  .card, .tile, .entry input, .pass, .secondary, .rule, .board li:not(.gap), .ptable, .chip, .counts div, .icon, .lives,
+  .sharebox, .settings, .modal .card, .daily .badge, .toast {
+    --ink: #2B1748; --ink-2: rgba(43, 23, 72, .72); --ink-3: rgba(43, 23, 72, .50);
+    --line: rgba(43, 23, 72, .12); --line-2: rgba(43, 23, 72, .22);
+    color: var(--ink);
+  }
+  .card { background: linear-gradient(#FFF8EC, #FBEBD2); box-shadow: inset 0 0 0 2px rgba(255, 210, 122, .55), 0 5px 0 #C99A55, 0 18px 34px -18px rgba(0, 0, 0, .55); }
+
+  /* üst çubuk */
+  .icon { background: linear-gradient(#FFF8EC, #F6E3C4); color: var(--accent-deep); box-shadow: 0 3px 0 #C99A55; }
+  .snd[aria-pressed="false"] { color: rgba(43, 23, 72, .45); }
+  .lives { background: linear-gradient(#FFF8EC, #F6E3C4); box-shadow: 0 3px 0 #C99A55; }
+  .lives i { background: linear-gradient(#FFD27A, #E08A12); }
+  .lives i::after { background: radial-gradient(circle at 35% 30%, #FFC48A, #F57A1F 55%, #B54A06); }
+  .lives i.lost { background: rgba(43, 23, 72, .16); } .lives i.lost::after { background: #EADBC4; }
+  .round { background: rgba(255, 244, 226, .12); box-shadow: inset 0 0 0 1.5px rgba(255, 244, 226, .25); color: var(--ink-2); }
+  .scorebox small { color: var(--ink-2); font-weight: 700; }
+  .score { color: var(--cream); text-shadow: 0 3px 0 rgba(0, 0, 0, .3); font-weight: 900; }
+  .combo { background: var(--orange); color: #fff; box-shadow: 0 2px 0 var(--orange-deep); }
+
+  /* süre: turuncu dolgu, altın uç; azalınca kırmızı */
+  .timer { background: rgba(255, 244, 226, .14); }
+  .timer .fill { background: linear-gradient(90deg, var(--orange-deep), var(--orange), var(--orange-hi)); }
+  .timer.low .fill { background: linear-gradient(90deg, #E0455F, #FF6A5A); }
+
+  /* harf kutuları */
+  .tile { font-weight: 800; background: linear-gradient(#FFF8EC, #F6E3C4); box-shadow: 0 4px 0 #C99A55, 0 12px 20px -12px rgba(0, 0, 0, .6); }
+  .tile.active { color: var(--accent); background: #FFFDF6; box-shadow: inset 0 0 0 3px var(--orange), 0 4px 0 #C99A55, 0 0 22px rgba(245, 122, 31, .55); }
+  .tile.done { background: linear-gradient(var(--orange-hi), var(--orange)); color: #fff; text-shadow: 0 2px 0 rgba(140, 50, 0, .45); box-shadow: 0 4px 0 var(--orange-deep), 0 12px 20px -10px rgba(0, 0, 0, .55); }
+  .tile.related { background: linear-gradient(#FFE08A, var(--honey)); color: #4A2A00; box-shadow: 0 4px 0 var(--honey-deep), 0 12px 20px -10px rgba(0, 0, 0, .5); }
+  .tile.skipped { --ink-3: rgba(255, 244, 226, .55); background: rgba(255, 244, 226, .10); color: var(--ink-3); box-shadow: inset 0 0 0 2px rgba(255, 244, 226, .22); }
+  .tile.gold { box-shadow: inset 0 0 0 3px var(--honey), 0 4px 0 #C99A55; }
+  .tile.gold.active { box-shadow: inset 0 0 0 3px var(--orange), 0 4px 0 #C99A55, 0 0 22px rgba(245, 122, 31, .55); }
+  .tile.gold::after { background: var(--honey); color: #4A2A00; box-shadow: 0 0 0 2px var(--night); }
+  .tile.done.gold { box-shadow: 0 4px 0 var(--orange-deep); } .tile.related.gold { box-shadow: 0 4px 0 var(--honey-deep); }
+  .tile.rare::before { background: var(--accent); } .tile.done.rare::before { background: #FFF4E2; } .tile.related.rare::before { background: var(--accent-deep); }
+  .spark { background: var(--honey); } .spark.p { background: var(--orange-hi); }
+  @keyframes glow { 0% { box-shadow: 0 0 0 0 rgba(245, 122, 31, 0); } 35% { box-shadow: 0 0 0 6px rgba(255, 158, 69, .3), 0 0 30px rgba(245, 122, 31, .6); } 100% { box-shadow: 0 0 0 0 rgba(245, 122, 31, 0); } }
+
+  /* geri bildirim (zeminde) */
+  .feedback { color: var(--ink-2); }
+  .feedback b { color: var(--cream); }
+  .feedback .tag { color: var(--orange-hi); }
+  .feedback .warn { color: #FFB199; }
+  .feedback .new { background: var(--honey); color: #4A2A00; }
+
+  /* yazma alanı ve düğmeler */
+  .entry input { background: #FFFDF6; box-shadow: inset 0 0 0 2.5px var(--honey), 0 4px 0 #C99A55; font-weight: 700; }
+  .entry input:focus { box-shadow: inset 0 0 0 3px var(--orange), 0 0 0 5px rgba(245, 122, 31, .25), 0 4px 0 #C99A55; }
+  .go { background: linear-gradient(var(--orange-hi), var(--orange)); box-shadow: 0 3px 0 var(--orange-deep); color: #fff; }
+  .pass { background: linear-gradient(#FFF8EC, #F6E3C4); color: var(--accent-deep); box-shadow: 0 3px 0 #C99A55; }
+  .pass:active { box-shadow: 0 1px 0 #C99A55; }
+  .pass:disabled { opacity: .5; box-shadow: 0 3px 0 #C99A55; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline-color: var(--honey); }
+
+  .primary { background: linear-gradient(var(--orange-hi), var(--orange) 60%, #E8650C); color: #fff; text-shadow: 0 2px 0 rgba(140, 50, 0, .45); font-weight: 800;
+    box-shadow: inset 0 0 0 2.5px #FFD9A8, 0 5px 0 var(--orange-deep), 0 16px 28px -14px rgba(0, 0, 0, .7); }
+  .primary:active { box-shadow: inset 0 0 0 2.5px #FFD9A8, 0 1px 0 var(--orange-deep); }
+  .primary.daily { background: linear-gradient(#9A5BF0, #7B34D6 60%, #6424BE); text-shadow: 0 2px 0 rgba(40, 10, 80, .5); box-shadow: inset 0 0 0 2.5px var(--honey), 0 5px 0 #3A1379, 0 16px 28px -14px rgba(0, 0, 0, .7); }
+  .primary.daily:active { box-shadow: inset 0 0 0 2.5px var(--honey), 0 1px 0 #3A1379; }
+  .primary.resume { background: linear-gradient(#FFE08A, var(--honey)); color: #4A2A00; text-shadow: none; box-shadow: inset 0 0 0 2.5px #FFF0BE, 0 5px 0 var(--honey-deep); }
+  .daily .badge { background: linear-gradient(#FFE08A, var(--honey)); color: #4A2A00; box-shadow: 0 2px 0 var(--honey-deep); text-shadow: none; }
+  .secondary { background: linear-gradient(#FFF8EC, #F6E3C4); color: var(--accent-deep); font-weight: 800; box-shadow: inset 0 0 0 2px rgba(255, 210, 122, .7), 0 5px 0 #C99A55; }
+  .primary.danger { background: linear-gradient(#F0566E, #C42B4B); box-shadow: inset 0 0 0 2px #FFB3BF, 0 5px 0 #7E1430; }
+
+  /* ekranlar: zemindeki yazılar */
+  .screen p { color: var(--ink-2); }
+  .screen .lead { color: var(--cream); font-weight: 600; }
+  .screen .best { color: var(--ink-2); }
+  .screen .best.new { color: #4A2A00; background: linear-gradient(#FFE38A, var(--honey)); }
+  .screen .load-help { color: var(--cream); }
+  .screen .reason { color: var(--cream); }
+  .screen .reason .last { color: var(--ink-2); } .screen .reason .last b { color: var(--cream); }
+  .reason.lost::before { background: var(--orange); }
+  .screen .big { background: linear-gradient(#FFD27A, var(--orange) 70%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .35)); }
+  .confetti i { background: var(--honey); } .confetti i:nth-child(3n) { background: var(--orange-hi); } .confetti i:nth-child(5n) { background: var(--lilac); }
+  .brand { width: min(100%, 340px); }
+  .brand img { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); }
+  .ptitle { color: var(--cream); }
+  #pauseInfo { color: var(--cream); }
+  .screen .small { color: var(--ink-3); }
+
+  /* kart içleri */
+  .card p { color: var(--ink-2); }
+  .poem .pl i { background: var(--orange); color: #fff; }
+  .poem .pl.rel i { background: var(--honey); color: #4A2A00; }
+  .poem .ph { color: var(--accent-deep); }
+  .highlights li { color: var(--accent-deep); } .highlights li::before { background: var(--orange); }
+  .highlights .acc { color: var(--orange-deep); }
+  .xpbar { background: rgba(43, 23, 72, .12); } .xpbar i { background: linear-gradient(90deg, var(--orange), var(--orange-hi)); }
+  .titlecard b { color: var(--accent-deep); }
+
+  /* paneller: başlıklar zeminde */
+  .panel h2 { color: var(--cream); text-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+  .panel h3 { color: var(--honey); }
+  .panel p, .panel li { color: var(--ink-2); }
+  .panel b { color: var(--cream); }
+  .panel .card b, .panel .rule b, .panel .board b, .panel .settings b, .panel .ptable b { color: var(--ink); }
+  .panel .card p, .panel .card li { color: var(--ink-2); }
+  .panel .back, .linkbtn.back { color: var(--honey); }
+  .panel .note { color: var(--ink-3); }
+  .linkbtn { color: var(--ink-2); } .linkbtn:hover { color: var(--cream); background: rgba(255, 244, 226, .1); }
+  .formula { background: linear-gradient(135deg, var(--orange), var(--orange-hi)); box-shadow: inset 0 0 0 2.5px #FFD9A8, 0 5px 0 var(--orange-deep); text-shadow: 0 2px 0 rgba(140, 50, 0, .4); }
+  .formula b { color: #FFF4E2; }
+  .rule { background: linear-gradient(#FFF8EC, #FBEBD2); box-shadow: 0 3px 0 #C99A55; }
+  .rule div > b { color: var(--accent-deep); }
+  .ptable { background: #FFF8EC; }
+  .chip { background: #FFF8EC; } .chip.r9 { background: var(--orange); color: #fff; } .chip.r7 { box-shadow: inset 0 0 0 2px var(--orange); color: var(--orange-deep); }
+  .counts div { background: #FFF8EC; } .counts b { color: var(--orange-deep); }
+  .seg { background: rgba(255, 244, 226, .14); }
+  .seg button { color: var(--cream); }
+  .seg button[aria-selected="true"] { background: var(--orange); color: #fff; box-shadow: 0 3px 0 var(--orange-deep); }
+  .board li { background: linear-gradient(#FFF8EC, #FBEBD2); box-shadow: 0 3px 0 #C99A55; }
+  .board li.me { background: linear-gradient(90deg, #FFE3C4, #FFF3D6); box-shadow: inset 0 0 0 2.5px var(--orange), 0 3px 0 #C99A55; }
+  .board .sc { color: var(--orange-deep); }
+  .board .rk { background: rgba(43, 23, 72, .08); }
+  .board .badge3 { background: rgba(245, 122, 31, .15); color: var(--orange-deep); }
+  .board .gap { color: var(--ink-3); }
+  .meCard b { color: var(--orange-deep); } .meCard b.inl { color: var(--accent-deep); }
+  .lock { box-shadow: inset 0 0 0 2px rgba(255, 210, 122, .7), 0 5px 0 #C99A55, 0 22px 40px -14px rgba(0, 0, 0, .7); }
+  .lock b { color: var(--accent-deep); }
+  .avatar { background: linear-gradient(var(--orange-hi), var(--orange)); box-shadow: inset 0 0 0 2.5px #FFD9A8, 0 3px 0 var(--orange-deep); }
+  .prof b { color: var(--accent-deep); }
+  .setrow svg { color: var(--orange); }
+  .switch:checked { background: var(--orange); }
+  .modal { background: rgba(20, 5, 45, .6); }
+  .modal input { box-shadow: inset 0 0 0 2px var(--honey); }
+  .toast { background: linear-gradient(#FFF8EC, #F6E3C4); color: var(--accent-deep); box-shadow: inset 0 0 0 2px var(--honey), 0 10px 30px -10px rgba(0, 0, 0, .6); }
+
+  /* alt sekmeler: koyu mor, seçili turuncu */
+  .tabbar, #startScreen .links { background: linear-gradient(#3A1379, #22094A); box-shadow: inset 0 1.5px 0 rgba(255, 210, 122, .4), 0 -10px 30px -12px rgba(0, 0, 0, .7); }
+  .tab { color: rgba(255, 244, 226, .7); }
+  .tab[aria-current="page"] { color: #fff; background: rgba(245, 122, 31, .22); }
+  .tab[aria-current="page"] svg { color: var(--orange-hi); }
+
+  /* arka plan: logodaki gibi mor harf taşları */
+  .bgfx .fl, .bgfx .lt { color: #3A1379; background: linear-gradient(#C9A2FF, #9A5BF0); box-shadow: 0 5px 0 #5B22AE, 0 12px 20px -8px rgba(0, 0, 0, .5); }
 </style>
 </head>
 <body class="onscreen tabs">
@@ -628,7 +789,7 @@
 
 <section class="screen" id="startScreen">
   <div class="cornerbtns"><button type="button" class="icon snd" id="soundBtn2" aria-label="Ses efektleri" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button><button type="button" class="icon" id="profileBtn" aria-label="Profil ve ayarlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div>
-  <h1 class="brand"><img src="icons/logo.webp?v=13" width="720" height="377" alt="Harfüzyon: Kelime Oyunu"></h1>
+  <h1 class="brand"><img src="icons/logo.webp?v=14" width="720" height="330" alt="Harfüzyon: Kelime Oyunu"></h1>
   <p class="lead">Her harfle başlayan bir kelime yaz.<br>Kelime ne kadar nadirse puan o kadar çok.</p>
   <div class="card titlecard col" id="titleCard" hidden>
     <div class="row"><b id="titleName">Acemi</b><span id="titleXp">0 XP</span></div>
@@ -776,14 +937,14 @@
 </div>
 
 <!-- ?v=N: sw.js VERSION ile birlikte artırılır; tarayıcı önbelleği eski JS vermesin (test kontrol eder) -->
-<script src="data/dict.js?v=13"></script>
-<script src="data/mains.js?v=13"></script>
-<script src="data/related.js?v=13"></script>
-<script src="js/config.js?v=13"></script>
-<script src="js/online.js?v=13"></script>
-<script src="js/core.js?v=13"></script>
-<script src="js/meta.js?v=13"></script>
-<script src="js/game.js?v=13"></script>
+<script src="data/dict.js?v=14"></script>
+<script src="data/mains.js?v=14"></script>
+<script src="data/related.js?v=14"></script>
+<script src="js/config.js?v=14"></script>
+<script src="js/online.js?v=14"></script>
+<script src="js/core.js?v=14"></script>
+<script src="js/meta.js?v=14"></script>
+<script src="js/game.js?v=14"></script>
 <script>
   // Güvenlik ağı: script dosyaları hiç yüklenemezse (eksik dosya, dosyaları ayrı açan önizleyiciler)
   // "Yükleniyor…" sonsuza dek kalmasın, ne yapılacağı yazsın.
