@@ -412,7 +412,7 @@
 
   // ---------- Yardımcılar ----------
   let tab = 'ozet';
-  const st = { pq: '', psort: 'signin', poff: 0, board: 'day', word: '' };
+  const st = { pq: '', psort: 'seen', poff: 0, board: 'day', word: '' };
   const showErr = (m) => { $('err').textContent = m || ''; $('err').hidden = !m; if (m) window.scrollTo(0, 0); };
   function done(m) { const d = document.createElement('div'); d.className = 'okmsg'; d.textContent = '✓ ' + m; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
   // Tablo: başlık + gövde. Sayı sütunları ("#…" ile başlayan başlık) sağa yaslanır. Telefonda satırlar karta döner (labelTables).
@@ -533,11 +533,11 @@
     async oyuncu() {
       const list = await rpc('admin_players', { p_q: st.pq, p_sort: st.psort, p_limit: 50, p_offset: st.poff });
       const hasSignin = list.some((p) => p.last_sign_in !== undefined);
-      return '<div class="card"><h2>Oyuncular</h2><p class="help">Ada, e-postaya ya da kimliğe göre ara; sıralamayı seç. Satıra tıkla: kişiye özel bildirim gönder, adını değiştir, fotoğrafını kaldır, gizle, yasakla, puanlarını sil. Her değişiklik anında canlıdadır ve işlem kaydına yazılır.</p>' +
-        '<div class="row"><input id="pq" class="grow" placeholder="Ad, e-posta ya da kimlik" value="' + esc(st.pq) + '"><select id="psort" aria-label="Sıralama"><option value="signin">Son giriş yapan</option><option value="lastgame">Son oynayan</option><option value="recent">En yeni kayıt</option><option value="total">Toplam puan</option><option value="reports">En çok şikâyet edilen</option></select><button class="btn" data-psearch>Ara</button></div>' +
-        table(['Oyuncu', 'Durum', 'Son giriş', 'Son oyun', '#Toplam puan', '#Oyun', '#Şikâyet', 'Kayıt', ''], list.map((p) =>
+      return '<div class="card"><h2>Oyuncular</h2><p class="help">Ada, e-postaya ya da kimliğe göre ara; sıralamayı seç. <b>Son görülme</b>: oyuncunun en son giriş yaptığı, oynadığı ya da kelime yazdığı an. Uygulama oturumu açık tuttuğu için "Son giriş" günlerce eski kalabilir; kimin oynadığını Son görülme gösterir. Satıra tıkla: kişiye özel bildirim gönder, adını değiştir, fotoğrafını kaldır, gizle, yasakla, puanlarını sil. Her değişiklik anında canlıdadır ve işlem kaydına yazılır.</p>' +
+        '<div class="row"><input id="pq" class="grow" placeholder="Ad, e-posta ya da kimlik" value="' + esc(st.pq) + '"><select id="psort" aria-label="Sıralama"><option value="seen">Son görülen</option><option value="signin">Son giriş yapan</option><option value="lastgame">Son oynayan</option><option value="recent">En yeni kayıt</option><option value="total">Toplam puan</option><option value="reports">En çok şikâyet edilen</option></select><button class="btn" data-psearch>Ara</button></div>' +
+        table(['Oyuncu', 'Durum', 'Son görülme', 'Son giriş', 'Son oyun', '#Toplam puan', '#Oyun', '#Şikâyet', 'Kayıt', ''], list.map((p) =>
           '<tr class="click" data-player="' + esc(p.id) + '"><td><div class="pcell">' + av(p.avatar) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.email || p.provider || '') + '</small></div></div></td><td>' + status(p) + '</td>' +
-          '<td class="nw">' + (hasSignin ? ago(p.last_sign_in) : '—') + '</td><td class="nw">' + ago(p.last_game) + '</td>' +
+          '<td class="nw"><b>' + ago(p.last_seen !== undefined ? p.last_seen : p.last_sign_in) + '</b></td><td class="nw">' + (hasSignin ? ago(p.last_sign_in) : '—') + '</td><td class="nw">' + ago(p.last_game) + '</td>' +
           '<td class="n">' + fmt(p.total) + '</td><td class="n">' + fmt(p.games) + '</td><td class="n">' + (p.reports ? '<span class="tag bad">' + p.reports + '</span>' : '0') + '</td>' +
           '<td class="nw">' + when(p.created_at) + '</td><td class="act"><button class="btn ghost sm" data-pmsg="' + esc(p.id) + '" title="Bu oyuncuya bildirim gönder">✉ Bildirim</button></td></tr>'), 'Oyuncu bulunamadı.') +
         '<div class="pager"><button class="btn ghost" data-ppage="-1"' + (st.poff ? '' : ' disabled') + '>‹ Önceki</button><span class="help" style="margin:0">' + (list.length ? (st.poff + 1) + '–' + (st.poff + list.length) + '. oyuncular' : '—') + '</span><button class="btn ghost" data-ppage="1"' + (list.length < 50 ? ' disabled' : '') + '>Sonraki ›</button></div></div>';
