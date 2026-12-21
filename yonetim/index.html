@@ -316,6 +316,13 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const fmt = (n) => n == null ? '—' : Math.round(n).toLocaleString('tr-TR');
   const when = (t) => t ? new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+  // "5 dk önce", "3 sa önce", "2 gün önce"; üzerine gelince tam tarih
+  const ago = (t) => {
+    if (!t) return '<span class="tag mute">hiç</span>';
+    const m = Math.max(0, (Date.now() - new Date(t)) / 6e4);
+    const txt = m < 1 ? 'az önce' : m < 60 ? Math.floor(m) + ' dk önce' : m < 1440 ? Math.floor(m / 60) + ' sa önce' : m < 43200 ? Math.floor(m / 1440) + ' gün önce' : when(t);
+    return '<span title="' + esc(when(t)) + '">' + txt + '</span>';
+  };
   const pts = (t) => (C ? C.rarityPoints(t) + 'p' : '');
   const tierTxt = (t) => t == null ? '—' : t + (C ? ' · ' + C.rarityLabel(t).name + ' · ' + pts(t) : '');
   const lower = (s) => String(s || '').trim().toLocaleLowerCase('tr-TR');
@@ -405,7 +412,7 @@
 
   // ---------- Yardımcılar ----------
   let tab = 'ozet';
-  const st = { pq: '', psort: 'recent', poff: 0, board: 'day', word: '' };
+  const st = { pq: '', psort: 'signin', poff: 0, board: 'day', word: '' };
   const showErr = (m) => { $('err').textContent = m || ''; $('err').hidden = !m; if (m) window.scrollTo(0, 0); };
   function done(m) { const d = document.createElement('div'); d.className = 'okmsg'; d.textContent = '✓ ' + m; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
   // Tablo: başlık + gövde. Sayı sütunları ("#…" ile başlayan başlık) sağa yaslanır. Telefonda satırlar karta döner (labelTables).
@@ -525,12 +532,14 @@
     // ----- Oyuncular -----
     async oyuncu() {
       const list = await rpc('admin_players', { p_q: st.pq, p_sort: st.psort, p_limit: 50, p_offset: st.poff });
-      return '<div class="card"><h2>Oyuncular</h2><p class="help">Ada, e-postaya ya da kimliğe göre ara. Satıra tıkla: adını değiştir, fotoğrafını kaldır, gizle, yasakla, puanlarını sil. Her değişiklik anında canlıdadır ve işlem kaydına yazılır.</p>' +
-        '<div class="row"><input id="pq" class="grow" placeholder="Ad, e-posta ya da kimlik" value="' + esc(st.pq) + '"><select id="psort"><option value="recent">En yeni</option><option value="total">Toplam puan</option><option value="reports">En çok bildirilen</option></select><button class="btn" data-psearch>Ara</button></div>' +
-        table(['Oyuncu', 'Durum', '#Toplam puan', '#Rekor', '#Oyun', '#Bildirim', 'Son oyun', 'Kayıt'], list.map((p) =>
+      const hasSignin = list.some((p) => p.last_sign_in !== undefined);
+      return '<div class="card"><h2>Oyuncular</h2><p class="help">Ada, e-postaya ya da kimliğe göre ara; sıralamayı seç. Satıra tıkla: kişiye özel bildirim gönder, adını değiştir, fotoğrafını kaldır, gizle, yasakla, puanlarını sil. Her değişiklik anında canlıdadır ve işlem kaydına yazılır.</p>' +
+        '<div class="row"><input id="pq" class="grow" placeholder="Ad, e-posta ya da kimlik" value="' + esc(st.pq) + '"><select id="psort" aria-label="Sıralama"><option value="signin">Son giriş yapan</option><option value="lastgame">Son oynayan</option><option value="recent">En yeni kayıt</option><option value="total">Toplam puan</option><option value="reports">En çok şikâyet edilen</option></select><button class="btn" data-psearch>Ara</button></div>' +
+        table(['Oyuncu', 'Durum', 'Son giriş', 'Son oyun', '#Toplam puan', '#Oyun', '#Şikâyet', 'Kayıt', ''], list.map((p) =>
           '<tr class="click" data-player="' + esc(p.id) + '"><td><div class="pcell">' + av(p.avatar) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.email || p.provider || '') + '</small></div></div></td><td>' + status(p) + '</td>' +
-          '<td class="n">' + fmt(p.total) + '</td><td class="n">' + fmt(p.best) + '</td><td class="n">' + fmt(p.games) + '</td><td class="n">' + (p.reports ? '<span class="tag bad">' + p.reports + '</span>' : '0') + '</td>' +
-          '<td class="nw">' + when(p.last_game) + '</td><td class="nw">' + when(p.created_at) + '</td></tr>'), 'Oyuncu bulunamadı.') +
+          '<td class="nw">' + (hasSignin ? ago(p.last_sign_in) : '—') + '</td><td class="nw">' + ago(p.last_game) + '</td>' +
+          '<td class="n">' + fmt(p.total) + '</td><td class="n">' + fmt(p.games) + '</td><td class="n">' + (p.reports ? '<span class="tag bad">' + p.reports + '</span>' : '0') + '</td>' +
+          '<td class="nw">' + when(p.created_at) + '</td><td class="act"><button class="btn ghost sm" data-pmsg="' + esc(p.id) + '" title="Bu oyuncuya bildirim gönder">✉ Bildirim</button></td></tr>'), 'Oyuncu bulunamadı.') +
         '<div class="pager"><button class="btn ghost" data-ppage="-1"' + (st.poff ? '' : ' disabled') + '>‹ Önceki</button><span class="help" style="margin:0">' + (list.length ? (st.poff + 1) + '–' + (st.poff + list.length) + '. oyuncular' : '—') + '</span><button class="btn ghost" data-ppage="1"' + (list.length < 50 ? ' disabled' : '') + '>Sonraki ›</button></div></div>';
     },
 
@@ -734,6 +743,12 @@
       $('dbody').innerHTML =
         '<div class="head">' + (p.avatar ? '<img src="' + esc(avatarUrl(p.avatar)) + '" alt="">' : '<span class="av"></span>') + '<div><h2>' + esc(p.display_name) + '</h2><small class="help">' + esc(p.email || '') + ' · ' + esc(p.provider || '') + '</small><br>' + status(p) + '</div><button class="btn ghost x" data-dclose>Kapat ✕</button></div>' +
         '<div class="wordbox"><div><b>' + fmt(p.total_points) + '</b><span>toplam puan</span></div><div><b>' + fmt(d.scores.length) + '</b><span>son oyunlar</span></div><div><b>' + fmt(d.words_28d) + '</b><span>kelime (28 gün)</span></div><div><b>' + fmt(d.reports_on.length) + '</b><span>hakkında bildirim</span></div><div><b>' + when(p.created_at) + '</b><span>kayıt</span></div><div><b>' + when(p.last_sign_in) + '</b><span>son giriş</span></div></div>' +
+        '<div class="card" id="pmsgcard"><h2>Kişiye özel bildirim</h2><p class="help">Mesaj oyuncunun uygulama içi 🔔 listesine düşer; uygulamayı açınca ya da öne getirince görür. ' +
+          (d.push ? 'Telefon bildirimi açık <b>' + d.push + ' cihazı</b> var; telefonuna da gider.' : 'Telefon bildirimi açık cihazı yok; yalnız uygulama içinde görür.') + '</p>' +
+          '<div class="fld"><label for="mt">Başlık <small data-cnt="mt">0 / 60</small></label><input id="mt" maxlength="60" placeholder="👋 Merhaba ' + esc(p.display_name) + '"></div>' +
+          '<div class="fld"><label for="mb">Metin <small data-cnt="mb">0 / 160</small></label><textarea id="mb" maxlength="160" placeholder="Kısa mesaj"></textarea></div>' +
+          '<div class="foot"><button class="btn" data-pnotify>Gönder</button><span class="help" id="mres" style="margin:0"></span></div>' +
+          ((d.log || []).some((l) => l.action === 'kisisel_bildirim') ? '<p class="help" style="margin:12px 0 0">Daha önce gönderilenler aşağıda, "Bu oyuncuya yapılan işlemler" listesinde.</p>' : '') + '</div>' +
         '<div class="card"><h2>Profil</h2>' +
         '<div class="row"><label>Ad</label><input id="pn" class="grow" maxlength="20" value="' + esc(p.display_name) + '"><button class="btn" data-pname>Adı değiştir</button></div>' +
         '<div class="row">' + (p.avatar ? '<button class="btn ghost" data-pav>Fotoğrafı kaldır</button>' : '') +
@@ -749,6 +764,7 @@
       labelTables($('dbody'));
     } catch (e) { $('dbody').innerHTML = '<div class="err">' + esc(e.message) + '</div><button class="btn ghost" data-dclose>Kapat</button>'; }
   }
+  $('drawer').addEventListener('input', (e) => { const t = e.target, c = t.id && document.querySelector('[data-cnt="' + t.id + '"]'); if (c) c.textContent = [...t.value].length + ' / ' + t.maxLength; });
   const pup = async (p, msg) => { await rpc('admin_player_update', { p_id: curPlayer, p }); done(msg); openPlayer(curPlayer); };
   $('drawer').addEventListener('click', async (e) => {
     const t = e.target;
@@ -760,6 +776,15 @@
       else if (t.matches('[data-punhide]')) await pup({ hidden: false }, 'Gizleme kaldırıldı');
       else if (t.matches('[data-pban]')) { if (confirm('Bu oyuncu yasaklansın mı? Puan gönderemez, sıralamada görünmez.')) await pup({ banned: true, ban_reason: $('pbr').value.trim() || null }, 'Yasaklandı'); }
       else if (t.matches('[data-punban]')) await pup({ banned: false, ban_reason: null }, 'Yasak kaldırıldı');
+      else if (t.matches('[data-pnotify]')) {
+        const title = $('mt').value.trim(), body = $('mb').value.trim();
+        if (!title || !body) { $('mres').textContent = 'Başlık ve metin yaz.'; return; }
+        if (!confirm('Bu mesaj yalnız bu oyuncuya gidecek:\n\n' + title + '\n' + body + '\n\nGönderilsin mi?')) return;
+        t.disabled = true;
+        const r = await rpc('admin_notify_user', { p_user: curPlayer, p_title: title, p_body: body });
+        done('Bildirim gönderildi'); await openPlayer(curPlayer);
+        const res = $('mres'); if (res) res.textContent = '✓ Gönderildi: uygulama içi 🔔' + (r && r.push ? ' + telefon (' + r.push + ' cihaz)' : '') + '.';
+      }
       else if (t.matches('[data-pclear]')) { if (confirm('Bu oyuncu hakkındaki bütün bildirimler silinsin mi?')) await pup({ clear_reports: true }, 'Bildirimler temizlendi'); }
       else if (t.matches('[data-sdel]')) { const sid = +t.closest('tr').dataset.sid; if (!confirm('Bu oyun silinsin mi? Toplam puan yeniden hesaplanır.')) return; await rpc('admin_delete_scores', { p_user: curPlayer, p_score_id: sid }); done('Oyun silindi'); openPlayer(curPlayer); }
       else if (t.matches('[data-sdelall]')) { if (!confirm('Bu oyuncunun BÜTÜN puanları silinsin mi? Geri alınamaz.')) return; const n = await rpc('admin_delete_scores', { p_user: curPlayer, p_score_id: null }); done(n + ' oyun silindi'); openPlayer(curPlayer); }
@@ -782,6 +807,7 @@
   $('main').addEventListener('click', async (e) => {
     const t = e.target, tr = t.closest('tr');
     const g = t.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
+    const pm = t.closest('[data-pmsg]'); if (pm) { await openPlayer(pm.dataset.pmsg); const i = $('mt'); if (i) { $('pmsgcard').scrollIntoView({ block: 'start' }); i.focus(); } return; }
     const pl = t.closest('[data-player]');
     if (pl && !t.closest('button')) { openPlayer(pl.dataset.player); return; }
     const wr = t.closest('tr.click[data-word]');
@@ -865,6 +891,7 @@
     const c = t.id && document.querySelector('[data-cnt="' + t.id + '"]'); if (c) c.textContent = [...t.value].length + ' / ' + t.maxLength;
     if (t.matches('[data-cfgb]')) { const em = t.nextElementSibling; if (em) em.textContent = t.checked ? 'açık' : 'kapalı'; }
   });
+  $('main').addEventListener('change', (e) => { if (e.target.id === 'psort') { st.pq = $('pq').value.trim(); st.psort = e.target.value; st.poff = 0; render(); } });
   $('main').addEventListener('change', (e) => { if (e.target.matches('[data-cfgb]')) { const em = e.target.nextElementSibling; if (em) em.textContent = e.target.checked ? 'açık' : 'kapalı'; } });
 
   function boot() {
