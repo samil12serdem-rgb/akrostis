@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Harfüzyon · Yönetim paneli</title>
+<!--
+  Harfüzyon yönetim paneli. Uygulamanın İÇİNDE DEĞİL (scripts/build-www.mjs bu dosyayı paketlemez).
+  Canlı adres: https://samil12serdem-rgb.github.io/akrostis/yonetim/ (scripts/admin-yayinla.sh ile güncellenir).
+  Bilgisayarda bu dosyayı çift tıklayıp da açabilirsin.
+  Giriş: Supabase'de oluşturduğun yönetici e-posta + parolası (docs/YAYIN-EKSIKLER.md → "Yönetici hesabı").
+  Bütün veri Supabase'den gelir; her fonksiyon sunucuda is_admin() ile korunur, panelin kodu görülse bile
+  yönetici olmayan hiçbir şey okuyamaz/değiştiremez. Her değişiklik işlem kaydına yazılır.
+  Sunucu tarafı: supabase/v2-servisler.sql + supabase/v2-yonetim.sql
+-->
+<style>
+  :root {
+    --bg: #F5F4F8; --panel: #FFFFFF; --ink: #1C1530; --ink2: #4A4360; --mute: #7C7691; --line: #E7E4EE; --line2: #F0EEF4;
+    --side: #17102A; --side2: #221838; --sideInk: #C9C2DC; --sideMute: #7D7396;
+    --vio: #7A16A0; --vioSoft: #F3E8F9; --acc: #F25A0C; --ok: #17834A; --okSoft: #E3F4EA; --bad: #C2362A; --badSoft: #FBE6E3; --warn: #A86A0B; --warnSoft: #FBF0DC;
+    --r: 10px; --shadow: 0 1px 2px rgba(23,16,42,.05), 0 1px 3px rgba(23,16,42,.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 400 14px/1.5 Inter, -apple-system, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  a { color: var(--vio); text-decoration: none; } a:hover { text-decoration: underline; }
+  code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--line2); padding: 1px 5px; border-radius: 5px; color: var(--ink2); }
+  [hidden] { display: none !important; }
+
+  /* --- yerleşim --- */
+  .shell { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
+  .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--side); color: var(--sideInk); display: flex; flex-direction: column; padding: 18px 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; border-bottom: 1px solid rgba(255,255,255,.06); margin-bottom: 12px; }
+  .brand .logo { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #8E1BB8, #F25A0C); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; letter-spacing: -.5px; }
+  .brand b { display: block; color: #fff; font-size: 15px; font-weight: 700; } .brand small { color: var(--sideMute); font-size: 12px; }
+  #tabs { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+  .grp { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--sideMute); padding: 14px 12px 6px; }
+  #tabs button { display: flex; align-items: center; gap: 11px; width: 100%; border: 0; background: transparent; color: var(--sideInk); font: inherit; font-weight: 500; text-align: left; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+  #tabs button svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+  #tabs button:hover { background: var(--side2); color: #fff; }
+  #tabs button.on { background: rgba(242,90,12,.14); color: #fff; box-shadow: inset 3px 0 0 var(--acc); }
+  #tabs button.on svg { stroke: var(--acc); opacity: 1; }
+  #tabs .lb { flex: 1; }
+  #tabs .n { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--acc); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+  .sidefoot { border-top: 1px solid rgba(255,255,255,.06); padding: 12px 10px 0; margin-top: 12px; font-size: 12px; color: var(--sideMute); }
+  .sidefoot .who { color: var(--sideInk); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 8px; }
+  .sidefoot button { width: 100%; border: 1px solid rgba(255,255,255,.12); background: transparent; color: var(--sideInk); border-radius: 8px; padding: 7px; font: inherit; cursor: pointer; }
+  .sidefoot button:hover { background: var(--side2); color: #fff; }
+  .mainwrap { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { position: sticky; top: 0; z-index: 5; background: rgba(245,244,248,.86); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; align-items: center; gap: 14px; }
+  .topbar h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  .topbar .live { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--mute); }
+  .topbar .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--okSoft); }
+  .content { padding: 22px 28px 60px; max-width: 1280px; width: 100%; }
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; padding: 12px; }
+    #tabs { flex-direction: row; overflow-x: auto; } .grp, .sidefoot { display: none; } #tabs button { width: auto; white-space: nowrap; }
+    .topbar, .content { padding-left: 16px; padding-right: 16px; }
+  }
+
+  /* --- bileşenler --- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } @media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; box-shadow: var(--shadow); }
+  .kpi span { display: block; font-size: 12.5px; color: var(--mute); font-weight: 500; }
+  .kpi { display: flex; flex-direction: column-reverse; gap: 4px; }
+  .kpi b { font-size: 24px; font-weight: 700; color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; margin-bottom: 18px; box-shadow: var(--shadow); overflow-x: auto; }
+  .card h2 { font-size: 15px; font-weight: 700; margin: 0 0 4px; color: var(--ink); }
+  .card h3 { font-size: 16px; font-weight: 700; margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .help { margin: 0 0 14px; color: var(--mute); font-size: 13px; max-width: 780px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); padding: 9px 10px; border-bottom: 1px solid var(--line); background: #FBFAFD; white-space: nowrap; }
+  td { padding: 10px; border-bottom: 1px solid var(--line2); vertical-align: middle; color: var(--ink2); }
+  td b { color: var(--ink); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  tr.click { cursor: pointer; } tr.click:hover td, td.click:hover { background: #FAF7FD; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.why { color: var(--mute); font-size: 12.5px; min-width: 200px; }
+  td small, .card small { color: var(--mute); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 8px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: var(--vio); cursor: pointer; white-space: nowrap; transition: filter .12s; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.ok { background: var(--ok); } .btn.bad { background: var(--bad); } .btn.acc { background: var(--acc); }
+  .btn.ghost { background: var(--panel); color: var(--ink2); border-color: var(--line); } .btn.ghost:hover { background: var(--line2); filter: none; }
+  .btn:disabled { opacity: .45; cursor: default; filter: none; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--vioSoft); color: var(--vio); white-space: nowrap; }
+  .tag.add, .tag.ok { background: var(--okSoft); color: var(--ok); } .tag.bad { background: var(--badSoft); color: var(--bad); } .tag.warn { background: var(--warnSoft); color: var(--warn); }
+  input, textarea, select { font: inherit; font-size: 13.5px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; background: #fff; color: var(--ink); outline: none; transition: border-color .12s, box-shadow .12s; }
+  input:focus, textarea:focus, select:focus { border-color: #B98AD0; box-shadow: 0 0 0 3px var(--vioSoft); }
+  input.tier { width: 64px; text-align: center; } input.grow { flex: 1; min-width: 180px; }
+  textarea { width: 100%; min-height: 90px; resize: vertical; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .row label { font-size: 13px; font-weight: 500; color: var(--ink2); }
+  .empty { color: var(--mute); padding: 14px 0; margin: 0; }
+  .err { background: var(--badSoft); color: var(--bad); border: 1px solid #F3C6C0; border-radius: var(--r); padding: 11px 14px; margin-bottom: 16px; font-weight: 500; }
+  .okmsg { position: fixed; right: 24px; bottom: 24px; background: var(--ink); color: #fff; border-radius: 10px; padding: 11px 16px; font-weight: 500; box-shadow: 0 10px 30px rgba(23,16,42,.25); z-index: 50; }
+  .days { display: flex; align-items: flex-end; gap: 6px; height: 140px; margin: 12px 0 24px; border-bottom: 1px solid var(--line); }
+  .days div { flex: 1; background: linear-gradient(#9C3BC4, var(--vio)); border-radius: 4px 4px 0 0; min-height: 2px; position: relative; }
+  .days div span { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--mute); }
+  .av { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; vertical-align: middle; margin-right: 10px; background: var(--vioSoft); display: inline-block; }
+  .wordbox { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin: 12px 0 14px; }
+  .wordbox div { background: #FBFAFD; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column-reverse; gap: 2px; }
+  .wordbox b { font-size: 16px; font-weight: 700; color: var(--ink); } .wordbox span { font-size: 12px; color: var(--mute); }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 12px; }
+  .switch { position: relative; width: 40px; height: 22px; appearance: none; -webkit-appearance: none; background: #D8D3E2; border-radius: 99px; border: 0; padding: 0; cursor: pointer; vertical-align: middle; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch:checked { background: var(--ok); } .switch:checked::after { left: 21px; }
+
+  /* oyuncu ayrıntısı: sağdan açılan panel */
+  .drawer { position: fixed; inset: 0; background: rgba(23,16,42,.4); display: flex; justify-content: flex-end; z-index: 20; }
+  .drawer > div { width: min(640px, 100%); height: 100%; overflow-y: auto; background: var(--bg); padding: 22px 24px; box-shadow: -12px 0 40px rgba(23,16,42,.2); }
+  .drawer .head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .drawer .head img, .drawer .head .av { width: 56px; height: 56px; border-radius: 12px; margin: 0; }
+  .drawer .head h2 { margin: 0; font-size: 19px; } .drawer .x { margin-left: auto; }
+
+  /* giriş */
+  .loginwrap { min-height: 100vh; display: grid; place-items: center; background: radial-gradient(90% 70% at 50% 0, #2A1748, var(--side)); }
+  .login { width: min(380px, 92vw); background: var(--panel); border-radius: 14px; padding: 28px; display: grid; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .login .brand { border: 0; padding: 0 0 6px; margin: 0; } .login .brand b { color: var(--ink); } .login .brand small { color: var(--mute); }
+  .login .btn { justify-content: center; padding: 10px; }
+</style>
+</head>
+<body>
+<div class="loginwrap" id="loginwrap" hidden>
+  <form class="login" id="login">
+    <div class="brand"><div class="logo">Hf</div><div><b>Harfüzyon</b><small>Yönetim paneli</small></div></div>
+    <p class="help" style="margin:0">Yönetici e-postanı yaz, sana bir giriş bağlantısı gönderelim. Parola gerekmez.</p>
+    <input type="email" id="email" placeholder="E-posta" autocomplete="username" required>
+    <div id="step1">
+      <button class="btn" type="button" id="sendLink" style="width:100%">Giriş bağlantısı gönder</button>
+      <button class="btn ghost" type="button" id="haveLink" style="width:100%;margin-top:8px">Bağlantı geldi, yapıştıracağım</button>
+    </div>
+    <div id="step2" hidden style="display:grid;gap:10px">
+      <p class="help" style="margin:0">E-postandaki "Sign in" bağlantısını kopyalayıp buraya yapıştır. Tıkladıysan ve açılmayan bir sayfaya gittiysen, <b>o sayfanın adres çubuğundaki adresi</b> yapıştır; o da olur. Bu adresleri kimseyle paylaşma: içinde oturum anahtarın var.</p>
+      <input id="linkIn" placeholder="https://…supabase.co/auth/v1/verify?token=…" autocomplete="off">
+      <button class="btn" type="button" id="useLink">Giriş yap</button>
+      <button class="btn ghost" type="button" id="resend">Yeni bağlantı gönder</button>
+    </div>
+    <details style="font-size:13px;color:var(--mute)"><summary style="cursor:pointer">Parolayla gir</summary>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <input type="password" id="pass" placeholder="Parola" autocomplete="current-password">
+        <button class="btn ghost" type="submit">Parolayla giriş yap</button>
+      </div>
+    </details>
+    <div class="err" id="lerr" hidden></div>
+  </form>
+</div>
+
+<div class="shell" id="app" hidden>
+  <aside class="side">
+    <div class="brand"><div class="logo">Hf</div><div><b>Harfüzyon</b><small>Yönetim paneli</small></div></div>
+    <nav id="tabs">
+      <div class="grp">Genel</div>
+      <button data-t="ozet" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="lb">Özet</span></button>
+      <div class="grp">Oyuncular</div>
+      <button data-t="oyuncu"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.7 2.7 2.4 3 5.2"/></svg><span class="lb">Oyuncular</span></button>
+      <button data-t="siralama"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg><span class="lb">Sıralama</span></button>
+      <button data-t="bildirilen"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span class="lb">Bildirilenler</span><span class="n" id="nRep" hidden></span></button>
+      <div class="grp">İçerik</div>
+      <button data-t="sozluk"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 12h5"/></svg><span class="lb">Sözlük</span></button>
+      <button data-t="motor"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18.5 15l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg><span class="lb">Motor önerileri</span><span class="n" id="nMotor" hidden></span></button>
+      <div class="grp">İletişim</div>
+      <button data-t="duyuru"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lb">Bildirim ve duyuru</span></button>
+      <div class="grp">Sistem</div>
+      <button data-t="uygulama"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="lb">Uygulama ayarları</span></button>
+      <button data-t="ayar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.7 3.4V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.3z"/></svg><span class="lb">Motor ayarları</span></button>
+      <button data-t="hata"><svg viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg><span class="lb">Hatalar</span><span class="n" id="nErr" hidden></span></button>
+      <button data-t="kayit"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="lb">İşlem kaydı</span></button>
+    </nav>
+    <div class="sidefoot"><div class="who" id="who"></div><button id="out">Çıkış yap</button></div>
+  </aside>
+  <div class="mainwrap">
+    <header class="topbar"><h1 id="pageTitle">Özet</h1><span class="live"><i></i>Değişiklikler anında canlıda</span></header>
+    <div class="content">
+      <div class="err" id="err" hidden></div>
+      <main id="main"></main>
+    </div>
+  </div>
+</div>
+<div class="drawer" id="drawer" hidden><div id="dbody"></div></div>
+
+<script src="js/config.js"></script>
+<script src="data/dict.js"></script>
+<script src="data/mains.js"></script>
+<script src="data/related.js"></script>
+<script src="js/core.js"></script>
+<script>
+(function () {
+  'use strict';
+  const CFG = window.HARFIYEN_CONFIG || {};
+  const URL_ = (CFG.supabaseUrl || '').replace(/\/+$/, ''), KEY = CFG.supabaseKey || '';
+  const C = window.Core;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmt = (n) => n == null ? '—' : Math.round(n).toLocaleString('tr-TR');
+  const when = (t) => t ? new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+  const pts = (t) => (C ? C.rarityPoints(t) + 'p' : '');
+  const tierTxt = (t) => t == null ? '—' : t + (C ? ' · ' + C.rarityLabel(t).name + ' · ' + pts(t) : '');
+  const lower = (s) => String(s || '').trim().toLocaleLowerCase('tr-TR');
+  const avatarUrl = (a) => a ? URL_ + '/storage/v1/object/public/avatars/' + a : '';
+  const av = (a) => a ? '<img class="av" src="' + esc(avatarUrl(a)) + '" alt="">' : '<span class="av"></span>';
+  const tdk = (w) => '<a href="https://sozluk.gov.tr/?kelime=' + encodeURIComponent(w) + '" target="_blank" rel="noopener">TDK</a>';
+  const MODES = { endless: 'Sonsuz', daily: 'Günün Akrostişi', room: 'Harf Odası' };
+
+  // ---------- Oturum (yalnız bu sekmede; tarayıcı kapanınca çıkar) ----------
+  let ses = JSON.parse(sessionStorage.getItem('hz.admin') || 'null');
+  async function auth(body, grant) {
+    const r = await fetch(URL_ + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error_description || j.msg || 'Giriş olmadı');
+    keep(j);
+  }
+  function keep(j) {
+    ses = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + j.expires_in * 1000, email: j.user && j.user.email };
+    sessionStorage.setItem('hz.admin', JSON.stringify(ses));
+  }
+  async function rpc(fn, args) {
+    if (ses && Date.now() > ses.exp - 60000) { try { await auth({ refresh_token: ses.rt }, 'refresh_token'); } catch (e) { logout(); throw e; } }
+    const r = await fetch(URL_ + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + ses.at, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) {
+      const m = (j && (j.message || j.hint)) || ('hata ' + r.status);
+      if (r.status === 404) throw new Error('Sunucuda "' + fn + '" yok: supabase/v2-servisler.sql ve v2-yonetim.sql henüz çalıştırılmamış.');
+      throw new Error(/yetki yok/.test(m) ? 'Bu hesap yönetici değil (public.admins tablosuna eklenmeli).' : m);
+    }
+    return j;
+  }
+  function logout() {
+    // Oturumu sunucuda da kapat (yalnız bu panelin oturumu; telefondaki oturum etkilenmez).
+    if (ses && ses.at) fetch(URL_ + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + ses.at } }).catch(() => {});
+    ses = null; sessionStorage.removeItem('hz.admin'); boot();
+  }
+  $('out').onclick = logout;
+  // E-postayla giriş: Supabase "magic link" gönderir; bağlantıyı açmak yerine panele yapıştırırsın.
+  // Panel bir dosya olarak açıldığı için bağlantı panele geri yönlenemez; token_hash ile /verify çağrılır.
+  const lerr = (m) => { $('lerr').textContent = m; $('lerr').hidden = !m; };
+  async function sendLink() {
+    lerr('');
+    const email = $('email').value.trim(); if (!/@/.test(email)) { lerr('E-posta adresini yaz.'); return; }
+    // Panel bir sunucudan açıldıysa bağlantı panele geri dönsün (Supabase izin listesinde yoksa ana adrese döner).
+    const back = /^https?:/.test(location.href) ? '?redirect_to=' + encodeURIComponent(location.origin + location.pathname) : '';
+    const r = await fetch(URL_ + '/auth/v1/otp' + back, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, create_user: false }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); lerr(r.status === 429 ? 'Çok sık istendi; biraz bekleyip tekrar dene (Supabase saatte birkaç e-posta gönderir).' : (j.msg || j.error_description || 'Gönderilemedi') + ' (' + r.status + ')'); return; }
+    $('step1').hidden = true; $('step2').hidden = false; $('linkIn').focus();
+  }
+  // Bağlantıya tıklanmışsa Supabase açılan adrese "#access_token=…" ekler; o adres de kabul edilir.
+  async function fromHash(hash) {
+    const h = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+    if (h.get('error')) {
+      lerr(h.get('error_code') === 'otp_expired'
+        ? 'Bu bağlantı daha önce açılmış ya da süresi dolmuş; her bağlantı bir kez çalışır. Yeni bağlantı iste ve ilk açtığın sayfanın adresini yapıştır.'
+        : 'Supabase girişi reddetti: ' + (h.get('error_description') || h.get('error')));
+      return true;
+    }
+    const at = h.get('access_token'); if (!at) return false;
+    const r = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: KEY, Authorization: 'Bearer ' + at } });
+    const user = await r.json().catch(() => ({}));
+    if (!r.ok) { lerr('Bu giriş süresi dolmuş. "Yeni bağlantı gönder" ile yenisini iste.'); return true; }
+    keep({ access_token: at, refresh_token: h.get('refresh_token'), expires_in: Number(h.get('expires_in')) || 3600, user });
+    boot(); return true;
+  }
+  async function useLink() {
+    lerr('');
+    let u; try { u = new URL($('linkIn').value.trim()); } catch (e) { lerr('Bağlantıyı tam olarak yapıştır.'); return; }
+    if (await fromHash(u.hash)) return;
+    const token = u.searchParams.get('token'); if (!token) { lerr('Bu bağlantıda giriş anahtarı yok.'); return; }
+    for (const type of ['email', 'magiclink']) {
+      const r = await fetch(URL_ + '/auth/v1/verify', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ type, token_hash: token }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.access_token) { keep(j); boot(); return; }
+      if (type === 'magiclink') lerr('Bağlantı geçersiz ya da kullanılmış. "Yeni bağlantı gönder" ile yenisini iste.');
+    }
+  }
+  $('haveLink').onclick = () => { lerr(''); $('step1').hidden = true; $('step2').hidden = false; $('linkIn').focus(); };
+  $('sendLink').onclick = sendLink; $('resend').onclick = sendLink; $('useLink').onclick = useLink;
+  $('login').onsubmit = async (e) => {
+    e.preventDefault(); $('lerr').hidden = true;
+    if (!$('pass').value) { if (!$('step2').hidden) useLink(); else sendLink(); return; }
+    try { await auth({ email: $('email').value.trim(), password: $('pass').value }, 'password'); boot(); }
+    catch (x) { $('lerr').textContent = x.message; $('lerr').hidden = false; }
+  };
+
+  // ---------- Yardımcılar ----------
+  let tab = 'ozet';
+  const st = { pq: '', psort: 'recent', poff: 0, board: 'day', word: '' };
+  const showErr = (m) => { $('err').textContent = m || ''; $('err').hidden = !m; if (m) window.scrollTo(0, 0); };
+  function done(m) { const d = document.createElement('div'); d.className = 'okmsg'; d.textContent = '✓ ' + m; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
+  const table = (head, rows, empty) => rows.length ? '<table><tr>' + head.map((h) => '<th>' + h + '</th>').join('') + '</tr>' + rows.join('') + '</table>' : '<p class="empty">' + (empty || 'Kayıt yok.') + '</p>';
+  const kpi = (k, v) => '<div class="kpi"><b>' + (typeof v === 'number' ? fmt(v) : esc(v)) + '</b><span>' + k + '</span></div>';
+  const status = (p) => (p.banned ? '<span class="tag bad">yasaklı</span> ' : '') + (p.hidden ? '<span class="tag warn">gizli</span>' : '') + (!p.banned && !p.hidden ? '<span class="tag ok">normal</span>' : '');
+
+  // ---------- Ekranlar ----------
+  const views = {
+    async ozet() {
+      const s = await rpc('admin_stats');
+      badges(s);
+      const days = s.days || [], max = Math.max(1, ...days.map((d) => d.users));
+      const eng = s.last_engine;
+      return '<div class="grid">' + [
+        ['Kayıtlı oyuncu', s.players_total], ['Aktif (24 saat)', s.active_24h], ['Aktif (7 gün)', s.active_7d], ['Oyun (24 saat)', s.games_24h],
+        ['Bugün Günün Akrostişi', s.daily_today], ['Harf Odası (24 saat)', s.rooms_24h], ['Bildirim açık cihaz', s.push_devices], ['Hata (24 saat)', s.errors_24h],
+        ['Bekleyen motor önerisi', s.engine_open], ['Bildirilen oyuncu', s.reports_open], ['Veritabanı', s.db_mb + ' / 500 MB']
+      ].map(([k, v]) => kpi(k, v)).join('') + '</div>' +
+        (s.db_mb > 350 ? '<div class="err">Veritabanı 350 MB\'ı geçti. Ücretsiz planın sınırı 500 MB: Supabase Pro\'ya geç ya da Motor ayarlarından saklama süresini kısalt.</div>' : '') +
+        '<div class="card"><h2>Günlük aktif oyuncu (14 gün)</h2>' + (days.length ? '<div class="days">' + days.map((d) => '<div style="height:' + (d.users / max * 100) + '%" title="' + d.day + ': ' + d.users + '"><span>' + String(d.day).slice(8) + '</span></div>').join('') + '</div>' : '<p class="empty">Henüz kullanım verisi yok.</p>') + '</div>' +
+        '<div class="card"><h2>Harfüzyon motoru</h2><p class="help">3 günde bir 04.00\'te çalışır. Kendisi hiçbir şeyi değiştirmez, yalnız öneri yazar; onay senden.</p>' +
+        (eng ? '<p>Son çalışma: <b>' + when(eng.at) + '</b> · ' + fmt(eng.players) + ' aktif oyuncu · ' + esc(eng.note || '') + '</p>' : '<p class="empty">Motor henüz hiç çalışmadı.</p>') +
+        '<button class="btn" data-run>Şimdi çalıştır</button></div>';
+    },
+
+    // ----- Oyuncular -----
+    async oyuncu() {
+      const list = await rpc('admin_players', { p_q: st.pq, p_sort: st.psort, p_limit: 50, p_offset: st.poff });
+      return '<div class="card"><h2>Oyuncular</h2><p class="help">Ada, e-postaya ya da kimliğe göre ara. Satıra tıkla: adını değiştir, fotoğrafını kaldır, gizle, yasakla, puanlarını sil. Her değişiklik anında canlıdadır ve işlem kaydına yazılır.</p>' +
+        '<div class="row"><input id="pq" class="grow" placeholder="Ad, e-posta ya da kimlik" value="' + esc(st.pq) + '"><select id="psort"><option value="recent">En yeni</option><option value="total">Toplam puan</option><option value="reports">En çok bildirilen</option></select><button class="btn" data-psearch>Ara</button></div>' +
+        table(['Oyuncu', 'Durum', 'Toplam', 'Rekor', 'Oyun', 'Bildirim', 'Son oyun', 'Kayıt'], list.map((p) =>
+          '<tr class="click" data-player="' + esc(p.id) + '"><td>' + av(p.avatar) + '<b>' + esc(p.name) + '</b><br><small class="help">' + esc(p.email || p.provider || '') + '</small></td><td>' + status(p) + '</td>' +
+          '<td class="n">' + fmt(p.total) + '</td><td class="n">' + fmt(p.best) + '</td><td class="n">' + fmt(p.games) + '</td><td class="n">' + (p.reports ? '<span class="tag bad">' + p.reports + '</span>' : '0') + '</td>' +
+          '<td>' + when(p.last_game) + '</td><td>' + when(p.created_at) + '</td></tr>'), 'Oyuncu bulunamadı.') +
+        '<div class="pager"><button class="btn ghost" data-ppage="-1"' + (st.poff ? '' : ' disabled') + '>‹ Önceki</button><span class="help" style="margin:0">' + (st.poff + 1) + '–' + (st.poff + list.length) + '</span><button class="btn ghost" data-ppage="1"' + (list.length < 50 ? ' disabled' : '') + '>Sonraki ›</button></div></div>';
+    },
+
+    // ----- Sıralama -----
+    async siralama() {
+      const list = await rpc('admin_leaderboard', { p_kind: st.board, p_limit: 200 });
+      const k = { day: 'Son 24 saat (rekor)', total: 'Genel (toplam puan)', daily: 'Bugünkü Günün Akrostişi', all: 'Tüm zamanlar rekor' };
+      return '<div class="card"><h2>Sıralama</h2><p class="help">Oyuncuların gördüğü listeler. Gizli oyuncular uygulamada "Oyuncu" adıyla, yasaklılar hiç görünmez. Şüpheli bir puana tıkla, oyuncunun oyunlarını aç ve tek tek sil.</p>' +
+        '<div class="row">' + Object.keys(k).map((x) => '<button class="btn ' + (st.board === x ? '' : 'ghost') + '" data-board="' + x + '">' + k[x] + '</button>').join('') + '</div>' +
+        table(['#', 'Oyuncu', 'Durum', 'Puan', 'Oyun'], list.map((p, i) => '<tr class="click" data-player="' + esc(p.id) + '"><td class="n">' + (i + 1) + '</td><td><b>' + esc(p.name) + '</b></td><td>' + status(p) + '</td><td class="n">' + fmt(p.score) + '</td><td class="n">' + fmt(p.games) + '</td></tr>'), 'Bu listede kimse yok.') + '</div>';
+    },
+
+    // ----- Sözlük -----
+    async sozluk() {
+      const [ov, top, rej] = await Promise.all([rpc('admin_overrides'), rpc('admin_top_words', { p_days: 7, p_limit: 40 }).catch(() => []), rpc('admin_rejected', { p_days: 30, p_limit: 40 }).catch(() => [])]);
+      let serverDict = null; try { serverDict = await rpc('admin_dict_count'); } catch (e) { /* yok */ }
+      return '<div class="card"><h2>Kelime ara ve değiştir</h2><p class="help">Kelimeyi yaz: oyundaki kademesini, oyuncuların ne kadar yazdığını ve geçmişini gör. Kademe 1 = çok yaygın (en az puan), 10 = hazine (en çok puan). Değişiklik anında canlıya gider: oyuncular uygulamayı öne getirdiğinde ya da en geç 5 dakikada alır.</p>' +
+        '<div class="row"><input id="ww" class="grow" placeholder="kelime" value="' + esc(st.word) + '"><button class="btn" data-wfind>Bilgi getir</button></div><div id="winfo">' + (st.word ? '' : '') + '</div></div>' +
+        '<div class="cols"><div class="card"><h2>Bu hafta en çok yazılanlar</h2>' + table(['Kelime', 'Kademe', 'Oyuncu', 'Kez'], top.map((x) => '<tr class="click" data-word="' + esc(x.word) + '"><td><b>' + esc(x.word) + '</b></td><td>' + tierTxt(x.tier) + '</td><td class="n">' + fmt(x.users) + '</td><td class="n">' + fmt(x.n) + '</td></tr>'), 'Henüz veri yok.') + '</div>' +
+        '<div class="card"><h2>Kabul edilmeyen ama çok denenenler (30 gün)</h2><p class="help">Oyuncuların yazdığı, sözlükte olmayan kelimeler. TDK\'da varsa ekle.</p>' + table(['Kelime', 'Neden', 'Oyuncu', ''], rej.map((x) => '<tr data-word="' + esc(x.word) + '"><td><b>' + esc(x.word) + '</b> ' + tdk(x.word) + '</td><td>' + esc(x.why) + '</td><td class="n">' + fmt(x.users) + '</td><td><input class="tier" type="number" min="1" max="10" value="6"> <button class="btn ok" data-quickadd>Ekle</button></td></tr>'), 'Henüz veri yok.') + '</div></div>' +
+        '<div class="card"><h2>Toplu ekle / değiştir</h2><p class="help">Her satıra bir kelime ve kademe: <code>kelime 6</code>. Kademe yerine <code>sil</code> yazarsan sözlükten çıkar. En çok 2000 satır.</p><textarea id="bulk" placeholder="abaküs 7&#10;selfie 5&#10;eskikelime sil"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-bulk>Uygula</button><span class="help" id="bulkres" style="margin:0"></span></div></div>' +
+        '<div class="card"><h2>Yayındaki değişiklikler (' + ov.length + ')</h2><p class="help">"Geri al": kelime oyunun özgün sözlüğündeki haline döner.</p>' +
+        table(['Kelime', 'Durum', 'Özgün', 'Sürüm', 'Neden', 'Tarih', ''], ov.map((o) => '<tr data-word="' + esc(o.word) + '"><td><b>' + esc(o.word) + '</b></td><td>' + (o.reset ? '<span class="tag">geri alındı</span>' : o.tier == null ? '<span class="tag bad">çıkarıldı</span>' : tierTxt(o.tier)) + '</td><td>' + (C && C.DICT.has(o.word) ? tierTxt(C.DICT.get(o.word)) : '<span class="tag add">yeni</span>') + '</td><td class="n">' + o.version + '</td><td class="why">' + esc(o.reason) + '</td><td>' + when(o.decided_at) + '</td><td>' + (o.reset ? '' : '<button class="btn ghost" data-reset>Geri al</button>') + '</td></tr>'), 'Henüz değişiklik yok; oyun kendi sözlüğüyle çalışıyor.') + '</div>' +
+        '<div class="card"><h2>Sözlüğün sunucu kopyası</h2><p class="help">Sunucudaki puan kontrolü kelimelerin nadirliğine bakar; bunun için oyunun sözlüğü (data/dict.js, ' + fmt(C ? C.DICT.size : 0) + ' kelime) sunucuya bir kez yüklenmeli. Sözlük dosyası değişince (yeni sürüm) tekrar yükle.</p>' +
+        '<p>Sunucuda: <b>' + (serverDict == null ? '—' : fmt(serverDict) + ' kelime') + '</b></p><button class="btn" data-dictload>Sözlüğü sunucuya yükle</button> <span class="help" id="dictres"></span></div>';
+    },
+
+    // ----- Motor önerileri -----
+    async motor() {
+      const list = await rpc('admin_engine_list', { p_status: 'new', p_limit: 300 });
+      const tier = list.filter((x) => x.kind === 'tier'), add = list.filter((x) => x.kind === 'add');
+      const row = (x) => '<tr data-id="' + x.id + '"><td><b>' + esc(x.word) + '</b> ' + tdk(x.word) + '</td>' +
+        '<td>' + (x.kind === 'add' ? '<span class="tag add">yeni kelime</span>' : tierTxt(x.old_tier)) + '</td>' +
+        '<td><input class="tier" type="number" min="1" max="10" value="' + x.new_tier + '"> <small>' + pts(x.new_tier) + '</small></td>' +
+        '<td class="n">' + fmt(x.users) + '</td><td class="n">%' + (x.share * 100).toFixed(1) + '</td><td class="why">' + esc(x.reason) + '</td>' +
+        '<td><button class="btn ok" data-ok>Onayla</button> <button class="btn bad" data-no>Reddet</button></td></tr>';
+      return '<div class="card"><h2>Kademe önerileri (' + tier.length + ')</h2><p class="help">Oyuncuların çok yazdığı ama oyunda nadir sayılan kelimeler. Onaylarsan kelime yeni kademeye geçer ve anında canlıya gider. Kademeyi değiştirip onaylayabilirsin.</p>' +
+        table(['Kelime', 'Şimdi', 'Önerilen', 'Oyuncu', 'Pay', 'Neden', ''], tier.map(row), 'Bekleyen kademe önerisi yok.') + '</div>' +
+        '<div class="card"><h2>Sözlüğe ekleme önerileri (' + add.length + ')</h2><p class="help">Birden çok oyuncunun yazdığı ya da "Sözlükte olmalı" dediği, sözlükte olmayan kelimeler. Onaylamadan önce TDK\'da anlamına bak.</p>' +
+        table(['Kelime', '', 'Kademe', 'Oyuncu', 'Pay', 'Neden', ''], add.map(row), 'Bekleyen ekleme önerisi yok.') + '</div>';
+    },
+
+    // ----- Bildirilen -----
+    async bildirilen() {
+      const list = await rpc('admin_reports');
+      return '<div class="card"><h2>Bildirilen oyuncular</h2><p class="help">3 farklı kişi bildirince ad ve fotoğraf otomatik gizlenir ("Oyuncu"). Oyuncuya tıklayınca ayrıntısı açılır: kim, neden bildirmiş; yasaklama da oradan.</p>' +
+        table(['Oyuncu', 'Bildirim', 'Neden', 'Son', 'Durum', ''], list.map((r) => '<tr data-u="' + esc(r.id) + '"><td class="click" data-player="' + esc(r.id) + '">' + av(r.avatar) + '<b>' + esc(r.name || 'Oyuncu') + '</b></td>' +
+          '<td class="n">' + r.n + '</td><td class="why">' + esc((r.reasons || []).join(', ')) + '</td><td>' + when(r.last_at) + '</td><td>' + (r.hidden ? '<span class="tag warn">gizli</span>' : 'görünür') + '</td>' +
+          '<td>' + (r.hidden ? '<button class="btn ok" data-show>Göster ve temizle</button>' : '<button class="btn bad" data-hide>Gizle</button> <button class="btn ghost" data-clear>Temizle</button>') + '</td></tr>'), 'Bildirilen oyuncu yok.') + '</div>';
+    },
+
+    // ----- Bildirim ve duyuru -----
+    async duyuru() {
+      const [cfg, hist] = await Promise.all([rpc('admin_config').catch(() => []), rpc('admin_notifications', { p_limit: 50 }).catch(() => [])]);
+      const ann = (cfg.find((x) => x.key === 'announcement') || {}).value;
+      return '<div class="card"><h2>Telefon bildirimi gönder</h2><p class="help">Bildirimi açık olan oyunculara gider (uygulama içi 🔔 ve telefon bildirimi). 22.00–09.00 arası yazılanlar sabah 09.00\'da gider. Başlık en fazla 40, metin en fazla 110 karakter; emoji en fazla bir tane, başta. Şablonlar: docs/BILDIRIMLER.md.</p>' +
+        '<div class="row"><input id="bt" maxlength="40" placeholder="✨ Harfüzyon 2.1" class="grow"></div><textarea id="bb" maxlength="110" placeholder="Kısa yenilik"></textarea>' +
+        '<div class="row" style="margin-top:8px"><label>Kime</label><input id="bu" class="grow" placeholder="boş: herkese · ya da oyuncu kimliği"><button class="btn" data-send>Gönder</button><span class="help" id="bres" style="margin:0"></span></div></div>' +
+        '<div class="card"><h2>Uygulama içi duyuru</h2><p class="help">Telefon bildirimi olmadan, uygulamayı açan herkesin 🔔 listesine bir kez düşer (bildirimi kapalı olanlar da görür). Anında canlıdadır.</p>' +
+        (ann ? '<p>Şu an yayında: <b>' + esc(ann.title) + '</b> · ' + esc(ann.text) + ' <button class="btn bad" data-annoff>Kaldır</button></p>' : '<p class="empty">Yayında duyuru yok.</p>') +
+        '<div class="row"><input id="at" maxlength="60" class="grow" placeholder="Başlık"></div><textarea id="ab" maxlength="300" placeholder="Metin"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-ann>Duyuruyu yayınla</button></div></div>' +
+        '<div class="card"><h2>Gönderilenler</h2>' + table(['Tür', 'Başlık', 'Metin', 'Kişi', 'Gitti', 'Hata', 'Tarih'], hist.map((n) => '<tr><td><span class="tag">' + esc(n.kind) + '</span></td><td><b>' + esc(n.title) + '</b></td><td class="why">' + esc(n.body) + '</td><td class="n">' + fmt(n.n) + '</td><td class="n">' + fmt(n.sent) + '</td><td class="n">' + (n.failed ? '<span class="tag bad">' + n.failed + '</span>' : '0') + '</td><td>' + when(n.at) + '</td></tr>'), 'Henüz bildirim gönderilmedi.') + '</div>';
+    },
+
+    // ----- Uygulama ayarları (canlı) -----
+    async uygulama() {
+      const cfg = await rpc('admin_config');
+      const v = (k) => (cfg.find((x) => x.key === k) || {}).value;
+      const num = (k, label, help) => '<div class="row"><label style="width:260px">' + label + '</label><input class="tier" type="number" min="0" max="100" data-cfg="' + k + '" value="' + esc(v(k)) + '"> <span class="help" style="margin:0">' + help + '</span></div>';
+      return '<div class="card"><h2>Uygulama ayarları</h2><p class="help">Bunlar uygulama güncellemesi gerekmeden <b>anında</b> canlıya gider: oyuncular uygulamayı açınca, öne getirince ya da en geç 5 dakikada alır.</p>' +
+        '<div class="row"><label style="width:260px">Reklamlar</label><input type="checkbox" class="switch" data-cfgb="ads_enabled"' + (v('ads_enabled') !== false ? ' checked' : '') + '> <span class="help" style="margin:0">Kapalıyken hiç reklam yok ve oda kurma sınırı kalkar.</span></div>' +
+        num('room_free_per_day', 'Günlük ücretsiz oda hakkı', 'sonrası ödüllü reklamla (her reklam 1 oda)') +
+        num('endless_ad_every', 'Sonsuz oyunda kaç oyunda bir reklam', '3: her 3. oyunun sonunda; 0: hiç') +
+        num('review_after_games', 'Puanlama penceresi kaçıncı oyundan sonra', 'bir kez sorulur; Apple yılda en çok 3 kez gösterir') +
+        '<button class="btn" data-cfgsave>Kaydet</button></div>' +
+        '<div class="card"><h2>Ayarların durumu</h2>' + table(['Anahtar', 'Değer', 'Açıklama', 'Son değişiklik'], cfg.map((c) => '<tr><td><code>' + esc(c.key) + '</code></td><td><code>' + esc(JSON.stringify(c.value)) + '</code></td><td class="why">' + esc(c.note) + '</td><td>' + when(c.updated_at) + '</td></tr>')) + '</div>';
+    },
+
+    async hata() {
+      const list = await rpc('admin_errors', { p_days: 7 });
+      return '<div class="card"><h2>Uygulama hataları (7 gün)</h2><p class="help">Oyuncuların telefonunda yakalanan JavaScript hataları ve sunucunun reddettiği şüpheli puanlar ("puan siniri"). Çok cihazda görülen bir hata çökme ya da donma sebebi olabilir.</p>' +
+        table(['Hata', 'Yer', 'Sürüm', 'Kez', 'Cihaz', 'Son'], list.map((e) => '<tr><td>' + esc(e.msg) + '</td><td>' + esc(e.src) + '</td><td>' + esc(e.v) + '</td><td class="n">' + e.n + '</td><td class="n">' + e.devices + '</td><td>' + when(e.last_at) + '</td></tr>'), 'Hata yok.') + '</div>';
+    },
+    async ayar() {
+      const s = await rpc('admin_engine_settings', {});
+      const runs = await rpc('admin_engine_runs');
+      const f = (k, label, help) => '<div class="row"><label style="width:230px">' + label + '</label><input class="tier" type="number" data-k="' + k + '" value="' + s[k] + '"> <span class="help" style="margin:0">' + help + '</span></div>';
+      return '<div class="card"><h2>Motor ayarları</h2>' +
+        f('window_days', 'Bakılan gün', 'kaç günlük veriye bakar') +
+        f('min_players', 'En az aktif oyuncu', 'bundan azsa öneri yok, oyun kendi ayarıyla gider') +
+        f('min_users', 'Kelime başına en az oyuncu', 'kademe önerisi için') +
+        f('max_step', 'Bir seferde en çok kademe', '') +
+        f('add_min_users', 'Ekleme için en az oyuncu', 'sözlükte olmayan kelime') +
+        '<button class="btn" data-save>Kaydet</button></div>' +
+        '<div class="card"><h2>Son çalışmalar</h2>' + table(['Tarih', 'Aktif oyuncu', 'Farklı kelime', 'Öneri', 'Not'], runs.map((r) => '<tr><td>' + when(r.ran_at) + '</td><td class="n">' + fmt(r.active_players) + '</td><td class="n">' + fmt(r.words_seen) + '</td><td class="n">' + fmt(r.suggestions) + '</td><td class="why">' + esc(r.note) + '</td></tr>'), 'Motor henüz çalışmadı.') + '</div>';
+    },
+    async kayit() {
+      const list = await rpc('admin_log_list', { p_limit: 300 });
+      return '<div class="card"><h2>İşlem kaydı</h2><p class="help">Panelden yapılan her değişiklik: kim, ne zaman, neyi.</p>' +
+        table(['Tarih', 'Yönetici', 'İşlem', 'Hedef', 'Ayrıntı'], list.map((l) => '<tr><td>' + when(l.created_at) + '</td><td>' + esc(l.email) + '</td><td><span class="tag">' + esc(l.action) + '</span></td><td>' + esc(l.target) + '</td><td class="why"><code>' + esc(l.detail ? JSON.stringify(l.detail) : '') + '</code></td></tr>'), 'Henüz işlem yok.') + '</div>';
+    }
+  };
+  function badges(s) {
+    const set = (id, n) => { const e = $(id); e.textContent = n; e.hidden = !n; };
+    set('nMotor', s.engine_open); set('nRep', s.reports_open); set('nErr', s.errors_24h);
+  }
+  async function render() {
+    showErr('');
+    $('main').innerHTML = '<p class="empty">Yükleniyor…</p>';
+    try {
+      $('main').innerHTML = await views[tab]();
+      if (tab === 'oyuncu') $('psort').value = st.psort;
+      if (tab === 'sozluk' && st.word) wordInfo(st.word);
+    } catch (e) { $('main').innerHTML = ''; showErr(e.message); }
+  }
+  $('tabs').onclick = (e) => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    tab = b.dataset.t; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    $('pageTitle').textContent = b.querySelector('.lb').textContent; window.scrollTo(0, 0); render();
+  };
+
+  // ---------- Kelime ayrıntısı ----------
+  async function wordInfo(w) {
+    w = lower(w); st.word = w;
+    const box = $('winfo'); if (!box) return;
+    box.innerHTML = '<p class="empty">Yükleniyor…</p>';
+    let s = null; try { s = await rpc('admin_word', { p_word: w }); } catch (e) { s = null; }
+    const local = C && C.DICT.has(w) ? C.DICT.get(w) : null;
+    const ov = s && s.override;
+    const live = ov && !ov.reset ? ov.tier : local;
+    const inGame = ov && !ov.reset ? ov.tier != null : local != null;
+    box.innerHTML = '<h3>' + esc(w) + ' ' + tdk(w) + ' ' + (inGame ? '<span class="tag ok">oyunda geçerli</span>' : '<span class="tag bad">oyunda yok</span>') + '</h3>' +
+      '<div class="wordbox">' +
+      '<div><b>' + (live == null ? '—' : esc(tierTxt(live))) + '</b><span>şu anki kademe</span></div>' +
+      '<div><b>' + (local == null ? 'yok' : esc(tierTxt(local))) + '</b><span>oyunun özgün sözlüğü</span></div>' +
+      '<div><b>' + (s ? fmt(s.users_28d) : '—') + '</b><span>yazan oyuncu (28 gün)</span></div>' +
+      '<div><b>' + (s ? fmt(s.used_28d) : '—') + '</b><span>kabul (28 gün)</span></div>' +
+      '<div><b>' + (s ? fmt(s.rejected_28d) : '—') + '</b><span>red (28 gün)</span></div>' +
+      '<div><b>' + (s && s.suggested ? fmt(s.suggested.users) : '0') + '</b><span>"Sözlükte olmalı" diyen</span></div>' +
+      '<div><b>' + (s && s.discoverer ? esc(s.discoverer.name) : '—') + '</b><span>ilk bulan (Kâşif)</span></div>' +
+      '</div>' +
+      (ov ? '<p class="help">Panel değişikliği: ' + (ov.reset ? 'geri alındı' : ov.tier == null ? 'sözlükten çıkarıldı' : 'kademe ' + ov.tier) + ' · ' + esc(ov.reason) + ' · ' + when(ov.decided_at) + '</p>' : '') +
+      '<div class="row"><label>Yeni kademe</label><input id="wt" class="tier" type="number" min="1" max="10" value="' + (live || 6) + '"> <small>' + pts(live || 6) + '</small>' +
+      '<button class="btn ok" data-set>' + (inGame ? 'Kademeyi kaydet' : 'Sözlüğe ekle') + '</button>' +
+      (inGame ? '<button class="btn bad" data-del>Sözlükten çıkar</button>' : '') +
+      (ov && !ov.reset ? '<button class="btn ghost" data-wreset>Özgün haline dön</button>' : '') + '</div>';
+  }
+
+  // ---------- Oyuncu ayrıntısı (sağ panel) ----------
+  let curPlayer = null;
+  async function openPlayer(id) {
+    curPlayer = id;
+    $('drawer').hidden = false; $('dbody').innerHTML = '<p class="empty">Yükleniyor…</p>';
+    try {
+      const d = await rpc('admin_player', { p_id: id });
+      if (!d) { $('dbody').innerHTML = '<p class="empty">Oyuncu bulunamadı (hesabını silmiş olabilir).</p><button class="btn ghost" data-dclose>Kapat</button>'; return; }
+      const p = d.profile;
+      $('dbody').innerHTML =
+        '<div class="head">' + (p.avatar ? '<img src="' + esc(avatarUrl(p.avatar)) + '" alt="">' : '<span class="av"></span>') + '<div><h2>' + esc(p.display_name) + '</h2><small class="help">' + esc(p.email || '') + ' · ' + esc(p.provider || '') + '</small><br>' + status(p) + '</div><button class="btn ghost x" data-dclose>Kapat ✕</button></div>' +
+        '<div class="wordbox"><div><b>' + fmt(p.total_points) + '</b><span>toplam puan</span></div><div><b>' + fmt(d.scores.length) + '</b><span>son oyunlar</span></div><div><b>' + fmt(d.words_28d) + '</b><span>kelime (28 gün)</span></div><div><b>' + fmt(d.reports_on.length) + '</b><span>hakkında bildirim</span></div><div><b>' + when(p.created_at) + '</b><span>kayıt</span></div><div><b>' + when(p.last_sign_in) + '</b><span>son giriş</span></div></div>' +
+        '<div class="card"><h2>Profil</h2>' +
+        '<div class="row"><label>Ad</label><input id="pn" class="grow" maxlength="20" value="' + esc(p.display_name) + '"><button class="btn" data-pname>Adı değiştir</button></div>' +
+        '<div class="row">' + (p.avatar ? '<button class="btn ghost" data-pav>Fotoğrafı kaldır</button>' : '') +
+        (p.hidden ? '<button class="btn ok" data-punhide>Gizlemeyi kaldır</button>' : '<button class="btn" data-phide>Gizle (ad ve fotoğraf "Oyuncu" görünür)</button>') + '</div>' +
+        '<div class="row">' + (p.banned ? '<button class="btn ok" data-punban>Yasağı kaldır</button><span class="help" style="margin:0">Sebep: ' + esc(p.ban_reason || '—') + '</span>' : '<input id="pbr" class="grow" placeholder="Yasak sebebi (ör. hileli puan)"><button class="btn bad" data-pban>Yasakla</button>') + '</div>' +
+        '<p class="help">Yasaklı oyuncu puan gönderemez ve sıralamada görünmez; oynamaya devam edebilir.</p></div>' +
+        '<div class="card"><h2>Hakkında bildirimler (' + d.reports_on.length + ')</h2>' + table(['Bildiren', 'Neden', 'Tarih'], d.reports_on.map((r) => '<tr><td>' + esc(r.by) + '</td><td class="why">' + esc(r.reason) + '</td><td>' + when(r.at) + '</td></tr>'), 'Bildirim yok.') +
+        (d.reports_on.length ? '<button class="btn ghost" data-pclear>Bildirimleri temizle</button>' : '') + '</div>' +
+        '<div class="card"><h2>Oyunları (son 100)</h2>' + table(['Tarih', 'Mod', 'Puan', 'Kelime', ''], d.scores.map((s) => '<tr data-sid="' + s.id + '"><td>' + when(s.created_at) + '</td><td>' + (MODES[s.mode] || s.mode) + '</td><td class="n">' + fmt(s.score) + '</td><td class="n">' + fmt(s.words) + '</td><td><button class="btn ghost" data-sdel>Sil</button></td></tr>'), 'Oyun yok.') +
+        (d.scores.length ? '<button class="btn bad" data-sdelall>Bütün puanlarını sil</button>' : '') + '</div>' +
+        '<div class="card"><h2>Bu oyuncuya yapılan işlemler</h2>' + table(['Tarih', 'İşlem', 'Ayrıntı'], (d.log || []).map((l) => '<tr><td>' + when(l.at) + '</td><td>' + esc(l.action) + '</td><td class="why"><code>' + esc(JSON.stringify(l.detail)) + '</code></td></tr>'), 'İşlem yok.') + '</div>' +
+        '<p class="help">Kimlik: <code>' + esc(id) + '</code></p>';
+    } catch (e) { $('dbody').innerHTML = '<div class="err">' + esc(e.message) + '</div><button class="btn ghost" data-dclose>Kapat</button>'; }
+  }
+  const pup = async (p, msg) => { await rpc('admin_player_update', { p_id: curPlayer, p }); done(msg); openPlayer(curPlayer); };
+  $('drawer').addEventListener('click', async (e) => {
+    const t = e.target;
+    if (t === $('drawer') || t.matches('[data-dclose]')) { $('drawer').hidden = true; render(); return; }
+    try {
+      if (t.matches('[data-pname]')) { const n = $('pn').value.trim(); if (n.length < 2) return; await pup({ name: n }, 'Ad değişti'); }
+      else if (t.matches('[data-pav]')) { if (confirm('Fotoğraf kaldırılsın mı?')) await pup({ clear_avatar: true }, 'Fotoğraf kaldırıldı'); }
+      else if (t.matches('[data-phide]')) await pup({ hidden: true }, 'Gizlendi');
+      else if (t.matches('[data-punhide]')) await pup({ hidden: false }, 'Gizleme kaldırıldı');
+      else if (t.matches('[data-pban]')) { if (confirm('Bu oyuncu yasaklansın mı? Puan gönderemez, sıralamada görünmez.')) await pup({ banned: true, ban_reason: $('pbr').value.trim() || null }, 'Yasaklandı'); }
+      else if (t.matches('[data-punban]')) await pup({ banned: false, ban_reason: null }, 'Yasak kaldırıldı');
+      else if (t.matches('[data-pclear]')) { if (confirm('Bu oyuncu hakkındaki bütün bildirimler silinsin mi?')) await pup({ clear_reports: true }, 'Bildirimler temizlendi'); }
+      else if (t.matches('[data-sdel]')) { const sid = +t.closest('tr').dataset.sid; if (!confirm('Bu oyun silinsin mi? Toplam puan yeniden hesaplanır.')) return; await rpc('admin_delete_scores', { p_user: curPlayer, p_score_id: sid }); done('Oyun silindi'); openPlayer(curPlayer); }
+      else if (t.matches('[data-sdelall]')) { if (!confirm('Bu oyuncunun BÜTÜN puanları silinsin mi? Geri alınamaz.')) return; const n = await rpc('admin_delete_scores', { p_user: curPlayer, p_score_id: null }); done(n + ' oyun silindi'); openPlayer(curPlayer); }
+    } catch (x) { alert(x.message); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('drawer').hidden) { $('drawer').hidden = true; render(); } });
+
+  // ---------- İşlemler ----------
+  async function dictLoad(btn) {
+    if (!C || !C.DICT.size) return;
+    if (!confirm('Oyunun sözlüğü (' + fmt(C.DICT.size) + ' kelime) sunucuya yüklensin mi? Sunucudaki eski kopya silinip yenisi yazılır.')) return;
+    btn.disabled = true;
+    const all = [...C.DICT.entries()];
+    for (let i = 0; i < all.length; i += 5000) {
+      await rpc('admin_dict_load', { p_list: all.slice(i, i + 5000), p_first: i === 0 });
+      $('dictres').textContent = fmt(Math.min(all.length, i + 5000)) + ' / ' + fmt(all.length);
+    }
+    done('Sözlük yüklendi'); render();
+  }
+  $('main').addEventListener('click', async (e) => {
+    const t = e.target, tr = t.closest('tr');
+    const pl = t.closest('[data-player]');
+    if (pl && !t.closest('button')) { openPlayer(pl.dataset.player); return; }
+    const wr = t.closest('tr.click[data-word]');
+    if (wr && !t.closest('button, input, a')) { st.word = wr.dataset.word; $('ww').value = st.word; wordInfo(st.word); $('ww').scrollIntoView({ block: 'center' }); return; }
+    try {
+      if (t.matches('[data-run]')) { t.disabled = true; const r = await rpc('admin_engine_now'); alert('Motor çalıştı: ' + r.players + ' aktif oyuncu, ' + r.suggestions + ' öneri.'); render(); }
+      else if (t.matches('[data-ok], [data-no]')) {
+        t.disabled = true;
+        await rpc('admin_engine_decide', { p_id: +tr.dataset.id, p_approve: t.matches('[data-ok]'), p_tier: +tr.querySelector('.tier').value || null });
+        tr.remove(); done(t.matches('[data-ok]') ? 'Onaylandı, canlıda' : 'Reddedildi');
+      }
+      else if (t.matches('[data-psearch]')) { st.pq = $('pq').value.trim(); st.psort = $('psort').value; st.poff = 0; render(); }
+      else if (t.matches('[data-ppage]')) { st.poff = Math.max(0, st.poff + 50 * +t.dataset.ppage); render(); }
+      else if (t.matches('[data-board]')) { st.board = t.dataset.board; render(); }
+      else if (t.matches('[data-wfind]')) wordInfo($('ww').value);
+      else if (t.matches('[data-set], [data-del]')) {
+        const w = lower($('ww').value); if (!w) return;
+        const del = t.matches('[data-del]');
+        if (del && !confirm('"' + w + '" sözlükten çıkarılsın mı? Oyuncular bu kelimeyi artık yazamaz.')) return;
+        await rpc('admin_set_word', { p_word: w, p_tier: del ? null : +$('wt').value });
+        done(del ? 'Sözlükten çıkarıldı' : 'Kaydedildi, canlıda'); render();
+      }
+      else if (t.matches('[data-wreset]')) { await rpc('admin_reset_word', { p_word: lower($('ww').value) }); done('Özgün haline döndü'); render(); }
+      else if (t.matches('[data-reset]')) { const w = tr.dataset.word; if (!confirm('"' + w + '" özgün haline dönsün mü?')) return; await rpc('admin_reset_word', { p_word: w }); done('Geri alındı'); render(); }
+      else if (t.matches('[data-quickadd]')) { const w = tr.dataset.word; await rpc('admin_set_word', { p_word: w, p_tier: +tr.querySelector('.tier').value }); done('"' + w + '" eklendi'); tr.remove(); }
+      else if (t.matches('[data-bulk]')) {
+        const lines = $('bulk').value.split('\n').map((l) => l.trim()).filter(Boolean);
+        const list = [], bad = [];
+        for (const l of lines) {
+          const m = l.match(/^(\S+)\s+(\d{1,2}|sil)$/i);
+          if (!m) { bad.push(l); continue; }
+          list.push([lower(m[1]), /sil/i.test(m[2]) ? null : Math.max(0, Math.min(10, +m[2]))]);
+        }
+        if (bad.length) { showErr('Anlaşılmayan satırlar: ' + bad.slice(0, 5).join(' · ')); return; }
+        if (!list.length || !confirm(list.length + ' kelime değişecek. Uygulansın mı?')) return;
+        const n = await rpc('admin_set_words', { p_list: list, p_reason: 'toplu' });
+        $('bulkres').textContent = n + ' kelime uygulandı.'; done(n + ' kelime canlıda');
+      }
+      else if (t.matches('[data-dictload]')) await dictLoad(t);
+      else if (t.matches('[data-hide], [data-show], [data-clear]')) {
+        const uid = tr.dataset.u;
+        if (t.matches('[data-hide]')) await rpc('admin_set_hidden', { p_user: uid, p_hidden: true });
+        if (t.matches('[data-show]')) await rpc('admin_set_hidden', { p_user: uid, p_hidden: false, p_clear: true });
+        if (t.matches('[data-clear]')) { if (!confirm('Bu oyuncu hakkındaki bildirimler silinsin mi?')) return; await rpc('admin_set_hidden', { p_user: uid, p_hidden: false, p_clear: true }); }
+        render();
+      }
+      else if (t.matches('[data-send]')) {
+        const title = $('bt').value.trim(), body = $('bb').value.trim(), to = $('bu').value.trim() || null;
+        if (!title || !body) return;
+        if (!confirm('Bu bildirim ' + (to ? 'şu oyuncuya: ' + to : 'bildirimi açık olan HERKESE') + ' gidecek:\n\n' + title + '\n' + body + '\n\nGönderilsin mi?')) return;
+        t.disabled = true;
+        const n = await rpc('admin_broadcast', { p_title: title, p_body: body, p_user: to });
+        $('bres').textContent = fmt(n) + ' oyuncunun kuyruğuna eklendi.'; done('Gönderildi');
+      }
+      else if (t.matches('[data-ann]')) {
+        const title = $('at').value.trim(), text = $('ab').value.trim();
+        if (!title || !text || !confirm('Duyuru herkese görünecek. Yayınlansın mı?')) return;
+        await rpc('admin_config_set', { p_key: 'announcement', p_value: { id: Date.now().toString(36), title, text } });
+        done('Duyuru yayında'); render();
+      }
+      else if (t.matches('[data-annoff]')) { await rpc('admin_config_set', { p_key: 'announcement', p_value: null }); done('Duyuru kaldırıldı'); render(); }
+      else if (t.matches('[data-cfgsave]')) {
+        for (const i of document.querySelectorAll('[data-cfg]')) await rpc('admin_config_set', { p_key: i.dataset.cfg, p_value: +i.value });
+        for (const i of document.querySelectorAll('[data-cfgb]')) await rpc('admin_config_set', { p_key: i.dataset.cfgb, p_value: i.checked });
+        done('Ayarlar canlıda'); render();
+      }
+      else if (t.matches('[data-save]')) {
+        const p = {}; document.querySelectorAll('[data-k]').forEach((i) => { p[i.dataset.k] = +i.value; });
+        await rpc('admin_engine_settings', { p }); done('Kaydedildi'); render();
+      }
+    } catch (x) { showErr(x.message); t.disabled = false; }
+  });
+  $('main').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.target.id === 'pq') { st.pq = e.target.value.trim(); st.psort = $('psort').value; st.poff = 0; render(); }
+    if (e.target.id === 'ww') wordInfo(e.target.value);
+  });
+  $('main').addEventListener('input', (e) => {
+    if (e.target.classList.contains('tier') && C) { const s = e.target.nextElementSibling; if (s && s.tagName === 'SMALL') s.textContent = pts(Math.min(10, Math.max(1, +e.target.value || 1))); }
+  });
+
+  function boot() {
+    const inn = !!ses;
+    $('loginwrap').hidden = inn; $('app').hidden = !inn;
+    if (!URL_) { $('loginwrap').hidden = false; $('lerr').textContent = 'js/config.js bulunamadı: paneli proje klasöründen aç.'; $('lerr').hidden = false; return; }
+    if (inn) { $('who').textContent = ses.email || ''; render(); }
+  }
+  // Panel bir sunucudan açıldıysa ve Supabase buraya yönlendirdiyse, adresteki oturumu al ve adresi temizle.
+  if (/access_token=|error=/.test(location.hash) && URL_) { const h = location.hash; history.replaceState(null, '', location.pathname + location.search); boot(); fromHash(h); }
+  else boot();
+})();
+</script>
+</body>
+</html>
