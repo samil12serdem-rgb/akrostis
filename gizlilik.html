@@ -25,6 +25,7 @@
   a { color: var(--accent); text-underline-offset: 3px; }
   a:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   .back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 14px; font-weight: 600; text-decoration: none; }
+  @media (max-width: 480px) { td, th { overflow-wrap: anywhere; font-size: 14px; } }
 </style>
 </head>
 <body>
@@ -32,9 +33,9 @@
   <a class="back" id="backLink" href="index.html">← Oyuna dön</a>
   <script>if (location.hash === '#profil') { var b = document.getElementById('backLink'); b.href = 'index.html#profil'; b.textContent = '← Profile dön'; }</script>
   <h1>Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
-  <p class="meta">Harfüzyon: Kelime Oyunu · Son güncelleme: 16 Aralık 2026</p>
+  <p class="meta">Harfüzyon: Kelime Oyunu · Son güncelleme: 24 Aralık 2026 (sürüm 2.0.3)</p>
 
-  <div class="box"><p><b>Kısaca:</b> Giriş yapmadan oynarsan hiçbir kişisel verin bize gelmez; her şey cihazında kalır. Google ya da Apple ile giriş yaparsan yalnızca liderlik tablosu için gereken bilgileri (hesap kimliği, ad, e-posta, skorlar) saklarız. Reklam, izleme ya da veri satışı yoktur. Hesabını oyunun içinden istediğin an silebilirsin.</p></div>
+  <div class="box"><p><b>Kısaca:</b> Giriş yapmadan oynarsan hiçbir kişisel verin bize gelmez; her şey cihazında kalır. Google ya da Apple ile giriş yaparsan yalnızca liderlik tablosu, Harf Odası ve ilerlemeni başka telefonda da görebilmen için gereken bilgileri (hesap kimliği, ad, e-posta, skorlar, oyun ilerlemen) ve onay verirsen yazdığın kelimeleri saklarız. Oyun ücretsizdir ve Google AdMob reklamları gösterir (yalnız Harf Odası ve Sonsuz oyunda); reklamların kişiselleştirilmesine sen izin verirsen izin verilir. Veri satışı yoktur. Hesabını oyunun içinden istediğin an silebilirsin.</p></div>
 
   <h2>1. Veri sorumlusu</h2>
   <p>Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 ve Avrupa Birliği Genel Veri Koruma Tüzüğü (GDPR) kapsamında hazırlanmıştır. Veri sorumlusu Harfüzyon: Kelime Oyunu'nun geliştiricisidir. İletişim: <a href="mailto:samil12serdem@gmail.com">samil12serdem@gmail.com</a></p>
@@ -42,26 +43,43 @@
   <h2>2. Hangi verileri işliyoruz?</h2>
   <table>
     <tr><th>Veri</th><th>Ne zaman</th><th>Nerede</th></tr>
-    <tr><td>Oyun ilerlemen: defter, rekor, seri, ayarlar (ses)</td><td>Her zaman</td><td>Yalnızca cihazında (tarayıcı depolaması). Bize gönderilmez.</td></tr>
+    <tr><td>Oyun ilerlemen: defter, rekor, seri, ayarlar (ses)</td><td>Giriş yapmadan oynarsan</td><td>Yalnızca cihazında. Bize gönderilmez.</td></tr>
     <tr><td>Hesap kimliği, ad soyad, e-posta adresi, giriş sağlayıcısı (Google/Apple)</td><td>Google ya da Apple ile giriş yaparsan</td><td>Sunucumuzda (Supabase)</td></tr>
+    <tr><td>Profilde kendin koyduğun görünen ad ve profil fotoğrafı; ad değişikliklerinin tarihi</td><td>Profilden ad ya da fotoğraf koyarsan</td><td>Sunucumuzda (Supabase; fotoğraf 320×320 küçültülmüş olarak)</td></tr>
+    <tr><td>Bildirimler: hangi oyuncuyu bildirdiğin ve tarihi</td><td>Sıralamada bir oyuncuyu bildirirsen</td><td>Sunucumuzda (Supabase)</td></tr>
     <tr><td>Skorların: puan, oyun türü, tarih-saat, kelime sayısı</td><td>Giriş yapmışken oynadığın oyunlar</td><td>Sunucumuzda (Supabase)</td></tr>
+    <tr><td>Oynadığın oyunlardaki kelimeler ve puan</td><td>Giriş yapmışken oyun bitince</td><td>Sunucumuza (Supabase) gönderilir, puanın doğru olduğu denetlenir; bu denetim için gelen liste saklanmaz. Bir kelimeyi dünyada ilk sen bulursan "Kâşif" olarak o kelime ve adın saklanır</td></tr>
+    <tr><td>Harf Odası: oda kodu, katılanlar, tur puanları ve sonuçlar</td><td>Bir odaya girersen</td><td>Sunucumuzda (Supabase); oda geçmişi cihazında da tutulur</td></tr>
+    <tr><td>Oyun ilerlemen: Defter'deki kelimeler, toplam puan ve unvan, rekorlar, rozetler, Günün Akrostişi serisi ve sonuçları, Harf Odası geçmişi, engellediğin oyuncular</td><td>Giriş yapmışken; aynı hesapla başka telefonda da görebilmen için</td><td>Sunucumuzda (Supabase); hesabını silince silinir</td></tr>
+    <tr><td>Kullanım verisi: yazdığın kelimeler, kabul edilip edilmedikleri, puanları, yazma süresi, hangi oyun ve turda yazıldıkları; <b>hesabınla birlikte</b> ve rastgele bir cihaz kimliğiyle</td><td>Giriş yapmışken ve onay verdiysen</td><td>Sunucumuzda (Supabase), 180 gün; hesabını silince hemen silinir</td></tr>
+    <tr><td>Reklam sayısı: o gün toplam kaç reklam gösterildiği (adın, hesabın ya da cihazın yazılmaz)</td><td>Giriş yapmışken ve kullanım verisine onay verdiysen, reklam gösterilince</td><td>Sunucumuzda (Supabase), yalnız günlük toplam olarak</td></tr>
+    <tr><td>Harfüzyon+ satın alma kaydı: mağazanın verdiği işlem numarası, ürün ve tarih. Kart ve ödeme bilgin bize gelmez</td><td>Harfüzyon+ alırsan; hesabına yalnız giriş yapmışken bağlanır</td><td>Ödeme App Store ya da Google Play'de; işlem kaydı sunucumuzda (Supabase), hesabını silince silinir</td></tr>
+    <tr><td>Hata kayıtları: hata metni, uygulama sürümü, rastgele cihaz kimliği (hesabına bağlanmaz)</td><td>Uygulamada bir hata olursa</td><td>Sunucumuzda (Supabase), 60 gün</td></tr>
+    <tr><td>Bildirim jetonu (cihazına bildirim gönderebilmek için Apple/Google'ın verdiği adres)</td><td>Bildirimlere izin verirsen</td><td>Sunucumuzda (Supabase); izni kapatınca ya da hesabı silince silinir</td></tr>
+    <tr><td>Reklam kimliği (Apple IDFA / Google reklam kimliği), cihaz ve uygulama bilgisi, yaklaşık konum (IP)</td><td>Reklam gösterildiğinde. iOS'ta reklam kimliği yalnız "İzin ver" dersen kullanılır</td><td>Google AdMob tarafından işlenir; bize gelmez</td></tr>
     <tr><td>Teknik kayıtlar: IP adresi, tarayıcı bilgisi, istek zamanı</td><td>Siteye ya da sunucuya her bağlantıda</td><td>Barındırma ve sunucu sağlayıcılarının kayıtlarında, kısa süreli</td></tr>
   </table>
-  <p>Apple ile girişte "E-postamı gizle" seçeneğini kullanırsan gerçek e-posta adresin bize gelmez. Oyuna yazdığın kelimeler sunucuya gönderilmez.</p>
+  <p>Apple ile girişte "E-postamı gizle" seçeneğini kullanırsan gerçek e-posta adresin bize gelmez. Giriş yapmadan oynarsan yazdığın kelimeler bize gönderilmez. Onay verirsen, giriş yapmışken yazdığın kelimeler hesabınla birlikte saklanır ve oyunun yöneticisi bunları adınla birlikte görebilir; başka oyuncular göremez. 2.0.3 sürümünden önce verilen onay kelimelerin adın olmadan kullanılması içindi: yeni metni onaylamadıkça kelimelerin yönetim panelinde adınla gösterilmez. Onayını geri almak için bize yazabilir ya da hesabını silebilirsin.</p>
 
   <h2>3. Neden işliyoruz? (amaç ve hukuki sebep)</h2>
   <ul>
     <li><b>Hesabını oluşturmak ve seni tanımak</b>: KVKK m.5/2-c (sözleşmenin kurulması ve ifası).</li>
-    <li><b>Liderlik tablosunu göstermek</b>: Tabloda adın kısaltılmış olarak (ör. "Ayşe K.") ve rekor puanın görünür. Yalnızca giriş yapmış oyuncular tabloyu görebilir. KVKK m.5/2-c.</li>
+    <li><b>Liderlik tablosunu göstermek</b>: Tabloda görünen adın (Google/Apple'dan gelen kısaltılmış ad, ör. "Ayşe K.", ya da profilde kendin koyduğun ad), varsa profil fotoğrafın ve rekor puanın görünür. Fotoğrafı kamerayla çekersen ya da galeriden seçersen yalnızca kırptığın kare sunucuya gider; kamera ve galeriye başka bir amaçla erişilmez. Yalnızca giriş yapmış oyuncular tabloyu görebilir. KVKK m.5/2-c.</li>
+    <li><b>Uygunsuz içeriği önlemek</b>: Bildirilen ad ve fotoğrafları inceleriz; birden çok kişinin bildirdiği ad ve fotoğraflar otomatik gizlenir. KVKK m.5/2-f (meşru menfaat).</li>
     <li><b>Hileyi önlemek ve hizmeti güvende tutmak</b>: Skor sınırları ve gönderim sıklığı denetimi. KVKK m.5/2-f (meşru menfaat).</li>
+    <li><b>Oyunu ücretsiz tutmak (reklam)</b>: Harf Odası'nda günlük ücretsiz hakkın bitince ve Sonsuz oyunun sonunda ek ipucu için isteğe bağlı ödüllü reklam, Sonsuz oyunda birkaç oyunda bir reklam gösterilir. Kişiselleştirilmiş reklam için açık rızan (iOS'ta "İzin ver", AB'de onay penceresi) alınır; vermezsen reklam sayısı değişmez, yalnız kişiselleştirilmemiş reklam gösterilir. KVKK m.5/1 (açık rıza) ve m.5/2-f.</li>
+    <li><b>Bildirim göndermek</b>: Oda sonucu, Günün Akrostişi hatırlatması ve duyurular; yalnız izin verirsen. KVKK m.5/1.</li>
+    <li><b>Oyunu iyileştirmek</b>: Kelime kademelerini ve sözlüğü oyuncuların gerçek kullanımına göre düzenlemek; hataları düzeltmek. Bunun için hangi oyuncunun hangi kelimeleri yazdığını, son oyunlarını ve en çok puan getiren kelimelerini inceleyebiliriz. Kullanım verisi verdiğin onaya dayanır. KVKK m.5/1 (açık rıza).</li>
     <li><b>Yasal yükümlülükler</b>: Gerektiğinde yetkili makamlara bilgi vermek. KVKK m.5/2-ç.</li>
   </ul>
-  <p>Verilerini reklam, profil çıkarma ya da pazarlama için kullanmayız; üçüncü kişilere satmayız.</p>
+  <p>Kendi topladığımız verileri (hesap, skor, kelime) reklam ya da pazarlama için kullanmayız ve üçüncü kişilere satmayız. Reklamları Google AdMob gösterir; AdMob'un işlediği veriler için <a href="https://policies.google.com/technologies/partner-sites?hl=tr" target="_blank" rel="noopener">Google'ın açıklamasına</a> bakabilirsin.</p>
 
   <h2>4. Kimlere aktarılıyor?</h2>
   <ul>
     <li><b>Supabase Inc.</b>: Hesap ve skor verilerinin barındırıldığı veritabanı ve kimlik doğrulama hizmeti. Sunucu konumu: Frankfurt, Almanya (AB).</li>
     <li><b>Google LLC</b> ve <b>Apple Inc.</b>: Yalnızca o sağlayıcıyla giriş yaparsan, kimliğini doğrulamak için.</li>
+    <li><b>Google LLC (AdMob)</b>: Reklam gösterimi, reklam ölçümü ve onay yönetimi (Google UMP).</li>
+    <li><b>Apple Inc. (APNs)</b> ve <b>Google LLC (Firebase Cloud Messaging)</b>: Bildirimlere izin verirsen, bildirimin cihazına ulaştırılması için.</li>
     <li><b>GitHub Inc.</b>: Web sürümünün barındırılması (teknik kayıtlar).</li>
   </ul>
   <p>Bu hizmet sağlayıcıların sunucuları yurt dışında bulunduğundan verilerin yurt dışına aktarılır. Aktarım KVKK m.9'a uygun olarak, sağlayıcılarla yapılan standart sözleşmeler ya da açık rızan ile yapılır. Google veya Apple ile giriş yapman, bu aktarıma onay verdiğin anlamına gelir; onay vermezsen giriş yapmadan oynamaya devam edebilirsin.</p>
@@ -69,21 +87,22 @@
   <h2>5. Ne kadar süre saklıyoruz?</h2>
   <ul>
     <li>Hesap ve skor verileri: hesabın açık olduğu sürece. Hesabını sildiğinde hemen ve kalıcı olarak silinir.</li>
+    <li>Yazdığın kelimeler (kullanım verisi): 180 gün. Hesabını silersen beklemeden silinir.</li>
     <li>2 yıl boyunca hiç giriş yapılmayan hesaplar silinebilir.</li>
     <li>Teknik kayıtlar: sağlayıcıların kendi saklama sürelerine göre (genellikle birkaç gün ile birkaç hafta arası).</li>
   </ul>
 
   <h2>6. Hesabını ve verilerini silme</h2>
-  <p>Oyunda <b>Profil → Hesabımı sil</b> ile hesabını, profilini ve tüm skorlarını kalıcı olarak silebilirsin. Oyuna erişemiyorsan <a href="hesap-silme.html">hesap silme sayfasındaki</a> adımları izleyebilirsin. Cihazındaki oyun ilerlemesini silmek için tarayıcının site verilerini temizlemen ya da uygulamayı kaldırman yeterlidir.</p>
+  <p>Oyunda <b>Profil → Hesabımı sil</b> ile hesabını, profilini, tüm skorlarını ve yazdığın kelimelerin kaydını kalıcı olarak silebilirsin. Oyuna erişemiyorsan <a href="hesap-silme.html">hesap silme sayfasındaki</a> adımları izleyebilirsin. Cihazındaki oyun ilerlemesini silmek için tarayıcının site verilerini temizlemen ya da uygulamayı kaldırman yeterlidir.</p>
 
   <h2>7. Hakların (KVKK m.11)</h2>
   <p>Kişisel verilerinin işlenip işlenmediğini öğrenme, işlenmişse bilgi isteme, amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, aktarıldığı kişileri bilme, eksik ya da yanlışsa düzeltilmesini, silinmesini ya da yok edilmesini isteme, bunların aktarılan kişilere bildirilmesini isteme, otomatik analizle aleyhine bir sonuç çıkmasına itiraz etme ve zararın giderilmesini talep etme hakların vardır. Başvurunu <a href="mailto:samil12serdem@gmail.com">samil12serdem@gmail.com</a> adresine yazabilirsin; en geç 30 gün içinde ücretsiz yanıtlarız. Yanıtı yeterli bulmazsan Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsin.</p>
 
   <h2>8. Çocuklar</h2>
-  <p>Oyun her yaşa uygundur. Hesap oluşturma (Google/Apple ile giriş) 13 yaşından küçükler için ebeveyn ya da veli onayıyla yapılmalıdır. 13 yaşından küçük bir çocuğun onaysız hesap açtığını fark edersen bize yaz; hesabı sileriz.</p>
+  <p>Oyun her yaşa uygundur; reklamlar genel kitleye yöneliktir ve 13 yaşından küçükler için hedeflenmez. Hesap oluşturma (Google/Apple ile giriş) 13 yaşından küçükler için ebeveyn ya da veli onayıyla yapılmalıdır. 13 yaşından küçük bir çocuğun onaysız hesap açtığını fark edersen bize yaz; hesabı sileriz.</p>
 
   <h2>9. Çerezler ve izleme</h2>
-  <p>Reklam ya da analiz çerezi kullanmayız. Tarayıcı depolaması yalnızca oyunun çalışması (ilerleme, ayarlar, oturum) için kullanılır.</p>
+  <p>Web sürümünde reklam ya da analiz çerezi yoktur; tarayıcı depolaması yalnızca oyunun çalışması (ilerleme, ayarlar, oturum) için kullanılır. Telefon uygulamasında Google AdMob reklam kimliğini kullanabilir: iOS'ta bu yalnız uygulamanın sorduğu "Takip izni"ne "İzin ver" dersen olur (Ayarlar → Gizlilik → İzleme'den her zaman kapatabilirsin). Android'de Ayarlar → Google → Reklamlar'dan reklam kimliğini silebilirsin. AB/İngiltere'de ilk açılışta Google'ın onay penceresi çıkar; seçimini sonra değiştirebilirsin.</p>
 
   <h2>10. Güvenlik</h2>
   <p>Bağlantılar şifrelidir (HTTPS). Veritabanında satır düzeyinde güvenlik açıktır; oyuncular başkalarının verisine erişemez, yalnızca liderlik tablosundaki kısaltılmış ad ve puanları görür.</p>
