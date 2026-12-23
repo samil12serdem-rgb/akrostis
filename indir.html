@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1D0D38">
+<title>Harfüzyon'u indir</title>
+<meta name="description" content="Her harfle başlayan bir kelime yaz, arkadaşlarınla aynı anda yarış.">
+<meta property="og:title" content="Harfüzyon: Kelime Oyunu">
+<meta property="og:description" content="Her harfle başlayan bir kelime yaz, arkadaşlarınla aynı anda yarış.">
+<meta property="og:image" content="https://samil12serdem-rgb.github.io/akrostis/icons/icon-512.png">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="fonts/font.css?v=28">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(#4A1578, #1D0D38) fixed; color: #FFF6E6; font: 700 17px/1.45 'Grandstander', ui-rounded, system-ui, sans-serif; text-align: center; }
+  main { width: 100%; max-width: 400px; display: grid; gap: 14px; justify-items: stretch; }
+  img { width: 104px; height: 104px; border-radius: 24px; justify-self: center; }
+  h1 { margin: 0; font-size: 30px; line-height: 1.15; } p { margin: 0; color: rgba(255, 246, 230, .85); }
+  .code { margin: 0; padding: 12px; border-radius: 18px; font-size: 36px; font-weight: 900; letter-spacing: .14em; color: #4E0A63; background: #FFF6E6; user-select: all; -webkit-user-select: all; }
+  a { display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 8px 18px; border-radius: 18px; font-size: 18px; font-weight: 800; text-decoration: none; }
+  .go { color: #fff; background: #D94A00; box-shadow: 0 5px 0 #8A2E00; } .store { color: #4E0A63; background: #FFF6E6; box-shadow: 0 5px 0 #C9A46C; }
+  .soon { display: grid; gap: 8px; padding: 16px; border-radius: 18px; font-size: 16px; color: rgba(255, 246, 230, .88); box-shadow: inset 0 0 0 1.5px rgba(242, 211, 174, .4); }
+  .soon b { color: #FFF6E6; } .soon > b { font-size: 19px; }
+  .ig { min-height: 48px; margin-top: 4px; font-size: 16px; color: #fff; background: #A3237F; box-shadow: 0 4px 0 #5E0F48; }
+  a:focus-visible { outline: 3px solid #FFD04F; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icons/icon-192.png" alt="" width="104" height="104">
+  <h1 id="t">Harfüzyon'u indir</h1>
+  <p id="p">Her harfle başlayan bir kelime yaz, arkadaşlarınla aynı anda yarış.</p>
+  <p class="code" id="code" hidden></p>
+  <a class="go" id="open" href="#" hidden>Odaya gir</a>
+  <p id="hint" hidden>Uygulama yoksa önce indir, sonra bu bağlantıya yeniden dokun.</p>
+  <a class="store" id="ios" href="https://apps.apple.com/tr/app/id6848346778">App Store'dan indir</a>
+  <a class="store" id="play" href="https://play.google.com/store/apps/details?id=app.harfuzyon.oyun" hidden>Google Play'den indir</a>
+  <div class="soon" id="soon">
+    <b>Google Play'de yakında</b>
+    <span>Android beta sürümünü kullanmak için Instagram'da <b>@harfuzyon</b> hesabına DM at.</span>
+    <a class="ig" href="https://ig.me/m/harfuzyon">DM gönder</a>
+  </div>
+</main>
+<script>
+  // Google Play'de herkese açılınca true yap
+  var PLAY_OPEN = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var ua = navigator.userAgent, android = /android/i.test(ua), ios = /iphone|ipad|ipod/i.test(ua);
+  $('play').hidden = !PLAY_OPEN || ios; $('soon').hidden = PLAY_OPEN; $('ios').hidden = android;
+  var m = /[?&]oda=([A-Za-z0-9]{6})(?:&|$)/.exec(location.search);
+  if (m) {
+    var c = m[1].toUpperCase();
+    $('t').textContent = "Harf Odası'na davetlisin!"; $('p').textContent = 'Oda kodu';
+    $('code').textContent = c; $('code').hidden = $('hint').hidden = false;
+    $('open').href = 'app.harfuzyon.oyun://oda?kod=' + c; $('open').hidden = !(ios || android);
+  }
+</script>
+</body>
+</html>
