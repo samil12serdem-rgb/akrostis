@@ -55,6 +55,9 @@
     $('t').textContent = "Harf Odası'na davetlisin!"; $('p').textContent = 'Oda kodu';
     $('code').textContent = c; $('code').hidden = $('hint').hidden = false;
     $('open').href = 'app.harfuzyon.oyun://oda?kod=' + c; $('open').hidden = !(ios || android);
+  } else if (!android) {
+    // Oda daveti değilse doğrudan App Store. Android'de App Store işe yaramaz: sayfa görünür
+    location.replace($('ios').href);
   }
 </script>
 </body>
