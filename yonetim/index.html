@@ -185,7 +185,29 @@
 
   /* oyuncu ayrıntısı: sağdan açılan panel */
   .drawer { position: fixed; inset: 0; background: rgba(23,16,42,.4); display: flex; justify-content: flex-end; z-index: 20; }
-  .drawer > div { width: min(680px, 100%); height: 100%; overflow-y: auto; background: var(--bg); padding: 22px 24px 40px; box-shadow: -12px 0 40px rgba(23,16,42,.2); }
+  .drawer > div { width: min(860px, 100%); height: 100%; overflow-y: auto; background: var(--bg); box-shadow: -12px 0 40px rgba(23,16,42,.2); }
+  .dhead { position: sticky; top: 0; z-index: 3; background: var(--panel); border-bottom: 1px solid var(--line); padding: 18px 24px 0; }
+  .dcont { padding: 20px 24px 40px; }
+  .dhead small.help { display: block; margin: 0 0 4px; } .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .av.ini { display: grid; place-items: center; color: var(--vio); font-weight: 700; font-size: 22px; }
+  .ptabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; } .ptabs::-webkit-scrollbar { display: none; }
+  .ptabs button { flex: none; border: 0; background: none; font: inherit; font-weight: 600; font-size: 13.5px; color: var(--mute); padding: 10px 12px; border-bottom: 2px solid transparent; cursor: pointer; }
+  .ptabs button:hover { color: var(--ink); } .ptabs button[aria-selected="true"] { color: var(--vio); border-color: var(--vio); }
+  .tag.plus { background: #FFF1D6; color: #8A4B00; box-shadow: inset 0 0 0 1px #F0C878; }
+  .grid.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dl { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 9px 14px; margin: 10px 0 0; font-size: 13.5px; } .dl dt { color: var(--mute); } .dl dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+  .game { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; background: #fff; }
+  .game summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; } .game summary::-webkit-details-marker { display: none; }
+  .game summary::before { content: '›'; color: var(--mute); font-size: 18px; line-height: 1; transition: transform .15s; } .game[open] summary::before { transform: rotate(90deg); }
+  .game .gt { flex: 1; min-width: 0; } .game .gt small { display: block; font-size: 12.5px; } .gs { font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; } .gs small { font-weight: 500; font-size: 12px; }
+  .grnd { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line2); }
+  .gmain small { display: block; font-size: 11.5px; } .gmain b { font-size: 13.5px; letter-spacing: .04em; overflow-wrap: anywhere; }
+  .gw { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+  .gw .w { background: var(--soft); border: 1px solid var(--line); border-radius: 7px; padding: 3px 9px; font-size: 13px; color: var(--ink); } .gw .w b { color: var(--ok); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .gw .w.no { color: var(--mute); text-decoration: line-through; background: none; border-style: dashed; } .gw .w.no em { display: inline-block; text-decoration: none; font-style: normal; font-size: 11.5px; color: var(--bad); }
+  .tiers { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: 8px; } .tiers div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 128px; }
+  .tiers i { width: min(100%, 34px); background: var(--vio); border-radius: 4px 4px 0 0; } .tiers em { font-style: normal; font-size: 11.5px; color: var(--ink2); font-weight: 600; } .tiers span { border-top: 1px solid var(--line); width: 100%; text-align: center; font-size: 11.5px; color: var(--mute); padding-top: 4px; }
+  .card.danger { border-color: #F0CFCA; }
   .drawer .head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
   .drawer .head > div { min-width: 0; flex: 1; }
   .drawer .head img, .drawer .head .av { width: 56px; height: 56px; border-radius: 12px; margin: 0; }
@@ -211,7 +233,8 @@
     .topbar .live { display: none; } .btn.mobout { display: inline-flex; }
     .content { padding: 16px 16px 56px; }
     .card { padding: 16px; }
-    .drawer > div { padding: 16px 14px 40px; }
+    .dhead { padding: 14px 14px 0; } .dcont { padding: 14px 14px 40px; }
+    .grid.g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grnd { grid-template-columns: 84px minmax(0, 1fr); } .dl { grid-template-columns: 110px minmax(0, 1fr); }
   }
   @media (max-width: 700px) {
     /* tablolar telefonda kart olur: her satır bir kutu, sütun adı solda */
@@ -350,7 +373,7 @@
     const j = await r.json().catch(() => null);
     if (!r.ok) {
       const m = (j && (j.message || j.hint)) || ('hata ' + r.status);
-      if (r.status === 404) throw new Error('Sunucuda "' + fn + '" yok: supabase/v2-servisler.sql ve v2-yonetim.sql henüz çalıştırılmamış.');
+      if (r.status === 404) throw new Error('Sunucuda "' + fn + '" yok: ilgili SQL dosyası (en yenisi supabase/v2-0-3.sql) henüz çalıştırılmamış.');
       throw new Error(/yetki yok/.test(m) ? 'Bu hesap yönetici değil (public.admins tablosuna eklenmeli).' : m);
     }
     return j;
@@ -412,7 +435,7 @@
 
   // ---------- Yardımcılar ----------
   let tab = 'ozet';
-  const st = { pq: '', psort: 'seen', poff: 0, board: 'day', word: '' };
+  const st = { pq: '', psort: 'seen', poff: 0, board: 'day', word: '', ptab: 'genel' };
   const showErr = (m) => { $('err').textContent = m || ''; $('err').hidden = !m; if (m) window.scrollTo(0, 0); };
   function done(m) { const d = document.createElement('div'); d.className = 'okmsg'; d.textContent = '✓ ' + m; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
   // Tablo: başlık + gövde. Sayı sütunları ("#…" ile başlayan başlık) sağa yaslanır. Telefonda satırlar karta döner (labelTables).
@@ -472,12 +495,30 @@
   }
   const legend = (series) => '<div class="legend">' + series.map((s) => '<span><i style="background:' + s.color + '"></i>' + s.name + '</span>').join('') + '</div>';
   const MODE_SERIES = [{ key: 'endless', name: 'Sonsuz', color: 'var(--s1)' }, { key: 'daily', name: 'Günün Akrostişi', color: 'var(--s2)' }, { key: 'room', name: 'Harf Odası', color: 'var(--s3)' }];
-  const status = (p) => (p.banned ? '<span class="tag bad">yasaklı</span> ' : '') + (p.hidden ? '<span class="tag warn">gizli</span>' : '') + (!p.banned && !p.hidden ? '<span class="tag ok">normal</span>' : '');
+  const status = (p) => (p.plus ? '<span class="tag plus">Harfüzyon+</span> ' : '') + (p.banned ? '<span class="tag bad">yasaklı</span> ' : '') + (p.hidden ? '<span class="tag warn">gizli</span>' : '') + (!p.banned && !p.hidden ? '<span class="tag ok">normal</span>' : '');
+
+  // Reklam: sayılar yalnız giriş yapıp onay vermiş oyunculardan gelir; kesin toplam ve kazanç AdMob'da
+  const AD_SERIES = [{ key: 'inter', name: 'Geçiş', color: 'var(--s1)' }, { key: 'reward', name: 'Ödüllü · oda', color: 'var(--s2)' }, { key: 'hint', name: 'Ödüllü · ipucu', color: 'var(--s3)' }];
+  function adSection(list) {
+    const head = '<div class="sec"><h2>Reklam</h2><span>Giriş yapıp onay vermiş oyuncular · kesin toplam ve kazanç AdMob\'da</span></div>';
+    if (!list) return head + '<div class="card"><p class="empty">Sunucu güncellenince görünür (<code>supabase/v2-0-3.sql</code>).</p></div>';
+    const sum = (a, f) => a.reduce((t, x) => t + f(x), 0), all = (x) => x.inter + x.reward + x.hint;
+    const w = list.slice(-7), wAds = sum(w, all), wPl = sum(w, (x) => x.players);
+    // ertesi günü tamamlanmış günler: bugün ve dün sayılmaz
+    const full = list.slice(0, -2), r1 = full.slice(-7), r0 = full.slice(0, -7);
+    const rate = (a) => { const p = sum(a, (x) => x.players); return p ? Math.round(sum(a, (x) => x.back) / p * 100) : null; };
+    const now = rate(r1), old = rate(r0), diff = now != null && old != null ? now - old : null;
+    return head + '<div class="grid">' +
+      kpi('Gösterilen reklam · 7 gün', wAds, 'Geçiş ' + fmt(sum(w, (x) => x.inter)) + ' · ödüllü ' + fmt(sum(w, (x) => x.reward + x.hint))) +
+      kpi('Oyuncu başına günde', wPl ? (wAds / wPl).toFixed(1).replace('.', ',') : null, 'Son 7 gün · bir oyuncunun oynadığı günde gördüğü reklam') +
+      kpi('Ertesi gün dönen', now == null ? null : '%' + now, diff == null ? 'Oynadığının ertesi günü de oynayanlar' : 'Önceki hafta %' + old + ' · ' + (diff > 0 ? '+' : '') + diff + ' puan', { tone: diff != null && diff <= -5 ? 'warn' : '' }) +
+      '</div><div class="card"><div class="ch"><div><h2>Günlük reklam</h2><p class="help">Son 14 gün. Reklam sıklığını değiştirdikten sonra "Ertesi gün dönen" düşüyorsa eski sayıya dön.</p></div></div>' + legend(AD_SERIES) + barChart(list.slice(-14).map((x) => Object.assign({}, x, { day: String(x.day).slice(0, 10) })), AD_SERIES, 'reklam') + '</div>';
+  }
 
   // ---------- Ekranlar ----------
   const views = {
     async ozet() {
-      const s = await rpc('admin_stats');
+      const [s, ads] = await Promise.all([rpc('admin_stats'), rpc('admin_ads').catch(() => null)]);
       badges(s);
       const has = (k) => s[k] !== undefined;   // eski sunucu fonksiyonunda yeni alanlar yok
       const eng = s.last_engine;
@@ -513,6 +554,7 @@
           '<div class="card"><h2>Bugünün en iyileri</h2><p class="help">Bugün en yüksek puanı alan 5 oyuncu (yasaklılar hariç). Satıra tıkla: oyuncunun ayrıntısı.</p>' +
             (has('top_today') ? table(['#', 'Oyuncu', 'Mod', '#Puan'], (s.top_today || []).map((p, i) => '<tr class="click" data-player="' + esc(p.id) + '"><td class="n">' + (i + 1) + '</td><td><b>' + esc(p.name) + '</b></td><td>' + (MODES[p.mode] || esc(p.mode)) + '</td><td class="n"><b>' + fmt(p.score) + '</b></td></tr>'), 'Bugün henüz oyun yok.') : '<p class="empty">Sunucu güncellenince görünür.</p>') + '</div>' +
         '</div>' +
+        adSection(ads) +
         '<div class="sec"><h2>Yapılacaklar</h2><span>Senin onayını bekleyenler</span></div>' +
         '<div class="card">' +
           todo(s.engine_open, 'Motor önerileri', 'Kademe değişikliği ve sözlüğe ekleme önerileri; onaylamadan hiçbir şey değişmez.', 'motor', 'warn') +
@@ -533,8 +575,8 @@
     async oyuncu() {
       const list = await rpc('admin_players', { p_q: st.pq, p_sort: st.psort, p_limit: 50, p_offset: st.poff });
       const hasSignin = list.some((p) => p.last_sign_in !== undefined);
-      return '<div class="card"><h2>Oyuncular</h2><p class="help">Ada, e-postaya ya da kimliğe göre ara; sıralamayı seç. <b>Son görülme</b>: oyuncunun en son giriş yaptığı, oynadığı ya da kelime yazdığı an. Uygulama oturumu açık tuttuğu için "Son giriş" günlerce eski kalabilir; kimin oynadığını Son görülme gösterir. Satıra tıkla: kişiye özel bildirim gönder, adını değiştir, fotoğrafını kaldır, gizle, yasakla, puanlarını sil. Her değişiklik anında canlıdadır ve işlem kaydına yazılır.</p>' +
-        '<div class="row"><input id="pq" class="grow" placeholder="Ad, e-posta ya da kimlik" value="' + esc(st.pq) + '"><select id="psort" aria-label="Sıralama"><option value="seen">Son görülen</option><option value="signin">Son giriş yapan</option><option value="lastgame">Son oynayan</option><option value="recent">En yeni kayıt</option><option value="total">Toplam puan</option><option value="reports">En çok şikâyet edilen</option></select><button class="btn" data-psearch>Ara</button></div>' +
+      return '<div class="card"><h2>Oyuncular</h2><p class="help">Satıra dokun: son oyunlarında yazdığı kelimeler, en çok puan getirenler, bildirim gönderme ve yönetim. <b>Son görülme</b>: en son giriş yaptığı, oynadığı ya da kelime yazdığı an.</p>' +
+        '<div class="row"><input id="pq" class="grow" placeholder="Ad, e-posta ya da kimlik" value="' + esc(st.pq) + '"><select id="psort" aria-label="Sıralama"><option value="seen">Son görülen</option><option value="signin">Son giriş yapan</option><option value="lastgame">Son oynayan</option><option value="recent">En yeni kayıt</option><option value="total">Toplam puan</option><option value="reports">En çok şikâyet edilen</option><option value="plus">Harfüzyon+ üyeleri</option></select><button class="btn" data-psearch>Ara</button></div>' +
         table(['Oyuncu', 'Durum', 'Son görülme', 'Son giriş', 'Son oyun', '#Toplam puan', '#Oyun', '#Şikâyet', 'Kayıt', ''], list.map((p) =>
           '<tr class="click" data-player="' + esc(p.id) + '"><td><div class="pcell">' + av(p.avatar) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.email || p.provider || '') + '</small></div></div></td><td>' + status(p) + '</td>' +
           '<td class="nw"><b>' + ago(p.last_seen !== undefined ? p.last_seen : p.last_sign_in) + '</b></td><td class="nw">' + (hasSignin ? ago(p.last_sign_in) : '—') + '</td><td class="nw">' + ago(p.last_game) + '</td>' +
@@ -593,9 +635,15 @@
 
     // ----- Bildirim ve duyuru -----
     async duyuru() {
-      const [cfg, hist] = await Promise.all([rpc('admin_config').catch(() => []), rpc('admin_notifications', { p_limit: 50 }).catch(() => [])]);
+      const [cfg, hist, ps] = await Promise.all([rpc('admin_config').catch(() => []), rpc('admin_notifications', { p_limit: 50 }).catch(() => []), rpc('admin_push_status').catch(() => null)]);
+      const chk = (ok, t, sub) => '<div class="todo"><span class="tag ' + (ok ? 'ok' : 'warn') + '">' + (ok ? 'hazır' : 'eksik') + '</span><div><strong>' + t + '</strong><small>' + sub + '</small></div></div>';
+      const health = !ps ? '' : '<div class="card"><h2>Telefon bildirimi hazır mı?</h2><p class="help">Üçü de hazır olmadan mesajlar yalnız uygulama içindeki 🔔 listesine düşer.</p>' +
+        chk(ps.url && ps.secret, 'Sunucu bağlantısı', 'Vault: project_url ' + (ps.url ? 'var' : 'yok') + ', push_secret ' + (ps.secret ? 'var' : 'yok')) +
+        chk(ps.cron, 'Zamanlayıcı', '5 dakikada bir kuyruğa bakar') +
+        chk(ps.last_ok, 'Gönderim', ps.last_ok ? 'Son başarılı gönderim: ' + when(ps.last_ok) : 'Henüz hiç başarılı gönderim yok' + (ps.last_error ? ' · son hata: ' + esc(ps.last_error) : '')) +
+        '<div class="wordbox"><div><b>' + fmt(ps.ios) + ' iPhone · ' + fmt(ps.android) + ' Android</b><span>izin veren cihaz</span></div><div><b>' + fmt(ps.waiting) + '</b><span>gönderilmeyi bekleyen</span></div><div><b>' + fmt(ps.sent_7d) + '</b><span>7 günde giden</span></div><div><b>' + fmt(ps.failed_7d) + '</b><span>7 günde gidemeyen</span></div></div></div>';
       const ann = (cfg.find((x) => x.key === 'announcement') || {}).value;
-      return '<div class="card"><h2>Telefon bildirimi gönder</h2><p class="help">Bildirimi açık olan oyunculara gider (uygulama içi 🔔 ve telefon bildirimi). 22.00–09.00 arası yazılanlar sabah 09.00\'da gider. Başlık en fazla 40, metin en fazla 110 karakter; emoji en fazla bir tane, başta. Şablonlar: docs/BILDIRIMLER.md.</p>' +
+      return health + '<div class="card"><h2>Telefon bildirimi gönder</h2><p class="help">Bildirimi açık olan oyunculara gider (uygulama içi 🔔 ve telefon bildirimi). 22.00–09.00 arası yazılanlar sabah 09.00\'da gider. Başlık en fazla 40, metin en fazla 110 karakter; emoji en fazla bir tane, başta. Şablonlar: docs/BILDIRIMLER.md.</p>' +
         '<div class="fld"><label for="bt">Başlık <small data-cnt="bt">0 / 40</small></label><input id="bt" maxlength="40" placeholder="✨ Harfüzyon 2.1"></div>' +
         '<div class="fld"><label for="bb">Metin <small data-cnt="bb">0 / 110</small></label><textarea id="bb" maxlength="110" placeholder="Kısa yenilik"></textarea></div>' +
         '<div class="fld"><label for="bu">Kime <small>boş bırakırsan bildirimi açık herkese</small></label><input id="bu" placeholder="boş: herkese · ya da oyuncu kimliği"></div>' +
@@ -616,9 +664,14 @@
       return '<div class="card"><h2>Uygulama ayarları</h2><p class="help">Bunlar uygulama güncellemesi gerekmeden <b>anında</b> canlıya gider: oyuncular uygulamayı açınca, öne getirince ya da en geç 5 dakikada alır.</p>' +
         '<div class="set"><div><b>Reklamlar</b><small>Kapalıyken hiç reklam yok ve oda kurma sınırı kalkar.</small></div><div class="ctl"><input type="checkbox" class="switch" data-cfgb="ads_enabled"' + (v('ads_enabled') !== false ? ' checked' : '') + '><em>' + (v('ads_enabled') !== false ? 'açık' : 'kapalı') + '</em></div></div>' +
         num('room_free_per_day', 'Günlük ücretsiz oda hakkı', 'Sonrası ödüllü reklamla açılır (her reklam 1 oda).', 'oda') +
-        num('endless_ad_every', 'Sonsuz oyunda reklam sıklığı', 'Kaç oyunda bir geçiş reklamı: 3 = her 3. oyunun sonunda, 0 = hiç.', 'oyun') +
+        num('endless_ad_every', 'Sonsuz oyunda reklam sıklığı', 'Kaç oyunda bir geçiş reklamı; 0 = hiç. 2.0.3\'ten sonra günün ilk reklamı 2 oyundan sonra çıkar.', 'oyun') +
         num('review_after_games', 'Puanlama penceresi', 'Kaçıncı oyundan sonra bir kez sorulur; Apple yılda en çok 3 kez gösterir.', 'oyun') +
         '<div class="foot"><button class="btn" data-cfgsave>Kaydet ve canlıya al</button><span class="help" style="margin:0">Kaydet\'e basmadan hiçbir şey değişmez.</span></div></div>' +
+        ((u) => '<div class="card"><h2>Güncelleme penceresi</h2><p class="help">Telefonundaki sürüm buradakinden eskiyse oyuncu uygulamayı açınca "Harfüzyon yenilendi!" penceresini görür (günde bir kez, "Sonra" diyebilir). Güncelle düğmesi kendi mağazasını açar. Sürümü <b>o mağazada yayınlandıktan sonra</b> yaz; iki mağaza ayrı ayrı yazılabilir. 2.0.2 ve öncesi bu pencereyi gösteremez.</p>' +
+          '<div class="fld"><label for="ui">App Store\'daki sürüm <small>boş: iPhone\'da kapalı</small></label><input id="ui" maxlength="12" placeholder="2.0.4" value="' + esc(u.ios || '') + '"></div>' +
+          '<div class="fld"><label for="ua">Google Play\'deki sürüm <small>boş: Android\'de kapalı</small></label><input id="ua" maxlength="12" placeholder="2.0.4" value="' + esc(u.android || '') + '"></div>' +
+          '<div class="fld"><label for="un">Yenilikler <small>her satır bir madde, en çok 4 madde ve 60 karakter</small></label><textarea id="un" maxlength="250" placeholder="🎨 Kendi temanı seç">' + esc((u.notes || []).join('\n')) + '</textarea></div>' +
+          '<div class="foot"><button class="btn" data-updsave>Kaydet ve canlıya al</button></div></div>')(v('update') || {}) +
         '<div class="card"><h2>Ayarların durumu</h2><p class="help">Sunucuda kayıtlı bütün ayarlar ve en son ne zaman değiştikleri.</p>' + table(['Anahtar', 'Değer', 'Açıklama', 'Son değişiklik'], cfg.map((c) => '<tr><td><code>' + esc(c.key) + '</code></td><td><code>' + esc(JSON.stringify(c.value)) + '</code></td><td class="why">' + esc(c.note) + '</td><td class="nw">' + when(c.updated_at) + '</td></tr>')) + '</div>';
     },
 
@@ -643,7 +696,7 @@
     async kayit() {
       const list = await rpc('admin_log_list', { p_limit: 300 });
       return '<div class="card"><h2>İşlem kaydı</h2><p class="help">Panelden yapılan her değişiklik: kim, ne zaman, neyi.</p>' +
-        table(['Tarih', 'Yönetici', 'İşlem', 'Hedef', 'Ayrıntı'], list.map((l) => '<tr><td class="nw">' + when(l.created_at) + '</td><td>' + esc(l.email) + '</td><td><span class="tag">' + esc(l.action) + '</span></td><td>' + esc(l.target) + '</td><td class="why"><code>' + esc(l.detail ? JSON.stringify(l.detail) : '') + '</code></td></tr>'), 'Henüz işlem yok.') + '</div>';
+        table(['Tarih', 'Yönetici', 'İşlem', 'Hedef', 'Ayrıntı'], list.map((l) => '<tr><td class="nw">' + when(l.created_at) + '</td><td>' + esc(l.email) + '</td><td><span class="tag">' + esc(ACTS[l.action] || l.action) + '</span></td><td>' + (/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(l.target) ? '<button class="btn ghost sm" data-openp="' + esc(l.target) + '">Oyuncuyu aç</button>' : esc(l.target)) + '</td><td class="why">' + actText(l.action, l.detail) + '</td></tr>'), 'Henüz işlem yok.') + '</div>';
     }
   };
   function badges(s) {
@@ -733,44 +786,120 @@
 
   // ---------- Oyuncu ayrıntısı (sağ panel) ----------
   let curPlayer = null;
-  async function openPlayer(id) {
-    curPlayer = id;
-    $('drawer').hidden = false; $('dbody').innerHTML = '<p class="empty">Yükleniyor…</p>';
-    try {
-      const d = await rpc('admin_player', { p_id: id });
-      if (!d) { $('dbody').innerHTML = '<p class="empty">Oyuncu bulunamadı (hesabını silmiş olabilir).</p><button class="btn ghost" data-dclose>Kapat</button>'; return; }
-      const p = d.profile;
-      $('dbody').innerHTML =
-        '<div class="head">' + (p.avatar ? '<img src="' + esc(avatarUrl(p.avatar)) + '" alt="">' : '<span class="av"></span>') + '<div><h2>' + esc(p.display_name) + '</h2><small class="help">' + esc(p.email || '') + ' · ' + esc(p.provider || '') + '</small><br>' + status(p) + '</div><button class="btn ghost x" data-dclose>Kapat ✕</button></div>' +
-        '<div class="wordbox"><div><b>' + fmt(p.total_points) + '</b><span>toplam puan</span></div><div><b>' + fmt(d.scores.length) + '</b><span>son oyunlar</span></div><div><b>' + fmt(d.words_28d) + '</b><span>kelime (28 gün)</span></div><div><b>' + fmt(d.reports_on.length) + '</b><span>hakkında bildirim</span></div><div><b>' + when(p.created_at) + '</b><span>kayıt</span></div><div><b>' + when(p.last_sign_in) + '</b><span>son giriş</span></div></div>' +
-        '<div class="card" id="pmsgcard"><h2>Kişiye özel bildirim</h2><p class="help">Mesaj oyuncunun uygulama içi 🔔 listesine düşer; uygulamayı açınca ya da öne getirince görür. ' +
-          (d.push ? 'Telefon bildirimi açık <b>' + d.push + ' cihazı</b> var; telefonuna da gider.' : 'Telefon bildirimi açık cihazı yok; yalnız uygulama içinde görür.') + '</p>' +
+  // Oyuncu ayrıntısı: sekmeli. Kelimeler ayrı çağrıyla gelir (sunucu eskiyse yalnız o sekmeler uyarı gösterir).
+  const PTABS = [['genel', 'Genel'], ['oyunlar', 'Son oyunlar'], ['kelimeler', 'Kelimeleri'], ['mesaj', 'Bildirim gönder'], ['yonet', 'Yönetim']];
+  const ACTS = { oyuncu: 'Profil değişikliği', kisisel_bildirim: 'Kişiye özel bildirim', puan_sil: 'Oyun silindi', puan_hepsi_sil: 'Bütün puanlar silindi', harfuzyon_plus: 'Harfüzyon+', duyuru: 'Toplu bildirim', ayar: 'Uygulama ayarı', kelime_sil: 'Kelime çıkarıldı', kelime_kademe: 'Kelime kademesi', kelime_geri_al: 'Kelime geri alındı', kelime_toplu: 'Toplu kelime', sozluk_yukle: 'Sözlük yüklendi', oneri_onay: 'Öneri onaylandı', oneri_ret: 'Öneri reddedildi' };
+  function actText(a, d) {
+    if (d == null || typeof d !== 'object') return d == null ? '' : esc(String(d));
+    const o = [];
+    if (d.name) o.push('Yeni ad: ' + d.name);
+    if (d.clear_avatar) o.push('Fotoğraf kaldırıldı');
+    if ('hidden' in d) o.push(d.hidden ? 'Gizlendi' : 'Gizleme kaldırıldı');
+    if ('banned' in d) o.push(d.banned ? 'Yasaklandı' + (d.ban_reason ? ' (' + d.ban_reason + ')' : '') : 'Yasak kaldırıldı');
+    if (d.clear_reports) o.push('Bildirimler temizlendi');
+    if (d.title) o.push(d.title + (d.body ? ' · ' + d.body : ''));
+    if ('ay' in d) o.push(d.ay === null ? 'Süresiz verildi' : d.ay ? d.ay + ' ay verildi' : 'Kapatıldı');
+    if ('tier' in d) o.push(d.tier == null ? 'sözlükten çıktı' : 'kademe ' + d.tier);
+    if ('n' in d) o.push(fmt(d.n) + (a === 'duyuru' ? ' oyuncu' : /^puan/.test(a) ? ' oyun' : ' kelime'));
+    return o.length ? esc(o.join(' · ')) : a === 'puan_sil' ? '' : '<code>' + esc(JSON.stringify(d)) + '</code>';
+  }
+  const day = (t) => t ? new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  let curP = null;
+  // Bir oyunun kelimeleri, ana kelimeye göre: her satır bir tur
+  function gameWords(g) {
+    const rounds = [];
+    for (const w of g.words) { const l = rounds[rounds.length - 1]; if (l && l.r === w.r && l.m === w.m) l.w.push(w); else rounds.push({ r: w.r, m: w.m, w: [w] }); }
+    return rounds.map((r) => '<div class="grnd"><div class="gmain"><small>' + ((r.r || 0) + 1) + '. tur</small><b>' + esc(up(r.m || '—')) + '</b></div><div class="gw">' + r.w.map((w) =>
+      '<span class="w' + (w.ok ? '' : ' no') + '" title="' + esc(w.ok ? 'Kademe ' + tierTxt(w.t) : WHY[w.why] || w.why || 'kabul edilmedi') + '">' + esc(w.w) + (w.ok ? ' <b>+' + fmt(w.p || 0) + '</b>' : ' <em>' + esc(WHY[w.why] || 'ret') + '</em>') + '</span>').join('') + '</div></div>').join('');
+  }
+  const up = (x) => String(x).toLocaleUpperCase('tr');
+  const noOk = '<div class="note"><b>Kelimeleri gösterilmiyor.</b> Bu oyuncu, kelimelerinin hesabıyla birlikte incelenmesine henüz onay vermedi. 2.0.3\'e geçip onaylarsa o günden sonraki kelimeleri burada görünür.</div>';
+  const oldSql = (e) => '<div class="note">Kelime ayrıntısı alınamadı. Sunucuda <code>supabase/v2-0-3.sql</code> çalıştırılmamış olabilir.<br><small>' + esc(e) + '</small></div>';
+  const PT = {
+    genel(d, w) {
+      const p = d.profile, by = {}; d.scores.forEach((s) => { by[s.mode] = Math.max(by[s.mode] || 0, s.score); });
+      const t = w && w.consent && w.total, days = new Set(d.scores.map((s) => String(s.created_at).slice(0, 10))).size;
+      const b = p.badges || {};
+      return '<div class="grid g3">' +
+          kpi('Toplam puan', p.total_points, 'Sıralamadaki puanı') +
+          kpi('Rekor · Sonsuz', by.endless, d.scores.length >= 100 ? 'Son 100 oyunun en iyisi' : 'Tek oyunda en yüksek') +
+          kpi('Oynadığı oyun', d.scores.length >= 100 ? '100+' : d.scores.length, days + ' ayrı günde') +
+          kpi('Yazdığı kelime', t ? t.ok : null, t ? fmt(t.uniq) + ' farklı kelime · ' + day(w.consent) + ' sonrası' : w && !w.consent ? 'Kelime onayı yok' : 'son 180 gün') +
+          kpi('Kelime başına puan', t && t.avg != null ? +t.avg : null, t && t.ms ? 'Ortalama ' + (t.ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' saniyede yazıyor' : 'Kabul edilen kelimelerde') +
+          kpi('Kabul oranı', t && (t.ok + t.bad) ? '%' + pct(t.ok, t.ok + t.bad) : null, t ? fmt(t.bad) + ' kelimesi kabul edilmedi' : '') +
+        '</div>' +
+        (w && w.top.length ? '<div class="card"><div class="ch"><h2>En çok puan getiren kelimeleri</h2><button class="btn ghost sm" data-pt="kelimeler">Tümü</button></div>' + topWords(w.top.slice(0, 5)) + '</div>' : '') +
+        '<div class="card"><h2>Hesap</h2><dl class="dl"><dt>Kayıt</dt><dd>' + day(p.created_at) + '</dd><dt>Son oyun</dt><dd>' + (d.scores[0] ? when(d.scores[0].created_at) + ' · ' + (MODES[d.scores[0].mode] || '') : '—') + '</dd><dt>Son giriş</dt><dd>' + when(p.last_sign_in) + '</dd><dt>Giriş yöntemi</dt><dd>' + esc({ google: 'Google', apple: 'Apple', email: 'E-posta' }[p.provider] || p.provider || '—') + '</dd><dt>Oda madalyaları</dt><dd>' + fmt(b.gold || 0) + ' altın · ' + fmt(b.silver || 0) + ' gümüş · ' + fmt(b.bronze || 0) + ' bronz</dd><dt>Kelime onayı</dt><dd>' + (!w ? '—' : w.consent ? day(w.consent) : 'Vermedi') + '</dd><dt>Telefon bildirimi</dt><dd>' + (d.push ? d.push + ' cihazda açık' : 'Kapalı') + '</dd><dt>Kimlik</dt><dd><code>' + esc(p.id) + '</code></dd></dl></div>';
+    },
+    oyunlar(d, w, err) {
+      const rows = d.scores.map((s) => '<tr data-sid="' + s.id + '"><td class="nw">' + when(s.created_at) + '</td><td>' + (MODES[s.mode] || esc(s.mode)) + '</td><td class="n"><b>' + fmt(s.score) + '</b></td><td class="n">' + fmt(s.words) + '</td><td class="act"><button class="btn ghost sm" data-sdel>Sil</button></td></tr>');
+      return (err ? oldSql(err) : !w.consent ? noOk : '<div class="card"><h2>Son oyunlarında yazdıkları</h2><p class="help">Oyuna dokun: tur tur ana kelime ve yazdığı kelimeler. Üstü çizili olanlar kabul edilmedi.</p>' +
+        (w.games.length ? w.games.map((g, i) => '<details class="game"' + (i === 0 ? ' open' : '') + '><summary><span class="gt"><b>' + (MODES[g.mode] || esc(g.mode || 'Oyun')) + '</b><small>' + when(g.at) + ' · ' + fmt(g.ok) + ' kelime' + (g.bad ? ', ' + fmt(g.bad) + ' ret' : '') + '</small></span>' +
+          (g.score != null ? '<b class="gs">' + fmt(g.score) + '<small> puan</small></b>' : '<span class="tag mute" title="Bu oyunun puan kaydı yok">puan kaydı yok</span>') + '</summary>' + gameWords(g) + '</details>').join('') : '<p class="empty">Son 180 günde kelime kaydı yok.</p>') + '</div>') +
+        '<div class="card"><h2>Puan kayıtları</h2><p class="help">Son 100 oyun. Şüpheli bir puanı silersen toplam puan yeniden hesaplanır.</p>' + table(['Tarih', 'Mod', '#Puan', '#Kelime', ''], rows, 'Oyun yok.') + '</div>';
+    },
+    kelimeler(d, w, err) {
+      if (err) return oldSql(err);
+      if (!w.consent) return noOk;
+      if (!w.total.ok) return '<div class="card"><p class="empty">Son 180 günde kabul edilen kelimesi yok.</p></div>';
+      const n = Array.from({ length: 10 }, (_, i) => +w.tiers[i + 1] || 0), mx = Math.max(1, ...n);
+      return '<div class="card"><h2>En çok puan getiren kelimeleri</h2><p class="help">Kelimenin tek seferde getirdiği en yüksek puana göre.</p>' + topWords(w.top) + '</div>' +
+        '<div class="card"><h2>Ne kadar nadir yazıyor</h2><p class="help">Kabul edilen kelimelerin nadirlik kademesi: 1 çok yaygın, 10 hazine.</p><div class="tiers">' + n.map((x, i) => '<div title="' + esc(tierTxt(i + 1)) + '"><em>' + (x ? fmt(x) : '') + '</em><i style="height:' + Math.max(x ? 3 : 1, Math.round(x / mx * 90)) + 'px"></i><span>' + (i + 1) + '</span></div>').join('') + '</div></div>' +
+        '<div class="cols"><div class="card"><h2>En sık yazdıkları</h2>' + table(['Kelime', '#Kez'], w.often.map((x) => '<tr><td><b>' + esc(x.w) + '</b></td><td class="n">' + fmt(x.n) + '</td></tr>')) + '</div>' +
+        '<div class="card"><h2>Kabul edilmeyenler</h2>' + table(['Kelime', 'Neden', '#Kez'], w.bad.map((x) => '<tr><td><b>' + esc(x.w) + '</b></td><td>' + (WHY[x.why] || esc(x.why)) + '</td><td class="n">' + fmt(x.n) + '</td></tr>'), 'Yok.') + '</div></div>';
+    },
+    mesaj(d) {
+      const p = d.profile, sent = (d.log || []).filter((l) => l.action === 'kisisel_bildirim');
+      return '<div class="card" id="pmsgcard"><h2>Kişiye özel bildirim</h2><p class="help">Mesaj oyuncunun uygulama içi 🔔 listesine düşer; uygulamayı açınca ya da öne getirince görür. ' +
+          (d.push ? 'Telefon bildirimi açık <b>' + d.push + ' cihazı</b> var; telefonuna da gönderilir.' : 'Telefon bildirimi açık cihazı yok; yalnız uygulama içinde görür.') + '</p>' +
           '<div class="fld"><label for="mt">Başlık <small data-cnt="mt">0 / 60</small></label><input id="mt" maxlength="60" placeholder="👋 Merhaba ' + esc(p.display_name) + '"></div>' +
           '<div class="fld"><label for="mb">Metin <small data-cnt="mb">0 / 160</small></label><textarea id="mb" maxlength="160" placeholder="Kısa mesaj"></textarea></div>' +
-          '<div class="foot"><button class="btn" data-pnotify>Gönder</button><span class="help" id="mres" style="margin:0"></span></div>' +
-          ((d.log || []).some((l) => l.action === 'kisisel_bildirim') ? '<p class="help" style="margin:12px 0 0">Daha önce gönderilenler aşağıda, "Bu oyuncuya yapılan işlemler" listesinde.</p>' : '') + '</div>' +
-        '<div class="card"><h2>Profil</h2>' +
-        '<div class="row"><label>Ad</label><input id="pn" class="grow" maxlength="20" value="' + esc(p.display_name) + '"><button class="btn" data-pname>Adı değiştir</button></div>' +
-        '<div class="row">' + (p.avatar ? '<button class="btn ghost" data-pav>Fotoğrafı kaldır</button>' : '') +
-        (p.hidden ? '<button class="btn ok" data-punhide>Gizlemeyi kaldır</button>' : '<button class="btn" data-phide>Gizle (ad ve fotoğraf "Oyuncu" görünür)</button>') + '</div>' +
-        '<div class="row">' + (p.banned ? '<button class="btn ok" data-punban>Yasağı kaldır</button><span class="help" style="margin:0">Sebep: ' + esc(p.ban_reason || '—') + '</span>' : '<input id="pbr" class="grow" placeholder="Yasak sebebi (ör. hileli puan)"><button class="btn bad" data-pban>Yasakla</button>') + '</div>' +
-        '<p class="help">Yasaklı oyuncu puan gönderemez ve sıralamada görünmez; oynamaya devam edebilir.</p></div>' +
-        '<div class="card"><h2>Hakkında bildirimler (' + d.reports_on.length + ')</h2>' + table(['Bildiren', 'Neden', 'Tarih'], d.reports_on.map((r) => '<tr><td>' + esc(r.by) + '</td><td class="why">' + esc(r.reason) + '</td><td>' + when(r.at) + '</td></tr>'), 'Bildirim yok.') +
-        (d.reports_on.length ? '<button class="btn ghost" data-pclear>Bildirimleri temizle</button>' : '') + '</div>' +
-        '<div class="card"><h2>Oyunları (son 100)</h2>' + table(['Tarih', 'Mod', '#Puan', '#Kelime', ''], d.scores.map((s) => '<tr data-sid="' + s.id + '"><td class="nw">' + when(s.created_at) + '</td><td>' + (MODES[s.mode] || esc(s.mode)) + '</td><td class="n">' + fmt(s.score) + '</td><td class="n">' + fmt(s.words) + '</td><td class="act"><button class="btn ghost sm" data-sdel>Sil</button></td></tr>'), 'Oyun yok.') +
-        (d.scores.length ? '<button class="btn bad" data-sdelall>Bütün puanlarını sil</button>' : '') + '</div>' +
-        '<div class="card"><h2>Bu oyuncuya yapılan işlemler</h2>' + table(['Tarih', 'İşlem', 'Ayrıntı'], (d.log || []).map((l) => '<tr><td>' + when(l.at) + '</td><td>' + esc(l.action) + '</td><td class="why"><code>' + esc(JSON.stringify(l.detail)) + '</code></td></tr>'), 'İşlem yok.') + '</div>' +
-        '<p class="help">Kimlik: <code>' + esc(id) + '</code></p>';
-      labelTables($('dbody'));
-    } catch (e) { $('dbody').innerHTML = '<div class="err">' + esc(e.message) + '</div><button class="btn ghost" data-dclose>Kapat</button>'; }
+          '<div class="foot"><button class="btn" data-pnotify>Gönder</button><span class="help" id="mres" style="margin:0"></span></div></div>' +
+        '<div class="card"><h2>Daha önce gönderilenler</h2>' + table(['Tarih', 'Mesaj'], sent.map((l) => '<tr><td class="nw">' + when(l.at) + '</td><td class="why">' + actText(l.action, l.detail) + '</td></tr>'), 'Bu oyuncuya henüz mesaj gönderilmedi.') + '</div>';
+    },
+    yonet(d) {
+      const p = d.profile, plus = p.plus_until && new Date(p.plus_until) > new Date(), forever = plus && new Date(p.plus_until).getUTCFullYear() >= 9999;
+      return '<div class="card"><h2>Ad ve fotoğraf</h2><div class="row"><input id="pn" class="grow" maxlength="20" aria-label="Ad" value="' + esc(p.display_name) + '"><button class="btn" data-pname>Adı değiştir</button></div>' +
+          '<div class="row" style="margin:0">' + (p.avatar ? '<button class="btn ghost" data-pav>Fotoğrafı kaldır</button>' : '') + (p.hidden ? '<button class="btn ok" data-punhide>Gizlemeyi kaldır</button>' : '<button class="btn ghost" data-phide>Gizle</button>') + '<span class="help" style="margin:0">Gizlenen oyuncu uygulamada "Oyuncu" adıyla, fotoğrafsız görünür.</span></div></div>' +
+        '<div class="card"><h2>Harfüzyon+</h2>' + (p.plus_until === undefined ? '<p class="help" style="margin:0">Sunucuda <code>supabase/v2-0-3.sql</code> çalıştırılınca buradan üyelik verebilirsin.</p>' :
+          '<p class="help">' + (plus ? (forever ? 'Üyelik <b>süresiz</b> açık.' : 'Üyelik açık, <b>' + day(p.plus_until) + '</b> tarihinde bitiyor.') : 'Üyeliği yok. Buradan ücretsiz verebilirsin (yarışma ödülü, telafi gibi).') + '</p><div class="row" style="margin:0">' + (forever ? '' : '<button class="btn" data-pplus="">Süresiz ver</button><button class="btn ghost" data-pplus="1">1 ay ' + (plus ? 'uzat' : 'ver') + '</button>') + (plus ? '<button class="btn bad" data-pplus="0">Üyeliği kapat</button>' : '') + '</div>') + '</div>' +
+        '<div class="card"><h2>Oyuncu bildirimleri</h2>' + table(['Bildiren', 'Neden', 'Tarih'], d.reports_on.map((r) => '<tr><td>' + esc(r.by) + '</td><td class="why">' + esc(r.reason) + '</td><td>' + when(r.at) + '</td></tr>'), 'Kimse bu oyuncuyu bildirmemiş.') +
+          (d.reports_on.length ? '<div class="foot"><button class="btn ghost" data-pclear>Bildirimleri temizle</button></div>' : '') + '</div>' +
+        '<div class="card danger"><h2>Yasaklama ve silme</h2><p class="help">Yasaklı oyuncu puan gönderemez ve sıralamada görünmez; oynamaya devam edebilir.</p><div class="row">' +
+          (p.banned ? '<button class="btn ok" data-punban>Yasağı kaldır</button><span class="help" style="margin:0">Sebep: ' + esc(p.ban_reason || '—') + '</span>' : '<input id="pbr" class="grow" aria-label="Yasak sebebi" placeholder="Yasak sebebi (ör. hileli puan)"><button class="btn bad" data-pban>Yasakla</button>') + '</div>' +
+          (d.scores.length ? '<div class="row" style="margin:0"><button class="btn bad" data-sdelall>Bütün puanlarını sil</button><span class="help" style="margin:0">Geri alınamaz.</span></div>' : '') + '</div>' +
+        '<div class="card"><h2>Bu oyuncuya yapılan işlemler</h2>' + table(['Tarih', 'İşlem', 'Ayrıntı'], (d.log || []).map((l) => '<tr><td class="nw">' + when(l.at) + '</td><td>' + esc(ACTS[l.action] || l.action) + '</td><td class="why">' + actText(l.action, l.detail) + '</td></tr>'), 'İşlem yok.') + '</div>';
+    }
+  };
+  const topWords = (l) => table(['Kelime', 'Ana kelime', 'Kademe', '#Kez', '#En yüksek puan'], l.map((x) => '<tr><td><b>' + esc(x.w) + '</b></td><td>' + esc(up(x.m || '—')) + '</td><td>' + (x.t == null ? '—' : x.t + (C ? ' · ' + C.rarityLabel(x.t).name : '')) + '</td><td class="n">' + fmt(x.n) + '</td><td class="n"><b>' + fmt(x.best) + '</b></td></tr>'));
+  function paintPlayer() {
+    const { d, w, err } = curP, p = d.profile, t = st.ptab, plus = p.plus_until && new Date(p.plus_until) > new Date();
+    $('dbody').innerHTML = '<div class="dhead"><div class="head">' + (p.avatar ? '<img src="' + esc(avatarUrl(p.avatar)) + '" alt="">' : '<span class="av ini">' + esc(up((p.display_name || '?').charAt(0))) + '</span>') +
+      '<div><h2>' + esc(p.display_name) + '</h2><small class="help">' + esc(p.email || '') + '</small><div class="tags">' + status(p) + (plus ? ' <span class="tag plus">Harfüzyon+</span>' : '') + (d.reports_on.length ? ' <span class="tag bad">' + d.reports_on.length + ' bildirim</span>' : '') + '</div></div><button class="btn ghost x" data-dclose>Kapat</button></div>' +
+      '<div class="ptabs" role="tablist">' + PTABS.map((x) => '<button role="tab" aria-selected="' + (x[0] === t) + '" data-pt="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div><div class="dcont">' + PT[t](d, w, err) + '</div>';
+    labelTables($('dbody'));
+  }
+  async function openPlayer(id, ptab) {
+    if (id !== curPlayer || ptab) st.ptab = ptab || 'genel';
+    if (id !== curPlayer || $('drawer').hidden) $('dbody').innerHTML = '<p class="empty" style="padding:24px">Yükleniyor…</p>';
+    curPlayer = id; $('drawer').hidden = false;
+    try {
+      let err = null;
+      const [d, w] = await Promise.all([rpc('admin_player', { p_id: id }), rpc('admin_player_words', { p_id: id, p_games: 15 }).catch((e) => { err = e.message; return null; })]);
+      if (curPlayer !== id) return;
+      if (!d) { $('dbody').innerHTML = '<div style="padding:24px"><p class="empty">Oyuncu bulunamadı (hesabını silmiş olabilir).</p><button class="btn ghost" data-dclose>Kapat</button></div>'; return; }
+      curP = { d, w, err }; paintPlayer();
+    } catch (e) { $('dbody').innerHTML = '<div style="padding:24px"><div class="err">' + esc(e.message) + '</div><button class="btn ghost" data-dclose>Kapat</button></div>'; }
   }
   $('drawer').addEventListener('input', (e) => { const t = e.target, c = t.id && document.querySelector('[data-cnt="' + t.id + '"]'); if (c) c.textContent = [...t.value].length + ' / ' + t.maxLength; });
   const pup = async (p, msg) => { await rpc('admin_player_update', { p_id: curPlayer, p }); done(msg); openPlayer(curPlayer); };
   $('drawer').addEventListener('click', async (e) => {
     const t = e.target;
     if (t === $('drawer') || t.matches('[data-dclose]')) { $('drawer').hidden = true; render(); return; }
+    if (t.dataset.pt) { st.ptab = t.dataset.pt; paintPlayer(); $('dbody').scrollTop = 0; return; }
     try {
-      if (t.matches('[data-pname]')) { const n = $('pn').value.trim(); if (n.length < 2) return; await pup({ name: n }, 'Ad değişti'); }
+      if (t.matches('[data-pplus]')) { const m = t.dataset.pplus === '' ? null : +t.dataset.pplus; if (!confirm(m !== 0 ? 'Bu oyuncuya ' + (m === null ? 'süresiz' : m + ' ay') + ' Harfüzyon+ verilsin mi?' : 'Harfüzyon+ üyeliği şimdi kapatılsın mı?')) return; await rpc('admin_plus_set', { p_user: curPlayer, p_months: m }); done(m !== 0 ? 'Üyelik verildi' : 'Üyelik kapatıldı'); openPlayer(curPlayer); }
+      else if (t.matches('[data-pname]')) { const n = $('pn').value.trim(); if (n.length < 2) return; await pup({ name: n }, 'Ad değişti'); }
       else if (t.matches('[data-pav]')) { if (confirm('Fotoğraf kaldırılsın mı?')) await pup({ clear_avatar: true }, 'Fotoğraf kaldırıldı'); }
       else if (t.matches('[data-phide]')) await pup({ hidden: true }, 'Gizlendi');
       else if (t.matches('[data-punhide]')) await pup({ hidden: false }, 'Gizleme kaldırıldı');
@@ -807,7 +936,8 @@
   $('main').addEventListener('click', async (e) => {
     const t = e.target, tr = t.closest('tr');
     const g = t.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
-    const pm = t.closest('[data-pmsg]'); if (pm) { await openPlayer(pm.dataset.pmsg); const i = $('mt'); if (i) { $('pmsgcard').scrollIntoView({ block: 'start' }); i.focus(); } return; }
+    const pm = t.closest('[data-pmsg]'); if (pm) { await openPlayer(pm.dataset.pmsg, 'mesaj'); const i = $('mt'); if (i) i.focus(); return; }
+    if (t.dataset.openp) { openPlayer(t.dataset.openp); return; }
     const pl = t.closest('[data-player]');
     if (pl && !t.closest('button')) { openPlayer(pl.dataset.player); return; }
     const wr = t.closest('tr.click[data-word]');
@@ -869,6 +999,13 @@
         done('Duyuru yayında'); render();
       }
       else if (t.matches('[data-annoff]')) { await rpc('admin_config_set', { p_key: 'announcement', p_value: null }); done('Duyuru kaldırıldı'); render(); }
+      else if (t.matches('[data-updsave]')) {
+        const ios = $('ui').value.trim(), android = $('ua').value.trim(), notes = $('un').value.split('\n').map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 4);
+        if ([ios, android].some((x) => x && !/^\d+(\.\d+){1,3}$/.test(x))) { alert('Sürüm 2.0.4 gibi yazılmalı.'); return; }
+        if ((ios || android) && !confirm('Pencere eski sürümdeki oyunculara açılacak:\n\niPhone: ' + (ios || 'kapalı') + '\nAndroid: ' + (android || 'kapalı') + '\n\nBu sürümler mağazada yayında mı?')) return;
+        await rpc('admin_config_set', { p_key: 'update', p_value: ios || android ? { ios, android, notes } : null });
+        done(ios || android ? 'Güncelleme penceresi canlıda' : 'Güncelleme penceresi kapalı'); render();
+      }
       else if (t.matches('[data-cfgsave]')) {
         for (const i of document.querySelectorAll('[data-cfg]')) await rpc('admin_config_set', { p_key: i.dataset.cfg, p_value: +i.value });
         for (const i of document.querySelectorAll('[data-cfgb]')) await rpc('admin_config_set', { p_key: i.dataset.cfgb, p_value: i.checked });

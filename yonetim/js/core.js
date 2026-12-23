@@ -31,9 +31,11 @@
     comboCap: 10,            // seri çarpanı en fazla ×2
     goldMult: 2,             // altın harf
     goldChance: 0.4,         // 2. turdan itibaren bir kelimede altın harf olma olasılığı
-    hintsPerWord: 1,         // Aşama 17: her ana kelimede 1 ücretsiz ipucu (puan düşmez)
+    hintMinLetters: 3,       // 2.0.3: ipucunda en az bu kadar harf açılır
+    // 2.0.3: ipucu ve pas artık her kelimede yenilenmez, cüzdandan harcanır (js/meta.js START, PLUS).
+    // Sonsuz oyunda bir oyunun puanı bu eşikleri geçince cüzdana eklenir; başka yerde ve günlük olarak verilmez.
+    rewards: [{ at: 10000, hint: 1, pass: 0 }, { at: 30000, hint: 0, pass: 1 }, { at: 50000, hint: 1, pass: 1 }],
     dailyLengths: [4, 4, 5, 5, 6, 6, 7, 8], // 2.0: günün oyunu 8 kelime, her kelimede bir altın harf
-    passesPerWord: 1,        // Aşama 17: her ana kelimede 1 ücretsiz pas (puan düşmez, seri sıfırlanır)
     wordBonusPerLetter: 15, // kelimenin tüm harflerini hatasız bitirince harf başına bonus
     maxStrikes: 3,
     lifeOnCleanWord: true,  // kusursuz kelime serisi hak geri verir (en fazla maxStrikes)
@@ -41,7 +43,7 @@
     // 2.0: aynı kelimeyi başka oyunlarda tekrar kullanınca nadirlik puanı düşer (Osman'ın kararı: kişisel düşüş).
     reuseStep: 0.1,         // her tekrar ilk nadirlik puanının %10'unu götürür
     reuseFloor: 1 / 3,      // ama ilk puanın üçte birinin altına inmez (150 → 50)
-    timeoutCostsLife: true, // 2.0: süre dolunca oyun bitmez, 1 hak gider (günlükte hak gitmez, harf boş kalır)
+    timeoutCostsLife: true, // 2.0: süre dolunca oyun bitmez, 1 hak gider (2.0.3: günlükte de)
     // Aşama 14: harf başına süre tablosu [bu tura kadar, saniye] — Osman'ın belirlediği değerler
     timeTable: [[2, 16], [5, 15], [7, 14], [9, 13], [11, 11], [19, 10], [Infinity, 8]],
     timeStart: 16,          // ilk tur harf başına süre (sn)
@@ -65,6 +67,7 @@
   const BLOCKED_STEM = /^(?:amc[ıi]k|amk|aq|siki[şsl]|sikt|sikey|sikim|orospu|yarr?a[kğ]|pezeven|kahpe|puşt|ibne|göt(?!ür)|piç|porno|taşş?a[kğ]|yavşa[kğ]|kaltak|sürtü[kğ]|gavat|kevaşe)/;
 
   function load(data) {
+    REVERSE = null;
     DICT.clear(); RELATED.clear(); BY_LEN.clear(); RANK.clear(); LETTER_TIME.clear(); HIDDEN.clear(); BLOCKED.clear();
     for (const w of String((data && data.hidden) || '').split(/\s+/)) if (w) HIDDEN.add(normalize(w));
     for (const w of String((data && data.blocked) || '').split(/\s+/)) if (w) { BLOCKED.add(normalize(w)); HIDDEN.add(normalize(w)); }
@@ -270,13 +273,22 @@
   // havuz tur ilerledikçe genişler (az bilinen kelimeler ancak ileride çıkar).
   const rankLimit = (round) => 600 + 250 * Math.max(0, round);
 
-  function pickMain(round, rng = Math.random, recent = []) {
+  /** Sonsuz oyunda ana kelimelerin seviyesi (2.0.3): -1 yeni oyuncu, 0 normal, 1 usta. Süre, uzunluk ve puan kuralları herkese aynıdır;
+   *  Günün Akrostişi ve Harf Odası'nda kullanılmaz (herkese aynı kelimeler). */
+  const levelOf = (P) => (!P ? 0 : P.games < 10 && P.best < 3000 ? -1 : P.games >= 20 && P.best >= 10000 ? 1 : 0);
+  /** seen: önceki oyunlarda çıkan ana kelimeler (yeniden eskiye). Uygun kelimelerin en çok yarısı elenir, böylece havuz hiç daralmaz. */
+  function pickMain(round, rng = Math.random, recent = [], level = 0, seen = []) {
     const [lo, hi] = lengthRange(round);
     const recentSet = new Set(recent);
-    const maxRank = rankLimit(round);
+    const maxRank = rankLimit(round) * (level < 0 ? 0.6 : level > 0 ? 1.5 : 1);
     let pool = [];
     for (let L = lo; L <= hi; L++) {
       for (const w of BY_LEN.get(L) || []) if (!recentSet.has(w) && RANK.get(w) < maxRank) pool.push(w);
+    }
+    if (seen.length) {
+      const inPool = new Set(pool), drop = new Set(), max = Math.floor(pool.length / 2);
+      for (const w of seen) { if (drop.size >= max) break; if (inPool.has(w)) drop.add(w); }
+      pool = pool.filter((w) => !drop.has(w));
     }
     // 6-8 harf kademesinde 7-8 harfliler ağır bassın (6 harflilerin yarısı elenir)
     if (hi >= 8) pool = pool.filter((w) => w.length > 6 || rng() < 0.5);
@@ -285,7 +297,7 @@
     }
     if (!pool.length) pool = MAIN_WORDS.filter((w) => !recentSet.has(w));
     if (!pool.length) pool = MAIN_WORDS;
-    const hardBias = Math.min(round * 0.2, 2.5);
+    const hardBias = Math.min(round * 0.2, 2.5) * (level < 0 ? 0.4 : level > 0 ? 1.4 : 1);
     let total = 0;
     const weights = pool.map((w) => { const x = 1 + hardCount(w) * hardBias; total += x; return x; });
     let x = rng() * total;
@@ -320,26 +332,69 @@
   const goldIndex = (round, word, rng = Math.random) =>
     round >= 1 && rng() < RULES.goldChance ? Math.floor(rng() * word.length) : -1;
 
-  // İpucu: önce ana kelimenin akrabası, yoksa bilinen ama sıradan olmayan (kademe 3-5) bir kelime.
-  function hintFor(main, letter, used) {
-    const ok = (w) => w[0] === letter && w !== main && !(used && used.has(w)) && w.length >= 3 && DICT.has(w) && !HIDDEN.has(w);
-    const rel = [...(RELATED.get(main) || [])].filter(ok);
-    if (rel.length) {
-      rel.sort((a, b) => (DICT.get(a) || 11) - (DICT.get(b) || 11));
-      return { word: rel[0], related: true };
+  // ---------- İpucu (2.0.3) ----------
+  // İpucu kelimesi en az 4 harflidir; en az 3 harfi açılır (uzun kelimede yarısı) ve yanında anlamca yakın 2-3 kelime gelir:
+  //   KAL___ (defter, silgi, yazı)
+  let REVERSE = null;                // akraba kelime → ana kelimeler
+  const stemOf = (w) => w.slice(0, 4);
+  const hintLetters = (len) => Math.min(len - 1, Math.max(RULES.hintMinLetters, Math.ceil(len / 2)));
+  /** Açılan harflerin yerleri: ilk harf hep, gerisi kelimeye dağınık. Baştan sona sıralı açılmaz (ÇATA_ değil, Ç_T_L). */
+  function hintMask(len, show, rng) {
+    let best = null, bestRun = 99;
+    for (let t = 0; t < 12; t++) {
+      const rest = Array.from({ length: len - 1 }, (_, i) => i + 1), at = [0];
+      while (at.length < show && rest.length) at.push(rest.splice(Math.floor(rng() * rest.length), 1)[0]);
+      at.sort((a, b) => a - b);
+      let run = 1, max = 1;
+      for (let i = 1; i < at.length; i++) { run = at[i] === at[i - 1] + 1 ? run + 1 : 1; if (run > max) max = run; }
+      if (max < bestRun) { best = at; bestRun = max; }
+      if (max === 1) break;
     }
+    return best;
+  }
+  /** Kelimeyi anlatan 2-3 yaygın kelime (kendisi, aynı kökten olanlar, `avoid` ve gizli kelimeler hariç) */
+  function cluesFor(word, avoid, max = 3) {
+    if (!REVERSE) {
+      REVERSE = new Map();
+      for (const [m, set] of RELATED) for (const w of set) { if (!REVERSE.has(w)) REVERSE.set(w, []); REVERSE.get(w).push(m); }
+    }
+    const parents = REVERSE.get(word) || [];
+    // yakından uzağa: kendi akrabaları, kendisini akraba sayan ana kelimeler, onların diğer akrabaları
+    const groups = [[...(RELATED.get(word) || [])], parents, parents.flatMap((m) => [...RELATED.get(m)])];
+    const out = [], stems = new Set([stemOf(word)]);
+    for (const g of groups) {
+      const list = [...new Set(g)].filter((w) => { const t = DICT.get(w); return t >= 1 && t <= 5 && w.length >= 3 && w !== avoid && !HIDDEN.has(w) && !w.startsWith(word) && !word.startsWith(w); })
+        .sort((a, b) => DICT.get(a) - DICT.get(b));
+      for (const w of list) { if (out.length >= max) return out; if (!stems.has(stemOf(w))) { stems.add(stemOf(w)); out.push(w); } }
+    }
+    return out;
+  }
+  /** { word, related, show (açılan harf sayısı), at (açılan harflerin yerleri), clues } ya da null. Önce ana kelimenin akrabası, yoksa akrabası bilinen yaygın bir kelime. */
+  /** given: bu oyunda verilen ipuçları; aynı kökten kelime de (topluluk → toplum) verilmez */
+  function hintFor(main, letter, used, rng = Math.random, given = []) {
+    const stems = new Set(given.map(stemOf));
+    const ok = (w) => w[0] === letter && w !== main && !(used && used.has(w)) && w.length >= 4 && DICT.has(w) && !HIDDEN.has(w) && !stems.has(stemOf(w));
+    const tier = (w) => DICT.get(w) || 11;                       // 0: derlemlerde yok, en sona
+    const make = (word, related, clues) => ({ word, related, show: hintLetters(word.length), at: hintMask(word.length, hintLetters(word.length), rng), clues: clues || cluesFor(word, main) });
+    const rel = [...(RELATED.get(main) || [])].filter(ok).sort((a, b) => tier(a) - tier(b));
+    for (const w of rel) { if (tier(w) > 5) break; const c = cluesFor(w, main); if (c.length) return make(w, true, c); }
+    // akraba yok (ya da çok nadir): anlatılabilen yaygın bir kelime. Hep aynısı çıkmasın diye rastgele denenir.
+    const pool = MAIN_WORDS.filter((w) => ok(w) && w.length >= 5);
+    for (let i = 0; i < 12 && pool.length; i++) {
+      const w = pool.splice(Math.floor(rng() * pool.length), 1)[0], c = cluesFor(w, main);
+      if (c.length >= 2) return make(w, false, c);
+    }
+    if (rel.length) return make(rel[0], true);
     let best = null;
-    for (const [w, t] of DICT) {
-      if (t >= 3 && t <= 5 && ok(w) && (!best || t > DICT.get(best))) { best = w; if (t === 5) break; }
-    }
-    return best ? { word: best, related: false } : null;
+    for (const [w, t] of DICT) if (t >= 1 && t <= 5 && ok(w) && (!best || t > DICT.get(best))) { best = w; if (t === 5) break; }
+    return best ? make(best, false) : null;
   }
 
   const api = {
     lower, upper, normalize, firstChar, isTurkishWord, RULES, DICT, RELATED, MAIN_WORDS,
     load, isRelated, isBlocked, BLOCKED, nearestWord, rootOf, rarityOf, rarityLabel, rarityPoints, reusedPoints, comboMult, speedPoints, scoreWord, validate,
-    dayKey, rngFor, dailyPlan, hintFor, goldIndex,
-    hardCount, lengthRange, secondsPerLetter, baseSeconds, letterFactor, pickMain, rankLimit, RANK
+    dayKey, rngFor, dailyPlan, hintFor, hintLetters, cluesFor, goldIndex,
+    hardCount, lengthRange, secondsPerLetter, baseSeconds, letterFactor, pickMain, levelOf, rankLimit, RANK
   };
   root.Core = api;
   if (root.AKROSTIS_DATA) load(root.AKROSTIS_DATA);
