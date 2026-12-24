@@ -13,6 +13,7 @@ window.HARFIYEN_CONFIG = {
   // Google Play herkese açılınca '' yap
   androidNote: 'Android: Google Play\'de yakında. Beta için Instagram\'da @harfuzyon hesabına DM at.',
   // Güncelleme penceresindeki "Güncelle" düğmesi (js/guncelle.js)
+  updatePopup: false,   // "Harfüzyon yenilendi!" penceresi; true olunca canlı ayardaki sürüme göre çıkar
   stores: { ios: 'https://apps.apple.com/tr/app/id6848346778', android: 'https://play.google.com/store/apps/details?id=app.harfuzyon.oyun' },
   push: { ios: true, android: false },
   ads: true,
