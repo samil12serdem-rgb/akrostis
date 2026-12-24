@@ -224,6 +224,8 @@
   // ---------- Yasaklı kelimeler ----------
   const isBlocked = (w) => BLOCKED.has(w) || (!DICT.has(w) && BLOCKED_STEM.test(w));
 
+  const isHidden = (w) => HIDDEN.has(w); // oyunun kendiliğinden göstermediği kelime (ipucu, öneri, bot)
+
   // ---------- Doğrulama ----------
   // strike: true → hata hakkı yer. Yazım/kural hataları (harf, tekrar, ana kelime) hak yemez.
   function validate(input, { letter, main, used }) {
@@ -392,7 +394,7 @@
 
   const api = {
     lower, upper, normalize, firstChar, isTurkishWord, RULES, DICT, RELATED, MAIN_WORDS,
-    load, isRelated, isBlocked, BLOCKED, nearestWord, rootOf, rarityOf, rarityLabel, rarityPoints, reusedPoints, comboMult, speedPoints, scoreWord, validate,
+    load, isRelated, isBlocked, isHidden, BLOCKED, nearestWord, rootOf, rarityOf, rarityLabel, rarityPoints, reusedPoints, comboMult, speedPoints, scoreWord, validate,
     dayKey, rngFor, dailyPlan, hintFor, hintLetters, cluesFor, goldIndex,
     hardCount, lengthRange, secondsPerLetter, baseSeconds, letterFactor, pickMain, levelOf, rankLimit, RANK
   };
