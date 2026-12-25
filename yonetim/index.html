@@ -578,7 +578,8 @@
   // ---------- Ekranlar ----------
   const views = {
     async ozet() {
-      const [s, ads, pl, so] = await Promise.all([rpc('admin_stats'), rpc('admin_ads').catch(() => null), rpc('admin_plus').catch(() => null), rpc('admin_social').catch(() => null)]);
+      const [s, ads, pl, so, er] = await Promise.all([rpc('admin_stats'), rpc('admin_ads').catch(() => null), rpc('admin_plus').catch(() => null), rpc('admin_social').catch(() => null), rpc('admin_errors', { p_days: 1 }).catch(() => null)]);
+      if (er) s.errors_24h = Math.max(0, s.errors_24h - er.filter(bilgiMi).reduce((a, e) => a + e.n, 0)); // sunucu bilgi notlarını da sayar
       badges(s); if (so) gonBadge(so);
       const has = (k) => s[k] !== undefined;   // eski sunucu fonksiyonunda yeni alanlar yok
       const eng = s.last_engine;
@@ -759,9 +760,12 @@
     },
 
     async hata() {
-      const list = await rpc('admin_errors', { p_days: 7 });
+      const hepsi = await rpc('admin_errors', { p_days: 7 }), hata = hepsi.filter((e) => !bilgiMi(e)), bilgi = hepsi.filter(bilgiMi);
+      const satir = (e, ad) => '<tr><td class="why">' + ad + '</td><td>' + esc(e.src) + '</td><td>' + esc(e.v) + '</td><td class="n">' + e.n + '</td><td class="n">' + e.devices + '</td><td class="nw">' + when(e.last_at) + '</td></tr>';
       return '<div class="card"><h2>Uygulama hataları <small>7 gün</small></h2><p class="help">Oyuncuların telefonunda yakalanan JavaScript hataları ve sunucunun reddettiği şüpheli puanlar ("puan siniri"). Çok cihazda görülen bir hata çökme ya da donma sebebi olabilir.</p>' +
-        table(['Hata', 'Yer', 'Sürüm', '#Kez', '#Cihaz', 'Son'], list.map((e) => '<tr><td class="why"><code>' + esc(e.msg) + '</code></td><td>' + esc(e.src) + '</td><td>' + esc(e.v) + '</td><td class="n">' + e.n + '</td><td class="n">' + e.devices + '</td><td class="nw">' + when(e.last_at) + '</td></tr>'), 'Hata yok.') + '</div>';
+        table(['Hata', 'Yer', 'Sürüm', '#Kez', '#Cihaz', 'Son'], hata.map((e) => satir(e, '<code>' + esc(e.msg) + '</code>')), 'Hata yok.') + '</div>' +
+        (bilgi.length ? '<div class="card"><h2>Bilgi notları <small>7 gün</small></h2><p class="help">Hata değildir, kırmızı sayıya girmez. Oyunun kendi kendine düzelttiği durumları gösterir. Sık görünürse nedenine bakmak gerekir.</p>' +
+          table(['Not', 'Yer', 'Sürüm', '#Kez', '#Cihaz', 'Son'], bilgi.map((e) => satir(e, esc(BILGI[e.msg])))) + '</div>' : '');
     },
     async ayar() {
       const s = await rpc('admin_engine_settings', {});
@@ -790,6 +794,9 @@
         table(['İşlem', 'Hedef', 'Ayrıntı', 'Yönetici', 'Tarih'], list.map((l) => '<tr><td class="nw"><b>' + esc(ACTS[l.action] || l.action) + '</b></td><td>' + (/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(l.target) ? '<button class="btn ghost sm" data-openp="' + esc(l.target) + '">' + ik('user') + 'Oyuncuyu aç</button>' : esc(l.target)) + '</td><td class="why">' + actText(l.action, l.detail) + '</td><td>' + esc(l.email) + '</td><td class="nw">' + when(l.created_at) + '</td></tr>'), 'Henüz işlem yok.') + '</div>';
     }
   };
+  // Oyunun hata kaydına yazdığı ama hata olmayan notlar (js/depo.js)
+  const BILGI = { 'kayıt geri yüklendi': 'Kaybolan oyun kaydı yedekten geri getirildi' };
+  const bilgiMi = (e) => e.src === 'depo' && Object.hasOwn(BILGI, e.msg);
   function badges(s) {
     const set = (id, n) => { const e = $(id); e.textContent = n; e.hidden = !n; };
     set('nMotor', s.engine_open); set('nRep', s.reports_open); set('nErr', s.errors_24h);
@@ -806,7 +813,7 @@
     duyuru: 'Telefon bildirimi ve uygulama içi duyuru',
     uygulama: 'Güncelleme gerekmeden canlıya giden ayarlar',
     ayar: 'Öneri motorunun eşikleri ve son çalışmaları',
-    hata: 'Son 7 günde telefonlarda yakalanan hatalar',
+    hata: 'Son 7 günde telefonlarda yakalanan hatalar ve bilgi notları',
     kayit: 'Panelden yapılan her değişiklik'
   };
   // Yüklenirken eski sayfa soluk durur, yenisi hazır olunca tek seferde gelir: sayfa zıplamaz.
