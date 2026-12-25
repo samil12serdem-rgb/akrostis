@@ -215,9 +215,14 @@
   .vc .im .iz { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 11px 9px; display: flex; align-items: center; gap: 5px; background: linear-gradient(transparent, rgba(13,4,28,.82)); font: 600 17px/1 var(--disp); font-variant-numeric: tabular-nums; } .vc .im .iz .ico { width: 15px; height: 15px; } .vc .im .iz small { margin-left: auto; font: 500 11.5px/1 "Red Hat Text", sans-serif; color: rgba(255,255,255,.85); }
   .vc .ad { margin: 7px 0 5px; font-weight: 500; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
   .vc .mt { display: flex; flex-wrap: wrap; gap: 3px 9px; color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; } .vc .mt span { display: inline-flex; align-items: center; gap: 3px; } .vc .mt .ico { width: 13px; height: 13px; }
-  .vc .cv small { display: inline-flex; align-items: center; gap: 2px; } .vc .cv small .ico { width: 13px; height: 13px; color: var(--ok); } .vc .cv { display: flex; align-items: center; gap: 7px; margin-top: 8px; } input.gharf { flex: 1; min-width: 0; width: 100%; min-height: 29px; padding: 3px 9px; text-transform: uppercase; font: 600 12.5px/1.2 var(--disp); letter-spacing: .04em; } input.gharf::placeholder { text-transform: none; letter-spacing: 0; font-weight: 500; }
-  .gy { display: grid; gap: 6px; padding: 11px 0; border-top: 1px solid var(--line2); } .gy:first-child { border-top: 0; padding-top: 0; } .gy .top { display: flex; gap: 3px 9px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--mute); } .gy .top b { color: var(--ink); font-size: 13.5px; } .gy .top a { display: inline-grid; padding: 4px; margin: -4px; } .gy p { margin: 0; overflow-wrap: anywhere; } .gy .rep { color: var(--ink2); padding-left: 11px; border-left: 2px solid var(--gold); } .gy textarea { min-height: 40px; } .gy .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .gcev { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+  .vc .cv { display: flex; align-items: center; gap: 2px; margin: 6px -6px 0; } .vc .cv .tag { margin-left: 6px; }
+  .gust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; } .gust:has(> .card) { grid-template-columns: minmax(0, 1fr); } .gust .gyeni { width: 100%; height: calc(100% - 14px); text-align: left; font: inherit; color: inherit; } .gyeni.hes { border-style: solid; border-color: var(--line); background: #fff; }
+  dialog.pen { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 20px; background: #fff; color: var(--ink); box-shadow: 0 30px 80px rgba(23,9,48,.35); overflow: auto; overscroll-behavior: contain; } dialog.pen::backdrop { background: rgba(23,9,48,.5); }
+  .pen .bas { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 14px 11px 22px; background: #fff; } .pen .bas h2 { margin: 0; } .pen .ic2 { padding: 4px 22px 22px; }
+  .hgir { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0 12px; } @media (max-width: 520px) { .hgir { grid-template-columns: minmax(0, 1fr); } } .hgir .fld { align-content: start; } .hgir label { white-space: nowrap; } .hgir input { text-transform: uppercase; font: 600 15px/1.2 var(--disp); letter-spacing: .06em; } .hgir input::placeholder { text-transform: none; letter-spacing: 0; font: 400 13.5px/1.2 "Red Hat Text", sans-serif; } .hgir textarea { min-height: 74px; }
+  .hsat { display: flex; align-items: center; gap: 11px; padding: 8px 0; border-top: 1px solid var(--line2); } .hsat:first-child { border-top: 0; } .hsat > i { flex: none; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 8px; background: var(--vioSoft); color: var(--vio); font: 700 13px/1 var(--disp); } .hsat div { flex: 1; min-width: 0; overflow-wrap: anywhere; } .hsat div b { font-weight: 600; } .hsat small { display: block; color: var(--mute); } .hsat strong { font: 600 17px/1 var(--disp); font-variant-numeric: tabular-nums; } .hsat.yok > i { background: var(--soft); color: var(--mute); } .hsat.yok strong, .hsat.yok b { color: var(--mute); font-weight: 500; }
+  .htop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0 16px; padding: 13px 17px; border-radius: 14px; background: var(--side); color: #fff; } .htop b { font: 300 30px/1 var(--disp); color: var(--gold); font-variant-numeric: tabular-nums; } .htop small { color: rgba(255,255,255,.72); }
+  .pen .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .adim { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--line2); } .adim > i { flex: none; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; background: var(--vioSoft); color: var(--vio); font: 600 13px/1 var(--disp); } .adim p { margin: 2px 0 9px; } .adim > div { flex: 1; min-width: 0; } #igk { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 
   /* --- oyuncu ayrıntısı: sağdan açılan panel --- */
   .drawer { position: fixed; inset: 0; background: rgba(23,9,48,.45); display: flex; justify-content: flex-end; z-index: 20; } .drawer > div { width: min(800px, 100%); height: 100%; overflow-y: auto; background: var(--bg); box-shadow: -12px 0 40px rgba(23,9,48,.2); }
@@ -331,6 +336,8 @@
   </div>
 </div>
 <div class="drawer" id="drawer" hidden><div id="dbody"></div></div>
+<dialog class="pen" id="pen" aria-labelledby="penAd"></dialog>
+<div id="igk" aria-hidden="true"></div>
 <div id="tip" hidden></div>
 
 <script src="js/config.js"></script>
@@ -461,7 +468,7 @@
 
   // ---------- Yardımcılar ----------
   let tab = 'ozet';
-  const st = { oz: 'oyun', pq: '', psort: 'seen', poff: 0, board: 'day', word: '', ptab: 'genel', scr: 'plus', uye: false, plist: 'list', gq: '', gKind: 'reel', gRep: 'onay' };
+  const st = { oz: 'oyun', pq: '', psort: 'seen', poff: 0, board: 'day', word: '', ptab: 'genel', scr: 'plus', uye: false, plist: 'list', gq: '', gKind: 'reel' };
   const showErr = (m) => { $('err').textContent = m || ''; $('err').hidden = !m; if (m) window.scrollTo(0, 0); };
   function done(m) { document.querySelectorAll('.okmsg').forEach((x) => x.remove()); const d = document.createElement('div'); d.className = 'okmsg'; d.textContent = '✓ ' + m; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
   // Tablo: başlık + gövde. Sayı sütunları ("#…" ile başlayan başlık) sağa yaslanır. Telefonda satırlar karta döner (labelTables).
@@ -596,7 +603,7 @@
           kpi('Yeni · 24 saat', has('new_24h') ? s.new_24h : null, 'Hesap açan oyuncu', { i: 'userplus' }) +
           (pl ? kpi('Harfüzyon+', pl.members.total, fmt(pl.sales.total) + ' satış · ' + fmt(pl.members.panel) + ' panelden', { go: 'plus', i: 'crown' }) : kpi('Harf Odası', s.rooms_24h, 'Son 24 saat', { i: 'door' })) +
         '</div>' +
-        '<div class="jobs">' + job(s.engine_open, 'spark', 'Motor önerisi', 'motor') + job(s.reports_open, 'flag', 'Bildirilen oyuncu', 'bildirilen', true) + (so ? job(so.counts.onay, 'chat', 'Yorum cevabı', 'gonderi') : '') + job(s.errors_24h, 'alert', 'Uygulama hatası', 'hata') + '</div>' +
+        '<div class="jobs">' + job(s.engine_open, 'spark', 'Motor önerisi', 'motor') + job(s.reports_open, 'flag', 'Bildirilen oyuncu', 'bildirilen', true) + (so ? job(so.posts.filter((p) => p.status === 'error').length, 'video', 'Yayınlanamayan video', 'gonderi') : '') + job(s.errors_24h, 'alert', 'Uygulama hatası', 'hata') + '</div>' +
         (db > 350 ? '<div class="err">Veritabanı 350 MB\'ı geçti. Ücretsiz planın sınırı 500 MB: Supabase Pro\'ya geç ya da Motor ayarlarından saklama süresini kısalt.</div>' : '') +
         '<div class="cols wide">' +
           '<div class="card"><div class="ch"><div><h2>Son 14 gün</h2><p class="help">Oyunlar: biten oyunlar. Oyuncular: o gün en az bir kelime yazanlar. Reklam: giriş yapıp onay vermiş oyunculara gösterilenler. En sağdaki çubuk bugün, gün henüz bitmedi.</p></div><div class="seg" role="group" aria-label="Grafik">' + [['oyun', 'gamepad', 'Oyunlar'], ['oyuncu', 'users', 'Oyuncular'], ['reklam', 'megaphone', 'Reklam']].map((x) => '<button class="btn" data-oz="' + x[0] + '">' + ik(x[1]) + x[2] + '</button>').join('') + '</div></div><div id="ozChart" style="display:flex;flex-direction:column;flex:1"></div></div>' +
@@ -772,13 +779,10 @@
     async gonderi() {
       gd = await rpc('admin_social'); gonBadge(gd);
       return '<div id="gNote"></div><div class="grid vip g5" id="gKpi"></div>' +
-        '<div id="gFormCard"></div>' +
+        '<div class="gust"><div id="gFormCard"></div><button class="gyeni hes" type="button" data-ghes><span class="c">' + ik('letters') + '</span><span class="t"><b>Puan hesapla</b><small>Yorumu ya da kelimeleri yapıştır, oyundaki puanını söylesin</small></span></button></div>' +
         '<div id="gHide"></div>' +
         '<div class="card"><div class="ch"><div><h2>Sıradaki videolar</h2><p class="help">Saati gelince Instagram\'da kendiliğinden yayınlanır. Burada yaptığın değişiklik Buffer\'a hemen gider. Ücretsiz planda sırada en çok 10 gönderi durabilir.</p></div><button class="btn ghost sm" data-gsync title="İzlenmeleri ve planı Buffer\'dan al">' + ik('refresh') + '<span>Yenile</span></button></div><div id="gPlan"></div></div>' +
-        '<div class="card"><div class="ch"><div><h2>Paylaşılanlar <small id="gWhen"></small></h2><p class="help">Sayılar Instagram\'dan günde bir kez gelir, 30 günden eski videoda durur. Videonun altındaki kutuya istediği harfleri yaz: yorumlar o harflere göre puanlanır. Yanındaki düğme o videonun yorum cevaplarını açıp kapatır.</p></div><div class="seg" id="gKind">' + [['reel', 'video', 'Videolar'], ['diger', 'image', 'Hikâye ve fotoğraf']].map((x) => '<button class="btn' + (st.gKind === x[0] ? '' : ' ghost') + '" data-gkind="' + x[0] + '">' + ik(x[1]) + x[2] + '</button>').join('') + '</div></div><div id="gSent"></div></div>' +
-        '<div class="card"><div class="ch"><div><h2>Yorum cevapları <small id="gRan"></small></h2><p class="help">Her gün 10.00, 14.00, 18.00 ve 22.00\'de yeni yorumlara bakılır. Harfe uygun kelime yazana puanı gider, sohbet yorumuna cevap gitmez. Bir kişi aynı videoda en çok bir cevap alır. Son 7 günün yorumları sayılır. "Kendiliğinden" kapalıyken cevaplar hazırlanır ama hepsi senin onayını bekler.</p></div>' +
-          '<label style="display:inline-flex;align-items:center;gap:8px"><span>Kendiliğinden</span><input type="checkbox" class="switch" id="gAuto"' + (gd.state.auto ? ' checked' : '') + '></label><button class="btn ghost sm" data-gscan>' + ik('refresh') + '<span>Şimdi tara</span></button></div>' +
-        '<div id="gTabs"></div><div id="gReps"></div></div>';
+        '<div class="card"><div class="ch"><div><h2>Paylaşılanlar <small id="gWhen"></small></h2><p class="help">Sayılar Instagram\'dan günde bir kez gelir, 30 günden eski videoda durur. Telefondan sildiğin video, bu sayfa açılınca ya da Yenile\'ye basınca buradan kalkar ve "Kaldırılan" altına geçer.</p></div><div class="seg" id="gKind"></div></div><div id="gSent"></div></div>';
     },
     async kayit() {
       const list = await rpc('admin_log_list', { p_limit: 300 });
@@ -798,7 +802,7 @@
     plus: 'Oyuncunun gördüğü ekranlar, üyeler, satışlar ve üyelik verme',
     sozluk: 'Kelime kademeleri, eklemeler ve oyuncuların denedikleri',
     motor: 'Harfüzyon motorunun onayını bekleyen önerileri',
-    gonderi: 'Instagram videoları: paylaş, planla, izlenmeleri ve yorum cevaplarını gör',
+    gonderi: 'Instagram videoları: paylaş, planla, izlenmeleri gör, yorum puanı hesapla',
     duyuru: 'Telefon bildirimi ve uygulama içi duyuru',
     uygulama: 'Güncelleme gerekmeden canlıya giden ayarlar',
     ayar: 'Öneri motorunun eşikleri ve son çalışmaları',
@@ -821,7 +825,7 @@
       $('pageInfo').innerHTML = ''; m.innerHTML = html; labelTables(m);
       if (tab === 'ozet') paintChart();
       if (tab === 'plus') { paintPlus(); if (st.gq) giveSearch(); }
-      if (tab === 'gonderi') { paintForm(); paintGon(); gonAuto(); }
+      if (tab === 'gonderi') { paintForm(); paintGon(); gonAuto().then(() => igKontrol()); }
       if (tab === 'oyuncu') $('psort').value = st.psort;
       if (tab === 'sozluk' && st.word) wordInfo(st.word);
       $('upd').textContent = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
@@ -912,11 +916,11 @@
   // Okuma ve panel ayarları veritabanından (admin_social*), Buffer'a giden her şey sunucu işlevinden (supabase/functions/gonderi) geçer
   let gd = null, gAutoAt = 0;
   const G_MB = 50;
-  const gonBadge = (d) => { const e = $('nGon'); e.textContent = d.counts.onay; e.hidden = !d.counts.onay; };
+  const gonBadge = (d) => { const e = $('nGon'), n = d.posts.filter((p) => p.status === 'error').length; e.textContent = n; e.hidden = !n; }; // yayınlanamayan video
   const istDay = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   const istTime = (ms) => new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
   const istFull = (t) => new Date(t).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  const newForm = () => ({ id: null, file: null, url: null, yol: null, asset: null, up: '', pct: 0, text: '', soru: '', soruEl: false, day: istDay(Date.now() + 864e5), time: '18:00', hemen: false, kapak: 0, busy: false, acik: false });
+  const newForm = () => ({ id: null, file: null, url: null, yol: null, asset: null, up: '', pct: 0, text: '', day: istDay(Date.now() + 864e5), time: '18:00', hemen: false, kapak: 0, busy: false, acik: false });
   let gf = newForm();
   const harfTemiz = (s) => String(s || '').toLocaleUpperCase('tr-TR').replace(/[^A-ZÇĞİÖŞÜ]/g, '').slice(0, 12);
   // Açıklamadan harfleri tahmin et: "Z ile başlayan", "KEDİ'nin harflerine"
@@ -949,10 +953,9 @@
        '<div class="gdrop" id="gDrop"><input type="file" id="gFile" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v,.webm" aria-label="Video seç"><div><svg class="ico" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b>Videoyu sürükle</b><small>ya da dokunup seç<br>En çok ' + G_MB + ' MB</small></div></div>') +
       '</div><div>' +
       '<div class="fld"><label for="gText">Açıklama <small data-cnt="gText">' + [...gf.text].length + ' / 2200</small></label><textarea id="gText" maxlength="2200" style="min-height:112px" placeholder="Z ile başlayan en nadir kelimen ne? Yoruma yaz, puanını söyleyeyim.">' + esc(gf.text) + '</textarea></div>' +
-      '<div class="gwhen"><div class="fld"><label for="gSoru">Videonun istediği harfler</label><input id="gSoru" maxlength="12" autocomplete="off" placeholder="KEDİ ya da Z" value="' + esc(gf.soru) + '"></div>' +
-      (gf.hemen ? '' : '<div class="fld"><label for="gDay">Gün</label><input type="date" id="gDay" min="' + istDay(Date.now()) + '" value="' + gf.day + '"></div><div class="fld"><label for="gTime">Saat <small>İstanbul</small></label><input type="time" id="gTime" value="' + gf.time + '"></div>') + '</div>' +
+      (gf.hemen ? '' : '<div class="gwhen"><div class="fld"><label for="gDay">Gün</label><input type="date" id="gDay" min="' + istDay(Date.now()) + '" value="' + gf.day + '"></div><div class="fld"><label for="gTime">Saat <small>İstanbul</small></label><input type="time" id="gTime" value="' + gf.time + '"></div></div>') +
       '<div class="seg"><button class="btn' + (gf.hemen ? ' ghost' : '') + '" data-ghemen="0">' + ik('calendar') + 'Tarih seç</button><button class="btn' + (gf.hemen ? '' : ' ghost') + '" data-ghemen="1">' + ik('send') + 'Hemen paylaş</button></div>' +
-      '<div class="checks" style="margin-bottom:14px"><span title="Her videoda kendiliğinden açık">' + ik('check') + 'Yapay zekâ etiketi</span><span title="Instagram bunu dışarıdan açtırmıyor; video yayınlanınca burada hatırlatılır">' + ik('heartoff') + 'Beğeni gizleme hatırlatması</span><span title="Harfler boşsa bu videonun yorumlarına cevap gitmez">' + ik('chat') + 'Yorumlar harflere göre puanlanır</span></div>' +
+      '<div class="checks" style="margin-bottom:14px"><span title="Her videoda kendiliğinden açık">' + ik('check') + 'Yapay zekâ etiketi</span><span title="Instagram bunu dışarıdan açtırmıyor; video yayınlanınca burada hatırlatılır">' + ik('heartoff') + 'Beğeni gizleme hatırlatması</span></div>' +
       '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="gSend" data-gsend></button>' + '<button class="btn ghost" data-gcancel>Vazgeç</button>' + '</div></div></div>';
     paintUp();
   }
@@ -970,7 +973,7 @@
     if (!ext) { showErr('Bu dosya açılamıyor. MP4 ya da MOV video seç.'); return; }
     if (file.size > G_MB * 1048576) { showErr('Video ' + Math.ceil(file.size / 1048576) + ' MB. En çok ' + G_MB + ' MB olabilir.'); return; }
     showErr('');
-    const keep = { text: gf.text, soru: gf.soru, soruEl: gf.soruEl, day: gf.day, time: gf.time, hemen: gf.hemen }; dropForm(); Object.assign(gf, keep);
+    const keep = { text: gf.text, day: gf.day, time: gf.time, hemen: gf.hemen }; dropForm(); Object.assign(gf, keep);
     const me = gf; me.file = file; me.url = URL.createObjectURL(file); me.up = 'yukleniyor'; me.yol = crypto.randomUUID() + '.' + ext.toLowerCase(); paintForm();
     try {
       await fresh();
@@ -996,64 +999,174 @@
   const kisa = (t, n) => t.length > n ? t.slice(0, n).trimEnd() + '…' : t;
   const firstLine = (t) => (String(t || '').split('\n').find((x) => x.trim()) || 'Açıklama yok').trim();
   const thumb = (p) => p.thumb && /^https:/.test(p.thumb) ? '<img class="gth" alt="" loading="lazy" src="' + esc(p.thumb) + '" onerror="this.removeAttribute(\'src\')">' : '<span class="gth">' + ik('play') + '</span>';
-  const harf = (h) => h ? '<span class="harf" title="Videonun istediği harfler: ' + esc(h) + '">' + [...h].map((x) => '<i>' + esc(x) + '</i>').join('') + '</span>' : '';
   const igLink = (u, txt) => u && /^https:\/\/(www\.)?instagram\.com\//.test(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + txt + '</a>' : '';
   const isVid = (p) => p.kind === 'reel';
   function paintGon() {
-    const d = gd, sent = d.posts.filter((p) => p.status === 'sent'), plan = d.posts.filter((p) => p.status !== 'sent').sort((a, b) => new Date(a.due_at || 0) - new Date(b.due_at || 0));
+    const d = gd, giden = d.posts.filter((p) => p.status === 'sent'), sent = giden.filter((p) => !p.removed_at), kalkan = giden.filter((p) => p.removed_at), plan = d.posts.filter((p) => p.status !== 'sent').sort((a, b) => new Date(a.due_at || 0) - new Date(b.due_at || 0));
     const vids = sent.filter(isVid), v = (p, k) => p.metrics ? p.metrics[k] : null, top = vids.slice().sort((a, b) => (v(b, 'views') || 0) - (v(a, 'views') || 0))[0];
     const next = plan.find((p) => p.status === 'scheduled' && p.due_at);
     $('gKpi').innerHTML = kpi('Toplam izlenme', vids.reduce((a, p) => a + (v(p, 'views') || 0), 0), fmt(vids.length) + ' video', { i: 'eye' }) +
       kpi('En çok izlenen', top ? v(top, 'views') : null, top ? esc(kisa(firstLine(top.text), 44)) : 'Henüz video yok', { i: 'trophy' }) +
       kpi('Sıradaki', next ? new Date(next.due_at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short' }) : 'Yok', next ? istTime(new Date(next.due_at)) + ' · sırada ' + plan.length + ' / 10' : 'Planlanmış video yok', { i: 'calendar' }) +
-      kpi('Bugün cevaplanan', d.counts.today, 'Toplam ' + fmt(d.counts.gitti) + ' yorum', { i: 'chat' }) +
-      kpi('Onay bekleyen', d.counts.onay, 'Yorum cevabı', { i: 'bell', tone: d.counts.onay ? 'warn' : '' });
+      kpi('Beğeni', vids.reduce((a, p) => a + (v(p, 'reactions') || 0), 0), 'Bütün videolar', { i: 'heart' }) +
+      kpi('Yorum', vids.reduce((a, p) => a + (v(p, 'comments') || 0), 0), 'Bütün videolar', { i: 'chat' });
     // Beğeni gizleme yalnız Instagram uygulamasından yapılabiliyor
     const hide = sent.filter((p) => p.panel && isVid(p) && !p.likes_hidden_at);
     $('gHide').innerHTML = hide.length ? '<div class="card"><h2>Beğeni sayısını gizle <small>' + hide.length + '</small></h2><p class="help">Instagram bunu dışarıdan açtırmıyor. Telefonda videoyu aç, ⋯ menüsünden beğeni sayısını gizle, sonra burada işaretle.</p>' +
       hide.map((p) => '<div class="gp" data-gp="' + esc(p.id) + '"><div class="pcell gcell">' + thumb(p) + '<div><b>' + esc(firstLine(p.text)) + '</b><small>' + when(p.sent_at) + '</small></div></div><div class="acts">' + (igLink(p.link, ik('link') + '<span class="sr">Instagram\'da aç</span>') || '').replace('<a ', '<a class="ic" title="Instagram\'da aç" ') + '<button class="btn ghost sm" data-ghid>' + ik('heartoff') + 'Gizledim</button></div></div>').join('') + '</div>' : '';
     const ST = { scheduled: '', sending: '<span class="tag warn">Yayınlanıyor</span>', draft: '<span class="tag mute">Taslak</span>', needs_approval: '<span class="tag mute">Buffer onayı bekliyor</span>', error: '<span class="tag bad">Yayınlanamadı</span>' };
     const gun = (t) => new Date(t).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric' }), ay = (t) => new Date(t).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', month: 'short' });
-    $('gPlan').innerHTML = plan.length ? plan.map((p) => '<div class="gp" data-gp="' + esc(p.id) + '"><div class="dt" title="' + (p.due_at ? esc(istFull(p.due_at)) : 'Tarih yok') + '">' + (p.due_at ? '<b>' + gun(p.due_at) + '</b>' + ay(p.due_at) : '<b>–</b>') + '</div><div class="pcell gcell">' + thumb(p) + '<div><b>' + esc(firstLine(p.text)) + '</b><small>' + (p.due_at ? istTime(new Date(p.due_at)) + ' ' : '') + harf(p.soru) + ' ' + (ST[p.status] === undefined ? esc(p.status) : ST[p.status]) + (p.ai === false ? ' <span class="tag warn">Yapay zekâ etiketi kapalı</span>' : '') + '</small>' + (p.error ? '<small>' + esc(p.error) + '</small>' : '') + '</div></div><div class="acts">' + (p.status === 'sending' ? '' : ib('pencil', 'data-gedit', 'Düzenle') + ib('trash', 'data-gdel', 'Sil', 'bad')) + '</div></div>').join('') : '<p class="empty">Planlanmış video yok.</p>';
+    $('gPlan').innerHTML = plan.length ? plan.map((p) => '<div class="gp" data-gp="' + esc(p.id) + '"><div class="dt" title="' + (p.due_at ? esc(istFull(p.due_at)) : 'Tarih yok') + '">' + (p.due_at ? '<b>' + gun(p.due_at) + '</b>' + ay(p.due_at) : '<b>–</b>') + '</div><div class="pcell gcell">' + thumb(p) + '<div><b>' + esc(firstLine(p.text)) + '</b><small>' + (p.due_at ? istTime(new Date(p.due_at)) + ' ' : '') + (ST[p.status] === undefined ? esc(p.status) : ST[p.status]) + (p.ai === false ? ' <span class="tag warn">Yapay zekâ etiketi kapalı</span>' : '') + '</small>' + (p.error ? '<small>' + esc(p.error) + '</small>' : '') + '</div></div><div class="acts">' + (p.status === 'sending' ? '' : ib('pencil', 'data-gedit', 'Düzenle') + ib('trash', 'data-gdel', 'Sil', 'bad')) + '</div></div>').join('') : '<p class="empty">Planlanmış video yok.</p>';
     const last = sent.reduce((a, p) => p.metrics_at > a ? p.metrics_at : a, '');
-    $('gWhen').textContent = last ? 'sayılar ' + when(last) : '';
+    $('gWhen').textContent = igBakiyor ? 'Instagram kontrol ediliyor…' : last ? 'sayılar ' + when(last) : '';
+    if (st.gKind === 'kalkan' && !kalkan.length) st.gKind = 'reel';
+    $('gKind').innerHTML = [['reel', 'video', 'Videolar'], ['diger', 'image', 'Hikâye ve fotoğraf']].concat(kalkan.length ? [['kalkan', 'trash', 'Kaldırılan ' + kalkan.length]] : []).map((x) => '<button class="btn' + (st.gKind === x[0] ? '' : ' ghost') + '" data-gkind="' + x[0] + '">' + ik(x[1]) + x[2] + '</button>').join('');
     const kisaSayi = (n) => n < 1000 ? fmt(n) : n < 1e6 ? (n / 1000).toLocaleString('tr-TR', { maximumFractionDigits: n < 10000 ? 1 : 0 }) + 'B' : (n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + 'M';
-    const list = st.gKind === 'reel' ? vids : sent.filter((p) => !isVid(p));
+    const list = st.gKind === 'kalkan' ? kalkan : st.gKind === 'reel' ? vids : sent.filter((p) => !isVid(p));
     const m = (icon, p, k, ad) => '<span title="' + ad + (v(p, k) == null ? '' : ': ' + fmt(v(p, k))) + '">' + ik(icon) + (v(p, k) == null ? '—' : kisaSayi(v(p, k))) + '<span class="sr"> ' + ad + '</span></span>';
     // Galeri: kapağın üstünde izlenme, altında öbür sayılar simgeyle
-    const kapak = (p) => { const ic = '<span class="yer">' + (p.soru ? esc(p.soru) : ik(isVid(p) ? 'play' : 'image')) + '</span>' + (p.thumb && /^https:/.test(p.thumb) ? '<img alt="" loading="lazy" src="' + esc(p.thumb) + '" onerror="this.remove()">' : '') + '<span class="iz" title="İzlenme">' + ik('play') + (v(p, 'views') == null ? '—' : fmt(v(p, 'views'))) + '<span class="sr"> izlenme</span><small>' + gun(p.sent_at) + ' ' + ay(p.sent_at) + '</small></span>'; return igLink(p.link, ic).replace('<a ', '<a class="im" title="Instagram\'da aç" ') || '<span class="im">' + ic + '</span>'; };
+    const kapak = (p) => { const ic = '<span class="yer">' + ik(isVid(p) ? 'play' : 'image') + '</span>' + (p.thumb && /^https:/.test(p.thumb) ? '<img alt="" loading="lazy" src="' + esc(p.thumb) + '" onerror="this.remove()">' : '') + '<span class="iz" title="İzlenme">' + ik('play') + (v(p, 'views') == null ? '—' : fmt(v(p, 'views'))) + '<span class="sr"> izlenme</span><small>' + gun(p.sent_at) + ' ' + ay(p.sent_at) + '</small></span>'; return igLink(p.link, ic).replace('<a ', '<a class="im" title="Instagram\'da aç" ') || '<span class="im">' + ic + '</span>'; };
     $('gSent').innerHTML = list.length ? '<div class="gal">' + list.map((p) => '<div class="vc" data-gp="' + esc(p.id) + '">' + kapak(p) + '<div class="ad" title="' + esc(firstLine(p.text)) + '">' + esc(firstLine(p.text)) + '</div><div class="mt">' + m('users', p, 'reach', 'Erişim') + m('heart', p, 'reactions', 'Beğeni') + (isVid(p) ? m('chat', p, 'comments', 'Yorum') + m('send', p, 'shares', 'Paylaşma') + m('bookmark', p, 'saves', 'Kaydetme') : '') + '</div>' +
-      (isVid(p) ? '<div class="cv"><input class="gharf" maxlength="12" autocomplete="off" aria-label="Videonun istediği harfler" title="Videonun istediği harfler" placeholder="Harfleri yaz" value="' + esc(p.soru) + '"><small class="nw" title="Gönderilen cevap">' + (p.replies.sent ? ik('check') + fmt(p.replies.sent) : '') + '</small><input type="checkbox" class="switch" data-gron aria-label="Yorumlara cevap" title="' + (p.soru ? 'Yorumlara cevap' : 'Önce harfleri yaz') + '"' + (p.reply_on && p.soru ? ' checked' : '') + (p.soru ? '' : ' disabled') + '></div>' : '') + '</div>').join('') + '</div>' : '<p class="empty">' + (st.gKind === 'reel' ? 'Henüz video yok.' : 'Kayıt yok.') + '</p>';
-    const s = d.state, l = s.last;
-    $('gRan').innerHTML = (s.ran_at ? 'son tarama ' + when(s.ran_at) + (l ? ', ' + fmt(l.gitti) + ' cevap gitti' : '') : 'henüz taranmadı') + (s.error ? ' <span class="tag bad">' + esc(s.error) + '</span>' : '');
-    const c = d.counts;
-    $('gTabs').innerHTML = '<div class="seg">' + [['onay', 'bell', 'Onay bekleyen', c.onay], ['sirada', 'clock', 'Sırada', c.sirada], ['gitti', 'check', 'Gönderilen', c.gitti], ['diger', 'x', 'Cevapsız', c.diger]].map((x) => '<button class="btn' + (st.gRep === x[0] ? '' : ' ghost') + '" data-grep="' + x[0] + '">' + ik(x[1]) + x[2] + ' ' + fmt(x[3]) + '</button>').join('') + '</div>';
-    const grp = { onay: 'onay', belirsiz: 'onay', hata: 'onay', sirada: 'sirada', gonderiliyor: 'sirada', gitti: 'gitti' }, byId = new Map(d.posts.map((p) => [p.id, p]));
-    const rl = d.replies.filter((r) => (grp[r.status] || 'diger') === st.gRep);
-    // Yazılmakta olan cevap, arkadaki yenilemede kaybolmasın
-    const yazi = new Map([...document.querySelectorAll('#gReps textarea')].map((t) => [t.closest('[data-gc]').dataset.gc, t.value]));
-    $('gReps').innerHTML = rl.length ? rl.map((r) => { const p = byId.get(r.post_id); return '<div class="gy" data-gc="' + esc(r.comment_id) + '"><div class="top"><b>@' + esc(r.username) + '</b><span>' + when(r.commented_at) + '</span>' + (p ? harf(p.soru) + '<span>' + esc(kisa(firstLine(p.text), 48)) + '</span>' : '') + igLink(r.url || (p && p.link), ik('link') + '<span class="sr">Instagram\'da aç</span>').replace('<a ', '<a title="Instagram\'da aç" ') + '</div><p>' + (esc(r.text) || '<small>Yazısız yorum</small>') + '</p>' +
-      (r.note ? '<small>' + esc(r.note) + '</small>' : '') +
-      (r.status === 'belirsiz' ? '<p class="rep">' + esc(r.reply) + '</p><div class="acts"><button class="btn ghost sm" data-gst="gitti">Cevap gitmiş</button><button class="btn ghost sm" data-gst="onay">Gitmemiş, yeniden göndereceğim</button></div>'
-       : grp[r.status] === 'onay' ? '<div class="gcev"><textarea rows="1" maxlength="500" aria-label="Cevap" placeholder="Cevabını yaz">' + esc(yazi.has(r.comment_id) ? yazi.get(r.comment_id) : r.draft || '') + '</textarea><div class="acts"><button class="btn sm" data-grsend="' + r.status + '">' + ik('send') + '<span>Gönder</span></button>' + ib('x', 'data-gst="atlandi"', 'Cevap verme') + '</div></div>'
-       : r.status === 'gitti' ? (r.reply ? '<p class="rep">' + esc(r.reply) + '</p>' : '')
-       : grp[r.status] === 'sirada' ? '<p class="rep">' + esc(r.draft) + '</p>' + (r.status === 'sirada' ? '<div class="acts"><button class="btn ghost sm" data-gst="onay">Düzenle</button><button class="btn ghost sm" data-gst="atlandi">Cevap verme</button></div>' : '')
-       : '<div class="acts"><button class="btn ghost sm" data-gst="onay">Cevap yaz</button></div>') + '</div>'; }).join('')
-      : '<p class="empty">' + ({ onay: 'Onayını bekleyen cevap yok.', sirada: 'Sırada cevap yok.', gitti: 'Henüz cevap gönderilmedi.', diger: 'Kayıt yok.' })[st.gRep] + '</p>';
+      '<div class="cv">' + (p.removed_at ? '<button class="btn ghost sm" type="button" data-ggeri title="Listeye geri koy">' + ik('undo') + 'Geri al</button>' + (p.removed_by === 'instagram' ? '<span class="tag mute" title="Panel bu videoyu Instagram\'da bulamadı">Instagram\'dan silinmiş</span>' : '')
+        : (isVid(p) ? ib('letters', 'data-ghes', 'Bu videonun yorumunu puanla') : '') + igLink(p.link, ik('link') + '<span class="sr">Instagram\'da aç</span>').replace('<a ', '<a class="ic" title="Instagram\'da aç" ') + ib('trash', 'data-gkaldir', 'Sil', 'bad')) + '</div></div>').join('') + '</div>' : '<p class="empty">' + (st.gKind === 'reel' ? 'Henüz video yok.' : 'Kayıt yok.') + '</p>';
     labelTables($('main'));
   }
 
+  // ---------- Instagram'da duruyor mu? ----------
+  // Buffer yayınlanmış videonun silindiğini bildirmez. Instagram'ın gömme sayfası gizli bir çerçevede açılır: duran video ölçüsünü
+  // bildirir (MEASURE), silinen yalnız LOADING der ve susar. Hiç ses gelmezse (ağ yok, Instagram engelledi) bilinmiyor sayılır.
+  const IG = 'https://www.instagram.com', igKod = (p) => String(p.link || '').match(/^https:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(reel|p|tv)\/([\w-]+)/);
+  const igBak = (p) => new Promise((ok) => {
+    const k = igKod(p); if (!k) { ok('?'); return; }
+    const f = document.createElement('iframe'); let t;
+    const bit = (s) => { clearTimeout(t); window.removeEventListener('message', duy); f.remove(); ok(s); };
+    const duy = (e) => {
+      if (e.origin !== IG || e.source !== f.contentWindow) return;
+      let d = e.data; try { if (typeof d === 'string') d = JSON.parse(d); } catch (x) { return; }
+      if (!d) return;
+      if (d.type === 'MEASURE') bit('var'); else if (d.type === 'LOADING') { clearTimeout(t); t = setTimeout(() => bit('yok'), 8000); }
+    };
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin'); f.referrerPolicy = 'no-referrer'; f.width = 400; f.height = 600; f.tabIndex = -1; f.title = 'Instagram kontrolü';
+    f.src = IG + '/' + k[1] + '/' + k[2] + '/embed/';
+    window.addEventListener('message', duy); t = setTimeout(() => bit('?'), 20000); $('igk').append(f);
+  });
+  async function igHepsi(list) {
+    const son = new Map(), q = list.slice();
+    await Promise.all([0, 1, 2, 3].map(async () => { for (let p; (p = q.shift());) son.set(p.id, await igBak(p)); }));
+    return son;
+  }
+  /** Silinmiş olanların kimlikleri. Yanlış alarm olmasın: aynı anda en az bir video bulunmalı ve kayıp olan ikinci bakışta da kayıp olmalı. */
+  async function igSilinen(list) {
+    const a = await igHepsi(list); if (![...a.values()].includes('var')) return null;
+    const kayip = list.filter((p) => a.get(p.id) === 'yok'); if (!kayip.length) return [];
+    const b = await igHepsi(kayip); return kayip.filter((p) => b.get(p.id) === 'yok').map((p) => p.id);
+  }
+  const igAday = () => gd.posts.filter((p) => p.status === 'sent' && !p.removed_at && p.kind !== 'story' && igKod(p));
+  let igBakiyor = false, igSon = 0;
+  /** Sayfa açılınca (10 dakikada bir) ve Yenile'de: en yeni 40 gönderi */
+  async function igKontrol(zorla) {
+    if (igBakiyor || document.hidden || !gd || !zorla && Date.now() - igSon < 6e5) return;
+    igBakiyor = true; igSon = Date.now(); if ($('gKpi')) paintGon();
+    try {
+      const yok = await igSilinen(igAday().slice(0, 40)) || [];
+      for (const id of yok) await rpc('admin_social_post', { p_id: id, p: { removed: 'instagram' } });
+      if (yok.length) { await gonReload(); done(yok.length + ' video Instagram\'dan silinmiş, listeden kalktı'); }
+    } catch (e) { showErr(e.message); } finally { igBakiyor = false; if (tab === 'gonderi' && $('gKpi')) paintGon(); }
+  }
+
+  // ---------- Pencere: silme ve puan hesaplama ----------
+  const pen = $('pen'); let penAcik = null; // { tur: 'sil' | 'hes', … }
+  const penAc = (o, ad, ic) => { penAcik = o; pen.innerHTML = '<div class="bas"><h2 id="penAd">' + ad + '</h2>' + ib('x', 'data-pkapat', 'Kapat') + '</div><div class="ic2">' + ic + '</div>'; if (!pen.open) pen.showModal(); };
+  pen.addEventListener('close', () => { penAcik = null; pen.innerHTML = ''; });
+
+  function silAc(p) {
+    const ig = igKod(p) && igLink(p.link, ik('link') + 'Instagram\'da aç').replace('<a ', '<a class="btn" data-pig ');
+    penAc({ tur: 'sil', p }, p.kind === 'story' ? 'Hikâyeyi kaldır' : 'Gönderiyi sil', '<div class="pcell gcell" style="margin-bottom:12px">' + thumb(p) + '<div><b>' + esc(firstLine(p.text)) + '</b><small>' + when(p.sent_at) + '</small></div></div>' +
+      (ig ? '<div class="adim"><i>1</i><div><p>Yayınlanmış gönderiyi yalnız Instagram silebiliyor. Aç, <b>⋯</b> menüsünden <b>Sil</b>\'e bas.</p>' + ig + '</div></div>' +
+        '<div class="adim"><i>2</i><div><p>Buraya dön. Silindiyse gönderi panelden kendiliğinden kalkar.</p><div class="acts"><button class="btn ghost sm" type="button" data-psor>' + ik('refresh') + '<span>Sildim, kontrol et</span></button><small id="pDur" role="status"></small></div></div></div>' +
+        '<div class="adim"><i>' + ik('eyeoff') + '</i><div><p>Instagram\'da kalsın, yalnız bu listeden çıksın:</p><button class="btn ghost sm" type="button" data-pelle>Yalnız panelden kaldır</button></div></div>'
+       : '<p>' + (p.kind === 'story' ? 'Hikâye 24 saat sonra Instagram\'dan kendiliğinden kalkar.' : 'Bu gönderinin Instagram bağlantısı yok.') + ' Buradan yalnız panel listesinden çıkarılır; "Kaldırılan" altından geri alınır.</p><button class="btn" type="button" data-pelle>Panelden kaldır</button>'));
+  }
+  async function silSor() {
+    const o = penAcik; if (!o || o.tur !== 'sil' || o.bakiyor) return;
+    o.bakiyor = true; const yaz = (t) => { if (penAcik === o && $('pDur')) $('pDur').textContent = t; }; yaz('Bakılıyor…');
+    try {
+      // Yanında duran başka bir video da sorulur: Instagram cevap vermiyorsa "silinmiş" denmesin
+      const s = await igSilinen([o.p].concat(igAday().filter((x) => x.id !== o.p.id).slice(0, 2)));
+      if (s && s.includes(o.p.id)) { await rpc('admin_social_post', { p_id: o.p.id, p: { removed: 'instagram' } }); if (penAcik === o) pen.close(); done('Silinmiş, panelden kalktı'); await gonReload(); }
+      else yaz(s ? 'Instagram\'da hâlâ duruyor. Yeni sildiysen birkaç saniye sonra yeniden dene.' : 'Instagram\'a ulaşılamadı. Sildiğinden eminsen aşağıdan kaldır.');
+    } catch (e) { yaz(e.message); } finally { o.bakiyor = false; }
+  }
+  // Instagram'dan panele dönünce kendiliğinden bakılır
+  const donus = () => { if (!document.hidden && penAcik && penAcik.tur === 'sil' && penAcik.gitti) { penAcik.gitti = false; silSor(); } };
+  document.addEventListener('visibilitychange', donus); window.addEventListener('focus', donus);
+
+  // Puan: oyunun kendi sözlüğü ve kuralları (js/core.js), üstüne panelden verilen kademeler. Hiçbir yere bir şey göndermez.
+  let hesF = null, hesOv = [];
+  /** Panelden verilen kademelerle çalıştırır, sonra panelin özgün sözlüğünü geri koyar */
+  const kademeyle = (f) => {
+    const once = hesOv.map(([w, t]) => { const e = C.DICT.get(w); if (t == null) C.DICT.delete(w); else C.DICT.set(w, t); return [w, e]; });
+    try { return f(); } finally { for (const [w, e] of once.reverse()) if (e === undefined) C.DICT.delete(w); else C.DICT.set(w, e); }
+  };
+  async function hesAc(p) {
+    if (!C || !C.DICT.size) { showErr('Oyunun sözlüğü yüklenemedi, sayfayı yenile.'); return; }
+    const o = { tur: 'hes', p, r: null, n: 0 };
+    penAc(o, 'Puan hesapla', (p ? '<div class="pcell gcell" style="margin-bottom:14px">' + thumb(p) + '<div><b>' + esc(firstLine(p.text)) + '</b><small>' + when(p.sent_at) + '</small></div></div>' : '') +
+      '<div class="hgir"><div class="fld"><label for="hHarf">Harfler <small>isteğe bağlı</small></label><input id="hHarf" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="KEDİ ya da Z" value="' + esc(p ? harfBul(p.text) : '') + '"></div>' +
+      '<div class="fld"><label for="hYorum">Yorum ya da kelimeler</label><textarea id="hYorum" maxlength="2200" placeholder="kuskus, ebemkuşağı, destur, ibrişim"></textarea></div></div><div id="hSon" aria-live="polite"></div>');
+    $('hYorum').focus();
+    try {
+      const [m, ov] = await Promise.all([import('./panel/puanla.mjs'), rpc('dict_overrides_since', { p_version: 0 }).catch(() => null)]);
+      hesOv = ov && ov.list || []; hesF = kademeyle(() => m.kur(C)); if (penAcik === o) { o.eski = !ov; hesYaz(); }
+    } catch (e) { if (penAcik === o) $('hSon').innerHTML = '<div class="note">Puan hesaplayıcı yüklenemedi. Pencereyi kapatıp yeniden aç.</div>'; }
+  }
+  const NEDEN = { unknown: 'Sözlükte yok', typo: 'Yazımı yanlış', inflected: 'Ek almış hâli sayılmaz', used: 'Aynı kelime ikinci kez', main: 'Sorulan kelimenin kendisi', blocked: 'Uygunsuz kelime', short: 'Çok kısa', chars: 'Türkçe harf değil', letter: 'Harfe uymuyor' };
+  function hesYaz() {
+    const o = penAcik; if (!o || o.tur !== 'hes' || !hesF) return;
+    const metin = $('hYorum').value.trim(), h = harfTemiz($('hHarf').value), k = $('hSon');
+    if (!metin) { o.r = null; k.innerHTML = ''; return; }
+    const r = o.r = kademeyle(() => (h ? hesF(metin, h) : hesF.serbest(metin))); o.n = 0;
+    const L = r.kelimeler || [];
+    if (!L.some((x) => !x.bos)) { k.innerHTML = '<p class="empty">' + (h ? 'Bu harflere uyan kelime bulamadım. Harfleri silersen her kelimeyi ayrı puanlarım.' : 'Kelime bulamadım.') + '</p>'; return; }
+    k.innerHTML = '<div>' + L.map((x) => '<div class="hsat' + (x.puan ? '' : ' yok') + '"><i>' + esc(x.harf.toLocaleUpperCase('tr-TR')) + '</i><div><b>' + (x.bos ? 'Boş' : esc(x.kelime)) + '</b>' + (x.bos ? '' : '<small>' + (x.puan ? esc(kademeyle(() => C.rarityLabel(C.rarityOf(x.kelime)).name)) : esc(NEDEN[x.neden] || 'Sayılmaz') + (x.oneri ? ' · ' + esc(x.oneri) + ' yazsa ' + x.oneriPuan + ' puan' : '')) + '</small>') + '</div><strong>' + (x.bos ? '–' : fmt(x.puan)) + '</strong></div>').join('') + '</div>' +
+      '<div class="htop"><span>Toplam<br><small>Nadirlik puanı; hız ve seri bonusu yok</small></span><b>' + fmt(r.toplam) + '</b></div>' +
+      (o.eski ? '<div class="note">Panelden değiştirdiğin kademeler alınamadı; puanlar oyunun özgün sözlüğüne göre.</div>' : '') +
+      (r.kufur ? '<div class="note">İçinde uygunsuz kelime var, cevap hazırlamadım.</div>' : '<div class="fld"><label for="hCev">Hazır cevap <small>istediğin gibi değiştir</small></label><textarea id="hCev" maxlength="500">' + esc(hesF.taslak(r, 0)) + '</textarea></div><div class="acts"><button class="btn" type="button" data-hkop>' + ik('check') + '<span>Kopyala</span></button><button class="btn ghost" type="button" data-hbas>' + ik('repeat') + '<span>Başka türlü yaz</span></button>' + (o.p ? igLink(o.p.link, ik('link') + 'Instagram\'da aç').replace('<a ', '<a class="btn ghost" ') : '') + '<button class="btn ghost" type="button" data-htem>' + ik('undo') + '<span>Sıradaki yorum</span></button></div>');
+  }
+  pen.addEventListener('input', (e) => { if (e.target.id === 'hYorum' || e.target.id === 'hHarf') hesYaz(); });
+  pen.addEventListener('change', (e) => { if (e.target.id === 'hHarf') e.target.value = harfTemiz(e.target.value); });
+  pen.addEventListener('click', async (e) => {
+    const t = e.target, o = penAcik;
+    if (t === pen && o && o.tur === 'sil' || t.matches('[data-pkapat]')) { pen.close(); return; } // hesap penceresi dışarı dokununca kapanmaz, yazılan kaybolmasın
+    if (t.matches('[data-pig]')) { o.gitti = true; return; }
+    if (t.matches('[data-psor]')) { silSor(); return; }
+    if (t.matches('[data-pelle]')) {
+      t.disabled = true;
+      try { await rpc('admin_social_post', { p_id: o.p.id, p: { removed: 'elle' } }); pen.close(); done('Panelden kaldırıldı'); await gonReload(); } catch (x) { t.disabled = false; pen.close(); showErr(x.message); }
+      return;
+    }
+    if (t.matches('[data-hbas]')) { $('hCev').value = hesF.taslak(o.r, ++o.n); return; }
+    if (t.matches('[data-htem]')) { $('hYorum').value = ''; hesYaz(); $('hYorum').focus(); return; }
+    if (t.matches('[data-hkop]')) {
+      const c = $('hCev'), y = t.querySelector('span');
+      try { await navigator.clipboard.writeText(c.value); } catch (x) { c.select(); if (!document.execCommand('copy')) { y.textContent = 'Seçili, elle kopyala'; return; } }
+      y.textContent = 'Kopyalandı'; setTimeout(() => { y.textContent = 'Kopyala'; }, 1600);
+    }
+  });
+
   /** Bölümdeki düğmeler; işlediyse true */
   async function gonClick(t) {
-    const gp = t.closest('[data-gp]'), gc = t.closest('[data-gc]'), post = gp && gd.posts.find((p) => p.id === gp.dataset.gp);
+    const gp = t.closest('[data-gp]'), post = gp && gd.posts.find((p) => p.id === gp.dataset.gp);
     if (t.dataset.ghemen) { gf.hemen = t.dataset.ghemen === '1'; paintForm(); return true; }
     if (t.dataset.gkind) { st.gKind = t.dataset.gkind; document.querySelectorAll('[data-gkind]').forEach((x) => x.classList.toggle('ghost', x !== t)); paintGon(); return true; }
-    if (t.dataset.grep) { st.gRep = t.dataset.grep; paintGon(); return true; }
+    if (t.closest('[data-ghes]')) { hesAc(post); return true; }
+    if (t.matches('[data-gkaldir]')) { silAc(post); return true; }
+    if (t.matches('[data-ggeri]')) { t.disabled = true; await rpc('admin_social_post', { p_id: post.id, p: { removed: null } }); done('Geri alındı'); await gonReload(); return true; }
     if (t.matches('[data-gopen]')) { gf.acik = true; paintForm(); $('gText').focus(); return true; }
-    if (t.matches('[data-gcancel], [data-gfile]')) { const k = t.matches('[data-gfile]') ? { acik: true, text: gf.text, soru: gf.soru, soruEl: gf.soruEl, day: gf.day, time: gf.time, hemen: gf.hemen } : {}; dropForm(); Object.assign(gf, k); paintForm(); return true; }
+    if (t.matches('[data-gcancel], [data-gfile]')) { const k = t.matches('[data-gfile]') ? { acik: true, text: gf.text, day: gf.day, time: gf.time, hemen: gf.hemen } : {}; dropForm(); Object.assign(gf, k); paintForm(); return true; }
     if (t.matches('[data-gkap]')) { gf.kapak = Math.round($('gVid').currentTime * 1000); paintUp(); done('Kapak seçildi'); return true; }
     if (t.matches('[data-gsend]')) {
-      const a = { text: gf.text.trim(), soru: gf.soru || null, hemen: gf.hemen, due: gf.day + 'T' + gf.time + ':00+03:00' };
+      const a = { text: gf.text.trim(), hemen: gf.hemen, due: gf.day + 'T' + gf.time + ':00+03:00' };
       if (!a.text) { showErr('Açıklama yaz.'); return true; }
       if (!a.hemen && !(Date.parse(a.due) > Date.now() + 6e4)) { showErr('Yayın zamanı ileride olmalı.'); return true; }
       if (a.hemen && !confirm('Video şimdi harfuzyon Instagram hesabında yayınlansın mı? Yayınlanınca buradan geri alınamaz.')) return true;
@@ -1066,7 +1179,7 @@
     }
     if (t.matches('[data-gedit]')) {
       dropForm(); const due = post.due_at && new Date(post.due_at) > new Date() ? new Date(post.due_at) : null;
-      Object.assign(gf, { id: post.id, thumb: post.thumb, text: post.text, soru: post.soru || '', soruEl: true }, due ? { day: istDay(due), time: istTime(due) } : {});
+      Object.assign(gf, { id: post.id, thumb: post.thumb, text: post.text }, due ? { day: istDay(due), time: istTime(due) } : {});
       paintForm(); $('gFormCard').scrollIntoView({ block: 'center' }); return true;
     }
     if (t.matches('[data-gdel]')) {
@@ -1074,40 +1187,20 @@
       t.disabled = true; await gon('sil', { id: post.id }); if (gf.id === post.id) { dropForm(); paintForm(); } done('Silindi'); await gonReload(); return true;
     }
     if (t.matches('[data-ghid]')) { t.disabled = true; await rpc('admin_social_post', { p_id: post.id, p: { likes_hidden: true } }); done('İşaretlendi'); await gonReload(); return true; }
-    if (t.matches('[data-gsync], [data-gscan]')) {
-      const scan = t.matches('[data-gscan]'), lb = t.querySelector('span'), old = lb.textContent;
-      if (scan && gd.state.auto && !confirm('Yeni yorumlara bakılsın ve hazır cevaplar şimdi gönderilsin mi?')) return true;
-      t.disabled = true; lb.textContent = scan ? 'Taranıyor…' : 'Yenileniyor…';
-      try { const r = await gon(scan ? 'tara' : 'esitle'); await gonReload(); $('gNote').innerHTML = ''; if (r.error) throw new Error(r.error); done(scan ? fmt(r.gitti) + ' cevap gitti' : 'Yenilendi'); } finally { t.disabled = false; lb.textContent = old; }
-      return true;
-    }
-    if (t.dataset.gst) { t.disabled = true; await rpc('admin_social_reply', { p_comment: gc.dataset.gc, p_status: t.dataset.gst }); if (t.dataset.gst === 'onay') st.gRep = 'onay'; await gonReload(); return true; }
-    if (t.dataset.grsend) {
-      const text = gc.querySelector('textarea').value.trim(); if (!text) { gc.querySelector('textarea').focus(); return true; }
-      t.disabled = true; t.querySelector('span').textContent = 'Gönderiliyor…';
-      if (t.dataset.grsend === 'hata') await rpc('admin_social_reply', { p_comment: gc.dataset.gc, p_status: 'onay' });
-      try { const r = await gon('cevapla', { id: gc.dataset.gc, text });
-        if (r.sonuc === 'gitti') done('Cevap gitti'); else throw new Error({ kisi: 'Bu kişiye bu videoda zaten cevap verilmiş; ikinci cevap gönderilmedi.', belirsiz: 'Buffer cevap vermedi. Cevap gitmiş olabilir, Instagram\'dan bak.', hata: 'Buffer cevabı göndermedi; nedeni yorumun altında.' }[r.sonuc] || 'Bu yorumun durumu değişmiş.');
-      } finally { await gonReload(); }
+    if (t.matches('[data-gsync]')) {
+      const lb = t.querySelector('span'); t.disabled = true; lb.textContent = 'Yenileniyor…';
+      try { await gon('esitle'); await gonReload(); $('gNote').innerHTML = ''; await igKontrol(true); done('Yenilendi'); } finally { t.disabled = false; lb.textContent = 'Yenile'; }
       return true;
     }
     return false;
   }
   $('main').addEventListener('input', (e) => {
     const t = e.target;
-    if (t.id === 'gText') { gf.text = t.value; if (!gf.soruEl && !gf.id) { gf.soru = harfBul(t.value); $('gSoru').value = gf.soru; } }
-    else if (t.id === 'gSoru') { gf.soruEl = true; gf.soru = harfTemiz(t.value); }
+    if (t.id === 'gText') gf.text = t.value;
     else if (t.id === 'gDay') gf.day = t.value; else if (t.id === 'gTime') gf.time = t.value;
   });
   $('main').addEventListener('change', async (e) => {
-    const t = e.target, tr = t.closest('[data-gp]');
-    try {
-      if (t.id === 'gFile') { if (t.files[0]) takeFile(t.files[0]); }
-      else if (t.id === 'gSoru') t.value = gf.soru;
-      else if (t.id === 'gAuto') { await rpc('admin_social_auto', { p_on: t.checked }); done(t.checked ? 'Cevaplar kendiliğinden gidecek' : 'Cevaplar onayını bekleyecek'); await gonReload(); }
-      else if (t.matches('.gharf')) { const h = harfTemiz(t.value); await rpc('admin_social_post', { p_id: tr.dataset.gp, p: { soru: h } }); done(h ? 'Harfler kaydedildi: ' + h : 'Bu videoya cevap gitmeyecek'); await gonReload(); }
-      else if (t.matches('[data-gron]')) { await rpc('admin_social_post', { p_id: tr.dataset.gp, p: { reply_on: t.checked } }); done(t.checked ? 'Yorum cevabı açık' : 'Yorum cevabı kapalı'); await gonReload(); }
-    } catch (x) { showErr(x.message); if (gd && $('gKpi')) paintGon(); }
+    if (e.target.id === 'gFile' && e.target.files[0]) takeFile(e.target.files[0]);
   });
   // Videoyu sürükleyip bırakma: bölüm açıkken sayfanın herhangi bir yerine bırakılabilir
   for (const ev of ['dragover', 'dragleave', 'drop']) document.addEventListener(ev, (e) => {

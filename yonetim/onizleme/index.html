@@ -22,7 +22,7 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <!-- Grandstander (SIL OFL 1.1), logodaki el yazısı harflere uygun. Font CSS'e gömülü: dosyadan açınca (file://) ve çevrimdışı da çalışır. -->
-<link rel="stylesheet" href="fonts/font.css?v=my2h86wx">
+<link rel="stylesheet" href="fonts/font.css?v=my2ivr9y">
 <style>
   /* Tasarım sistemi (Aşama 5, logoya göre): sakin krem zemin, koyu mor yazı, vurgu ve efektler mor,
      altın yalnızca küçük ödüllerde. Tek font: Grandstander (yuvarlak). Bilgi az, boşluk bol. */
@@ -887,7 +887,7 @@
   .timeleft:empty { display: none; }
   .timerwrap:has(.timer.low) .timeleft, .timeleft.low { color: #FF8A7A; }
 </style>
-<link rel="stylesheet" href="css/v2.css?v=my2h86wx">
+<link rel="stylesheet" href="css/v2.css?v=my2ivr9y">
 </head>
 <body class="onscreen tabs">
 <div class="bgfx" aria-hidden="true"><svg class="wave" viewBox="0 0 400 200" preserveAspectRatio="none"><defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#FFD978" stop-opacity="0"/><stop offset=".5" stop-color="#FFD978" stop-opacity=".9"/><stop offset="1" stop-color="#FFD978" stop-opacity="0"/></linearGradient></defs><path d="M0 120 C 90 60, 170 170, 260 110 S 380 70, 400 100" fill="none" stroke="url(#wg)" stroke-width="2.2"/><path d="M0 145 C 110 100, 190 190, 290 140 S 390 110, 400 130" fill="none" stroke="url(#wg)" stroke-width="1.2" opacity=".7"/><g fill="#FFE9A6"><circle class="tw" cx="60" cy="96" r="2"/><circle class="tw" cx="150" cy="128" r="1.6"/><circle class="tw" cx="235" cy="118" r="2.2"/><circle class="tw" cx="320" cy="86" r="1.8"/><circle class="tw" cx="372" cy="104" r="1.4"/><circle class="tw" cx="110" cy="150" r="1.4"/></g></svg></div>
@@ -923,7 +923,7 @@
 <section class="screen" id="startScreen">
   <div class="cornerbtns"><button type="button" class="icon" id="notifBtn" aria-label="Bildirimler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="ndot" id="notifDot" hidden></span></button><button type="button" hidden class="icon snd" id="soundBtn2" aria-label="Ses efektleri" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button><button type="button" class="icon" id="bookBtn" aria-label="Defter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M3 7h4M3 12h4M3 17h4"/></svg></button></div>
   <p class="hi" id="hi"></p>
-  <h1 class="brand banner"><img src="icons/banner.webp?v=my2h86wx" width="1200" height="524" alt="Harfüzyon: Kelime Oyunu"></h1>
+  <h1 class="brand banner"><img src="icons/banner.webp?v=my2ivr9y" width="1200" height="524" alt="Harfüzyon: Kelime Oyunu"></h1>
   <p class="lead">Her harfle başlayan bir kelime yaz.<br>Kelime ne kadar nadirse o kadar çok puan alırsın.</p>
   <div class="menu col">
     <button class="primary resume" id="resumeBtn" hidden><span class="mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg></span><span class="dtext">Kaldığın yerden devam et<span class="btnsub" id="resumeInfo"></span></span></button>
@@ -1115,32 +1115,32 @@
 </div>
 
 <!-- ?v=N: sw.js VERSION ile birlikte artırılır; tarayıcı önbelleği eski JS vermesin (test kontrol eder) -->
-<script src="js/depo.js?v=my2h86wx"></script>
-<script src="js/tema.js?v=my2h86wx"></script>
-<script src="../data/dict.js?v=my2h86wx"></script>
-<script src="../data/mains.js?v=my2h86wx"></script>
-<script src="../data/related.js?v=my2h86wx"></script>
-<script src="js/config.js?v=my2h86wx"></script><script>
+<script src="js/depo.js?v=my2ivr9y"></script>
+<script src="js/tema.js?v=my2ivr9y"></script>
+<script src="../data/dict.js?v=my2ivr9y"></script>
+<script src="../data/mains.js?v=my2ivr9y"></script>
+<script src="../data/related.js?v=my2ivr9y"></script>
+<script src="js/config.js?v=my2ivr9y"></script><script>
 (() => { const c = window.HARFIYEN_CONFIG; c.supabaseUrl = ''; c.supabaseKey = ''; c.ads = false; c.push = {}; c.updatePopup = false; c.plus = Object.assign({}, c.plus, { mode: 'store', was: '' }); })();
 </script>
-<script src="js/online.js?v=my2h86wx"></script>
-<script src="js/core.js?v=my2h86wx"></script>
-<script src="js/meta.js?v=my2h86wx"></script>
-<script src="js/events.js?v=my2h86wx"></script>
-<script src="js/game.js?v=my2h86wx"></script>
-<script src="js/v2.js?v=my2h86wx"></script>
-<script src="js/paylas.js?v=my2h86wx"></script>
-<script src="js/rooms.js?v=my2h86wx"></script>
-<script src="js/services.js?v=my2h86wx"></script>
-<script src="js/guncelle.js?v=my2h86wx"></script>
+<script src="js/online.js?v=my2ivr9y"></script>
+<script src="js/core.js?v=my2ivr9y"></script>
+<script src="js/meta.js?v=my2ivr9y"></script>
+<script src="js/events.js?v=my2ivr9y"></script>
+<script src="js/game.js?v=my2ivr9y"></script>
+<script src="js/v2.js?v=my2ivr9y"></script>
+<script src="js/paylas.js?v=my2ivr9y"></script>
+<script src="js/rooms.js?v=my2ivr9y"></script>
+<script src="js/services.js?v=my2ivr9y"></script>
+<script src="js/guncelle.js?v=my2ivr9y"></script>
 <script>
 // Mağaza yerine: fiyat config.js'ten, satın alma hiçbir şey yapmaz
 window.PlusStore = { ready: () => true, price: () => ({ now: window.HARFIYEN_CONFIG.plus.price, was: '', note: '' }), buy: () => Promise.resolve(false), restore: () => Promise.resolve() };
-</script><script src="js/plus.js?v=my2h86wx"></script>
-<script src="js/magaza.js?v=my2h86wx"></script>
-<script src="js/kisisel.js?v=my2h86wx"></script>
-<script src="js/ads.js?v=my2h86wx"></script>
-<script src="js/sync.js?v=my2h86wx"></script>
+</script><script src="js/plus.js?v=my2ivr9y"></script>
+<script src="js/magaza.js?v=my2ivr9y"></script>
+<script src="js/kisisel.js?v=my2ivr9y"></script>
+<script src="js/ads.js?v=my2ivr9y"></script>
+<script src="js/sync.js?v=my2ivr9y"></script>
 <script>
   // Güvenlik ağı: script dosyaları hiç yüklenemezse (eksik dosya, dosyaları ayrı açan önizleyiciler)
   // "Yükleniyor…" sonsuza dek kalmasın, ne yapılacağı yazsın.
