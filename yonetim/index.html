@@ -366,13 +366,22 @@
   };
   const pts = (t) => (C ? C.rarityPoints(t) + 'p' : '');
   const tierTxt = (t) => t == null ? '—' : t + (C ? ' · ' + C.rarityLabel(t).name + ' · ' + pts(t) : '');
-  const lower = (s) => String(s || '').trim().toLocaleLowerCase('tr-TR');
+  const lower = (s) => String(s || '').trim().toLocaleLowerCase(sozDil === 'en' ? 'en-US' : 'tr-TR');
   const avatarUrl = (a) => a ? URL_ + '/storage/v1/object/public/avatars/' + a : '';
   // Fotoğrafı olmayan oyuncu: adının baş harfi, ada göre sabit renk
   const INI = [['#EFE6F7', '#6A1B9A'], ['#E3EEFB', '#1C5FAE'], ['#FDEBDD', '#A8480C'], ['#DFF3EC', '#0B6B50'], ['#F9E6EC', '#A62A55'], ['#F4EFD9', '#7A5A06']];
   const ini = (n) => { const s = String(n || '?').trim(), c = INI[[...s].reduce((a, x) => a + x.codePointAt(0), 0) % INI.length]; return ' style="background:' + c[0] + ';color:' + c[1] + '">' + esc(([...s][0] || '?').toLocaleUpperCase('tr')); };
   const av = (a, n, plus) => a ? '<img class="av' + (plus ? ' gold' : '') + '" src="' + esc(avatarUrl(a)) + '" alt="">' : '<span class="av ini' + (plus ? ' gold' : '') + '"' + ini(n) + '</span>';
-  const tdk = (w) => '<a href="https://sozluk.gov.tr/?kelime=' + encodeURIComponent(w) + '" target="_blank" rel="noopener">TDK</a>';
+  // Sözlük, Öneriler ve Sıralama bölümlerinin dili (sunucu: supabase/v2-dil.sql). Öteki bölümler hep Türkçe sözlükle çalışır.
+  let sozDil = 'tr';
+  const dl = (a) => (st.dil === 'en' ? Object.assign({ p_lang: 'en' }, a) : a || {});
+  const dilSec = () => '<div class="seg" role="group" aria-label="Dil">' + [['tr', 'Türkçe'], ['en', 'İngilizce']].map((x) => '<button class="btn' + (st.dil === x[0] ? '' : ' ghost') + '" data-dil="' + x[0] + '" aria-pressed="' + (st.dil === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
+  async function sozlukAc(l) {
+    if (l === sozDil || !C) return;
+    if (l === 'en' && !window.AKROSTIS_DATA_EN) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'data/dict-en.js'; s.onload = ok; s.onerror = () => no(new Error('İngilizce sözlük yüklenemedi (data/dict-en.js)')); document.head.appendChild(s); });
+    C.load(l === 'en' ? window.AKROSTIS_DATA_EN : window.AKROSTIS_DATA); sozDil = l;
+  }
+  const tdk = (w) => sozDil === 'en' ? '<a href="https://www.merriam-webster.com/dictionary/' + encodeURIComponent(w) + '" target="_blank" rel="noopener">M-W</a>' : '<a href="https://sozluk.gov.tr/?kelime=' + encodeURIComponent(w) + '" target="_blank" rel="noopener">TDK</a>';
   // Simgeler: 24'lük çizgi; ik('ad') svg verir. ib(): yalnız simgeli düğme, adı üzerine gelince ve ekran okuyucuda
   const IK = {
     users: 'M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.7 2.7 2.4 3 5.2', user: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20.5c.9-3.9 3.9-6 7.5-6s6.600 2.100 7.500 6', userplus: 'M10 11.500a3.800 3.800 0 1 0 0-7.600 3.800 3.800 0 0 0 0 7.600M2.800 20c.9-3.600 3.700-5.500 7.200-5.500s6.300 1.900 7.200 5.500M19 7v6M16 10h6',
@@ -471,7 +480,7 @@
 
   // ---------- Yardımcılar ----------
   let tab = 'ozet';
-  const st = { oz: 'oyun', pq: '', psort: 'seen', poff: 0, board: 'day', word: '', ptab: 'genel', scr: 'plus', uye: false, plist: 'list', gq: '', gAg: 'hepsi', gKind: 'reel' };
+  const st = { dil: 'tr', oz: 'oyun', pq: '', psort: 'seen', poff: 0, board: 'day', word: '', ptab: 'genel', scr: 'plus', uye: false, plist: 'list', gq: '', gAg: 'hepsi', gKind: 'reel' };
   const showErr = (m) => { $('err').textContent = m || ''; $('err').hidden = !m; if (m) window.scrollTo(0, 0); };
   function done(m) { document.querySelectorAll('.okmsg').forEach((x) => x.remove()); const d = document.createElement('div'); d.className = 'okmsg'; d.textContent = '✓ ' + m; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
   // Tablo: başlık + gövde. Sayı sütunları ("#…" ile başlayan başlık) sağa yaslanır. Telefonda satırlar karta döner (labelTables).
@@ -646,9 +655,9 @@
 
     // ----- Sıralama -----
     async siralama() {
-      const list = await rpc('admin_leaderboard', { p_kind: st.board, p_limit: 200 });
+      const list = await rpc('admin_leaderboard', dl({ p_kind: st.board, p_limit: 200 }));
       const k = { day: ['clock', 'Son 24 saat'], total: ['trophy', 'Toplam puan'], daily: ['sun', 'Günün Akrostişi'], all: ['spark', 'Tüm zamanlar rekoru'] };
-      return '<div class="card"><h2>Sıralama</h2><p class="help">Oyuncuların gördüğü listeler. Gizli oyuncular uygulamada "Oyuncu" adıyla, yasaklılar hiç görünmez. Şüpheli bir puana tıkla, oyuncunun oyunlarını aç ve tek tek sil. "Son 24 saat" ve "Tüm zamanlar" tek oyundaki rekora bakar.</p>' +
+      return dilSec() + '<div class="card"><h2>Sıralama</h2><p class="help">Oyuncuların gördüğü listeler. Gizli oyuncular uygulamada "Oyuncu" adıyla, yasaklılar hiç görünmez. Şüpheli bir puana tıkla, oyuncunun oyunlarını aç ve tek tek sil. "Son 24 saat" ve "Tüm zamanlar" tek oyundaki rekora bakar.</p>' +
         '<div class="seg">' + Object.keys(k).map((x) => '<button class="btn ' + (st.board === x ? '' : 'ghost') + '" data-board="' + x + '">' + ik(k[x][0]) + k[x][1] + '</button>').join('') + '</div>' +
         table(['Oyuncu', '#Oyun', '#Puan'], list.map((p, i) => '<tr class="click" data-player="' + esc(p.id) + '"><td><div class="pcell"><span class="tb' + (i ? '' : ' x') + '" style="--t:0;margin:0">' + (i + 1) + '</span>' + av(p.avatar, p.name, p.plus) + '<div><b>' + esc(p.name) + '</b>' + marks(Object.assign({}, p, { reports: 0 })) + '</div></div></td><td class="n">' + fmt(p.games) + '</td><td class="n"><b>' + fmt(p.score) + '</b></td></tr>'), 'Bu listede kimse yok.') + '</div>';
     },
@@ -667,7 +676,7 @@
           kpi('Açık üyelik', m.total, 'Oyuncuların %' + pc.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + '\'i · ' + fmt(m.forever) + ' süresiz', { i: 'crown' }) +
           kpi('Satış', s.total, '7 günde <b>' + fmt(s.d7) + '</b> · 30 günde <b>' + fmt(s.d30) + '</b>', { i: 'bag', tip: 'Doğrulanmış gerçek satın alma' }) +
           kpi('App Store · Play', fmt(s.ios) + ' <small>·</small> ' + fmt(s.android), 'Mağazaya göre satış', { i: 'phone' }) +
-          kpi('Yaklaşık tutar', price ? fmt(s.total * price) + ' <small>TL</small>' : null, 'Vergi ve mağaza payı düşülmedi', { i: 'coin', tip: fmt(s.total) + ' × ' + (PC.price || '') + '. Kesin gelir App Store Connect ve Google Play Console\'dadır.' }) + '</div>' : '') +
+          kpi('Yaklaşık tutar', price ? fmt(s.total * price) + ' <small>TL</small>' : null, 'Vergi ve mağaza payı düşülmedi', { i: 'coin', tip: fmt(s.total) + ' × ' + (PC.price || '') + '. Yurt dışı satışları da TL fiyatıyla sayılır. Kesin gelir App Store Connect ve Google Play Console\'dadır.' }) + '</div>' : '') +
         '<div class="plusgrid"><div class="card phonecard"><div class="ch"><div><h2>Uygulamada</h2><p class="help">Uygulamanın kendi ekranları; içinde kaydırabilir ve dokunabilirsin. Oyuncu ve puanlar örnektir, satın alma düğmesi çalışmaz.</p></div>' +
             '<div class="seg" role="group" aria-label="Üyelik durumu"><button class="btn' + (st.uye ? ' ghost' : '') + '" data-uye="0">Üye değil</button><button class="btn' + (st.uye ? '' : ' ghost') + '" data-uye="1">Üye</button></div></div>' +
             '<div class="scrs">' + scr.map((x) => '<button type="button" data-scr="' + x[0] + '" aria-pressed="' + (st.scr === x[0]) + '"' + (x[0] === 'promo' && st.uye ? ' disabled title="Üyeye tanıtım çıkmaz" style="opacity:.45;cursor:default"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
@@ -682,32 +691,32 @@
 
     // ----- Sözlük -----
     async sozluk() {
-      const [ov, top, rej] = await Promise.all([rpc('admin_overrides'), rpc('admin_top_words', { p_days: 7, p_limit: 40 }).catch(() => []), rpc('admin_rejected', { p_days: 30, p_limit: 40 }).catch(() => [])]);
-      let serverDict = null; try { serverDict = await rpc('admin_dict_count'); } catch (e) { /* yok */ }
+      const [ov, top, rej] = await Promise.all([rpc('admin_overrides', dl()), rpc('admin_top_words', dl({ p_days: 7, p_limit: 40 })).catch(() => []), rpc('admin_rejected', dl({ p_days: 30, p_limit: 40 })).catch(() => [])]);
+      let serverDict = null; try { serverDict = await rpc('admin_dict_count', dl()); } catch (e) { /* yok */ }
       const inDict = C ? C.DICT.size : 0, same = serverDict === inDict;
-      return '<div class="card"><h2>Kelime ara ve değiştir</h2><p class="help">Kelimeyi yaz: oyundaki kademesini, oyuncuların ne kadar yazdığını ve geçmişini gör. Kademe 1 = çok yaygın (en az puan), 10 = hazine (en çok puan). Değişiklik anında canlıya gider: oyuncular uygulamayı öne getirdiğinde ya da en geç 5 dakikada alır.</p>' +
+      return dilSec() + '<div class="card"><h2>Kelime ara ve değiştir</h2><p class="help">Kelimeyi yaz: oyundaki kademesini, oyuncuların ne kadar yazdığını ve geçmişini gör. Kademe 1 = çok yaygın (en az puan), 10 = hazine (en çok puan). Değişiklik anında canlıya gider: oyuncular uygulamayı öne getirdiğinde ya da en geç 5 dakikada alır.</p>' +
         '<div class="row" style="margin:0"><input id="ww" class="grow" placeholder="Kelime yaz" aria-label="Kelime" value="' + esc(st.word) + '"><button class="btn" data-wfind>' + ik('search') + 'Bul</button></div><div id="winfo"></div></div>' +
         '<div class="cols"><div class="card"><h2>En çok yazılanlar <small>7 gün</small></h2>' + table(['Kelime', 'Kademe', '#Oyuncu', '#Kez'], top.map((x) => '<tr class="click" data-word="' + esc(x.word) + '"><td><b>' + esc(x.word) + '</b></td><td class="nw">' + tierB(x.tier) + '</td><td class="n">' + fmt(x.users) + '</td><td class="n">' + fmt(x.n) + '</td></tr>'), 'Henüz veri yok.') + '</div>' +
-        '<div class="card"><h2>Denenen ama kabul edilmeyen <small>30 gün</small></h2><p class="help">Oyuncuların yazdığı, sözlükte olmayan kelimeler. TDK\'da varsa kademesini seçip ekle.</p>' + table(['Kelime', 'Neden', '#Oyuncu', ''], rej.map((x) => '<tr data-word="' + esc(x.word) + '"><td><b>' + esc(x.word) + '</b> &nbsp;' + tdk(x.word) + '</td><td>' + (WHY[x.why] || esc(x.why)) + '</td><td class="n">' + fmt(x.users) + '</td><td class="act"><input class="tier" type="number" min="1" max="10" value="6" aria-label="Kademe"> ' + ib('plus', 'data-quickadd', 'Sözlüğe ekle', 'ok') + '</td></tr>'), 'Henüz veri yok.') + '</div></div>' +
+        '<div class="card"><h2>Denenen ama kabul edilmeyen <small>30 gün</small></h2><p class="help">Oyuncuların yazdığı, sözlükte olmayan kelimeler. ' + (st.dil === 'en' ? 'Merriam-Webster (M-W)\'de' : 'TDK\'da') + ' varsa kademesini seçip ekle.</p>' + table(['Kelime', 'Neden', '#Oyuncu', ''], rej.map((x) => '<tr data-word="' + esc(x.word) + '"><td><b>' + esc(x.word) + '</b> &nbsp;' + tdk(x.word) + '</td><td>' + (WHY[x.why] || esc(x.why)) + '</td><td class="n">' + fmt(x.users) + '</td><td class="act"><input class="tier" type="number" min="1" max="10" value="6" aria-label="Kademe"> ' + ib('plus', 'data-quickadd', 'Sözlüğe ekle', 'ok') + '</td></tr>'), 'Henüz veri yok.') + '</div></div>' +
         '<div class="card"><h2>Yayındaki değişiklikler <small>' + ov.length + '</small></h2><p class="help">Geri al düğmesi: kelime oyunun özgün sözlüğündeki haline döner.</p>' +
         table(['Kelime', 'Şimdi', 'Özgün', 'Neden', '#Sürüm', 'Tarih', ''], ov.map((o) => '<tr data-word="' + esc(o.word) + '"><td><b>' + esc(o.word) + '</b></td><td class="nw">' + (o.reset ? '<span class="tag mute">geri alındı</span>' : o.tier == null ? '<span class="tag bad">çıkarıldı</span>' : tierB(o.tier)) + '</td><td class="nw">' + (C && C.DICT.has(o.word) ? tierB(C.DICT.get(o.word)) : '<span class="tag add">yeni</span>') + '</td><td class="why">' + esc(o.reason) + '</td><td class="n">' + o.version + '</td><td class="nw">' + when(o.decided_at) + '</td><td class="act tek">' + (o.reset ? '' : ib('undo', 'data-reset', 'Geri al')) + '</td></tr>'), 'Henüz değişiklik yok; oyun kendi sözlüğüyle çalışıyor.') + '</div>' +
         '<div class="cols"><details class="card fold" style="display:block"><summary>Toplu ekle ya da değiştir</summary><p class="help">Her satıra bir kelime ve kademe: <code>kelime 6</code>. Kademe yerine <code>sil</code> yazarsan sözlükten çıkar. En çok 2000 satır.</p><textarea id="bulk" aria-label="Kelimeler" placeholder="abaküs 7&#10;selfie 5&#10;eskikelime sil"></textarea><div class="foot"><button class="btn" data-bulk>Uygula</button><span class="help" id="bulkres" style="margin:0"></span></div></details>' +
-        '<details class="card fold" style="display:block"' + (serverDict != null && !same ? ' open' : '') + '><summary><span>Sunucu kopyası &nbsp;' + (serverDict == null ? '' : same ? '<span class="tag ok">eşit</span>' : '<span class="tag warn">farklı</span>') + '</span></summary><p class="help">Sunucudaki puan kontrolü kelimelerin nadirliğine bakar; bunun için oyunun sözlüğü (data/dict.js) sunucuya bir kez yüklenmeli. Sözlük dosyası değişince (yeni sürüm) tekrar yükle.</p>' +
+        '<details class="card fold" style="display:block"' + (serverDict != null && !same ? ' open' : '') + '><summary><span>Sunucu kopyası &nbsp;' + (serverDict == null ? '' : same ? '<span class="tag ok">eşit</span>' : '<span class="tag warn">farklı</span>') + '</span></summary><p class="help">Sunucudaki puan kontrolü kelimelerin nadirliğine bakar; bunun için oyunun sözlüğü (' + (st.dil === 'en' ? 'data/dict-en.js' : 'data/dict.js') + ') sunucuya bir kez yüklenmeli. Sözlük dosyası değişince (yeni sürüm) tekrar yükle.</p>' +
         '<div class="wordbox"><div><b>' + fmt(inDict) + '</b><span>oyundaki kelime</span></div><div><b>' + (serverDict == null ? '—' : fmt(serverDict)) + '</b><span>sunucudaki kelime</span></div></div><div class="foot"><button class="btn" data-dictload>' + ik('upload') + 'Sözlüğü sunucuya yükle</button><span class="help" id="dictres" style="margin:0"></span></div></details></div>';
     },
 
     // ----- Motor önerileri -----
     async motor() {
-      const list = await rpc('admin_engine_list', { p_status: 'new', p_limit: 300 });
+      const list = await rpc('admin_engine_list', dl({ p_status: 'new', p_limit: 300 }));
       const tier = list.filter((x) => x.kind === 'tier'), add = list.filter((x) => x.kind === 'add');
       const row = (x) => '<tr data-id="' + x.id + '"><td><b>' + esc(x.word) + '</b> &nbsp;' + tdk(x.word) + '</td>' +
         (x.kind === 'add' ? '' : '<td class="nw">' + tierB(x.old_tier) + '</td>') +
         '<td class="nw"><input class="tier" type="number" min="1" max="10" aria-label="Kademe" value="' + x.new_tier + '"> <small>' + pts(x.new_tier) + '</small></td>' +
         '<td class="n">' + fmt(x.users) + '</td><td class="n">%' + (x.share * 100).toFixed(1).replace('.', ',') + '</td><td class="why">' + esc(x.reason) + '</td>' +
         '<td class="act">' + ib('check', 'data-ok', 'Onayla', 'ok') + ' ' + ib('x', 'data-no', 'Reddet', 'bad') + '</td></tr>';
-      return '<div class="card"><h2>Kademe önerileri <small>' + tier.length + '</small></h2><p class="help">Oyuncuların çok yazdığı ama oyunda nadir sayılan kelimeler. Onaylarsan kelime yeni kademeye geçer ve anında canlıya gider. Kademeyi değiştirip onaylayabilirsin.</p>' +
+      return dilSec() + '<div class="card"><h2>Kademe önerileri <small>' + tier.length + '</small></h2><p class="help">Oyuncuların çok yazdığı ama oyunda nadir sayılan kelimeler. Onaylarsan kelime yeni kademeye geçer ve anında canlıya gider. Kademeyi değiştirip onaylayabilirsin.</p>' +
         table(['Kelime', 'Şimdi', 'Önerilen', '#Oyuncu', '#Pay', 'Neden', ''], tier.map(row), 'Bekleyen kademe önerisi yok.') + '</div>' +
-        '<div class="card"><h2>Sözlüğe ekleme önerileri <small>' + add.length + '</small></h2><p class="help">Birden çok oyuncunun yazdığı ya da "Sözlükte olmalı" dediği, sözlükte olmayan kelimeler. Onaylamadan önce TDK\'da anlamına bak.</p>' +
+        '<div class="card"><h2>Sözlüğe ekleme önerileri <small>' + add.length + '</small></h2><p class="help">Birden çok oyuncunun yazdığı ya da "Sözlükte olmalı" dediği, sözlükte olmayan kelimeler. Onaylamadan önce ' + (st.dil === 'en' ? 'M-W\'de' : 'TDK\'da') + ' anlamına bak.</p>' +
         table(['Kelime', 'Kademe', '#Oyuncu', '#Pay', 'Neden', ''], add.map(row), 'Bekleyen ekleme önerisi yok.') + '</div>';
     },
 
@@ -733,12 +742,15 @@
       return health + '<div class="cols"><div class="card"><h2>Telefon bildirimi gönder</h2><p class="help">Bildirimi açık olan oyunculara gider (uygulama içi 🔔 ve telefon bildirimi). 22.00–09.00 arası yazılanlar sabah 09.00\'da gider. Emoji en fazla bir tane, başta. Şablonlar: docs/BILDIRIMLER.md.</p>' +
         '<div class="fld"><label for="bt">Başlık <small data-cnt="bt">0 / 40</small></label><input id="bt" maxlength="40" placeholder="✨ Harfüzyon 2.1"></div>' +
         '<div class="fld"><label for="bb">Metin <small data-cnt="bb">0 / 110</small></label><textarea id="bb" maxlength="110" placeholder="Kısa yenilik"></textarea></div>' +
-        '<div class="fld"><label for="bu">Kime</label><input id="bu" placeholder="Boş: herkese. Tek kişi için oyuncu kimliği"></div>' +
+        '<div class="fld"><label for="bl">Dil</label><select id="bl"><option value="tr">Türkçe oynayanlar</option><option value="en">İngilizce oynayanlar</option></select></div>' +
+        '<div class="fld"><label for="bu">Kime</label><input id="bu" placeholder="Boş: o dildeki herkese. Tek kişi için oyuncu kimliği"></div>' +
         '<div class="foot"><button class="btn" data-send>' + ik('send') + 'Gönder</button><span class="help" id="bres" style="margin:0"></span></div></div>' +
         '<div class="card"><h2>Uygulama içi duyuru</h2><p class="help">Telefon bildirimi olmadan, uygulamayı açan herkesin 🔔 listesine bir kez düşer (bildirimi kapalı olanlar da görür). Anında canlıdadır.</p>' +
         (ann ? '<div class="todo"><span class="tag ok">Yayında</span><div><strong>' + esc(ann.title) + '</strong><small>' + esc(ann.text) + '</small></div><button class="btn bad sm" data-annoff>Kaldır</button></div>' : '') +
         '<div class="fld"><label for="at">Başlık <small data-cnt="at">0 / 60</small></label><input id="at" maxlength="60" placeholder="Başlık"></div>' +
         '<div class="fld"><label for="ab">Metin <small data-cnt="ab">0 / 300</small></label><textarea id="ab" maxlength="300" placeholder="Metin"></textarea></div>' +
+        '<details class="fold"><summary>İngilizcesi</summary><p class="help">Boş bırakılırsa İngilizce oynayanlar bu duyuruyu görmez.</p><div class="fld"><label for="ate">Başlık <small data-cnt="ate">0 / 60</small></label><input id="ate" maxlength="60" lang="en" placeholder="Title"></div>' +
+        '<div class="fld"><label for="abe">Metin <small data-cnt="abe">0 / 300</small></label><textarea id="abe" maxlength="300" lang="en" placeholder="Text"></textarea></div></details>' +
         '<div class="foot"><button class="btn" data-ann>' + ik('megaphone') + 'Yayınla</button>' + (ann ? '' : '<span class="help" style="margin:0">Şu an yayında duyuru yok.</span>') + '</div></div></div>' +
         '<div class="card"><h2>Gönderilenler</h2>' + table(['Bildirim', 'Metin', 'Tür', '#Kişi', '#Gitti', '#Hata', 'Tarih'], hist.map((n) => '<tr><td><b>' + esc(n.title) + '</b></td><td class="why">' + esc(n.body) + '</td><td>' + esc(n.kind) + '</td><td class="n">' + fmt(n.n) + '</td><td class="n">' + fmt(n.sent) + '</td><td class="n">' + (n.failed ? '<span class="tag bad">' + n.failed + '</span>' : '0') + '</td><td class="nw">' + when(n.at) + '</td></tr>'), 'Henüz bildirim gönderilmedi.') + '</div>';
     },
@@ -758,6 +770,7 @@
           '<div class="cols" style="gap:0 10px;grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fld"><label for="ui">App Store sürümü</label><input id="ui" maxlength="12" placeholder="Boş: kapalı" value="' + esc(u.ios || '') + '"></div>' +
           '<div class="fld"><label for="ua">Google Play sürümü</label><input id="ua" maxlength="12" placeholder="Boş: kapalı" value="' + esc(u.android || '') + '"></div></div>' +
           '<div class="fld"><label for="un">Yenilikler <small>satır başına bir madde, en çok 4</small></label><textarea id="un" maxlength="250" style="min-height:96px" placeholder="🎨 Kendi temanı seç">' + esc((u.notes || []).join('\n')) + '</textarea></div>' +
+          '<div class="fld"><label for="une">Yenilikler, İngilizce <small>boş kalabilir</small></label><textarea id="une" maxlength="250" lang="en" style="min-height:72px" placeholder="🎨 Choose your own theme">' + esc((u.notes_en || []).join('\n')) + '</textarea></div>' +
           '<div class="foot" style="margin-top:auto"><button class="btn" data-updsave>Kaydet ve canlıya al</button></div></div></div>')(v('update') || {}) +
         '<details class="card fold"><summary>Sunucudaki bütün ayarlar</summary>' + table(['Anahtar', 'Değer', 'Açıklama', 'Son değişiklik'], cfg.map((c) => '<tr><td><code>' + esc(c.key) + '</code></td><td><code>' + esc(JSON.stringify(c.value)) + '</code></td><td class="why">' + esc(c.note) + '</td><td class="nw">' + when(c.updated_at) + '</td></tr>')) + '</details>';
     },
@@ -830,6 +843,7 @@
     if (!m.innerHTML.trim()) m.innerHTML = skeleton;
     m.classList.add('busy'); $('loadbar').hidden = false;
     try {
+      await sozlukAc(['sozluk', 'motor'].includes(tab) ? st.dil : 'tr');
       const html = await views[tab]();
       if (my !== seq) return;            // bu arada başka sekmeye geçildi
       $('pageInfo').innerHTML = ''; m.innerHTML = html; labelTables(m);
@@ -881,7 +895,7 @@
     const tr = (x) => '<tr' + (x.name ? ' class="click" data-player="' + esc(x.id) + '"' : '') + '>';
     const V = {
       list: ['Üyeler', 'Hesap açmadan satın alanlar sunucuda kayıtlı olmadığı için burada görünmez. Satıra tıkla: oyuncunun ayrıntısı; üyeliği kapatmak da oradan, Yönetim sekmesinden.',
-        () => table(['Oyuncu', 'Nereden', 'Başlangıç', 'Bitiş', 'Son görülme'], d.list.map((x) => tr(x) + who(x, x.email, true) + '<td>' + (x.test ? '<span class="tag warn">Deneme satın alması</span>' : esc(SRC[x.src] || x.src)) + '</td><td class="nw">' + when(x.since) + '</td><td class="nw">' + (forever(x.until) ? 'Süresiz' : when(x.until)) + '</td><td class="nw">' + ago(x.last_seen) + '</td></tr>'), 'Henüz Harfüzyon+ üyesi yok.')],
+        () => table(['Oyuncu', 'Nereden', 'Başlangıç', 'Bitiş', 'Son görülme'], d.list.map((x) => tr(x) + who(x, x.email, true) + '<td>' + (x.test ? '<span class="tag warn">Deneme satın alması</span>' : esc(SRC[x.src] || x.src) + (x.sub ? ' · aylık' : '')) + '</td><td class="nw">' + when(x.since) + '</td><td class="nw">' + (forever(x.until) ? 'Süresiz' : when(x.until)) + '</td><td class="nw">' + ago(x.last_seen) + '</td></tr>'), 'Henüz Harfüzyon+ üyesi yok.')],
       purchases: ['Satın almalar', 'Apple ve Google\'ın doğruladığı satın almalar. "Deneme" yazanlar mağaza incelemesinden ya da test hesaplarından gelir; para ödenmemiştir ve satışa sayılmaz.',
         () => table(['Oyuncu', 'Mağaza', 'Tür', 'Tarih', 'İşlem no'], d.purchases.map((x) => tr(x) + who(x) + '<td>' + esc(SRC[x.platform] || x.platform) + '</td><td>' + (x.sandbox ? '<span class="tag mute">Deneme</span>' : '<span class="tag ok">Satış</span>') + '</td><td class="nw">' + when(x.bought_at) + '</td><td><code>' + esc(x.tx) + '</code></td></tr>'), 'Henüz satın alma yok.')],
       log: ['Panelden verilenler', 'Son 30 üyelik işlemi.',
@@ -1253,7 +1267,7 @@
     w = lower(w); st.word = w;
     const box = $('winfo'); if (!box) return;
     box.innerHTML = '<p class="empty">Yükleniyor…</p>';
-    let s = null; try { s = await rpc('admin_word', { p_word: w }); } catch (e) { s = null; }
+    let s = null; try { s = await rpc('admin_word', dl({ p_word: w })); } catch (e) { s = null; }
     const local = C && C.DICT.has(w) ? C.DICT.get(w) : null;
     const ov = s && s.override;
     const live = ov && !ov.reset ? ov.tier : local;
@@ -1311,11 +1325,11 @@
   const oldSql = (e) => '<div class="note">Kelime ayrıntısı alınamadı. Sunucuda <code>supabase/v2-0-3.sql</code> çalıştırılmamış olabilir.<br><small>' + esc(e) + '</small></div>';
   const PT = {
     genel(d, w) {
-      const p = d.profile, by = {}; d.scores.forEach((s) => { by[s.mode] = Math.max(by[s.mode] || 0, s.score); });
+      const p = d.profile, by = {}; d.scores.forEach((s) => { if (s.lang !== 'en') by[s.mode] = Math.max(by[s.mode] || 0, s.score); });
       const t = w && w.consent && w.total, days = new Set(d.scores.map((s) => String(s.created_at).slice(0, 10))).size;
       const b = p.badges || {};
       return '<div class="grid g3">' +
-          kpi('Toplam puan', p.total_points, '', { i: 'trophy' }) +
+          kpi('Toplam puan', p.total_points, p.total_points_en ? 'İngilizce: <b>' + fmt(p.total_points_en) + '</b>' : '', { i: 'trophy' }) +
           kpi('Rekor · Sonsuz', by.endless, d.scores.length >= 100 ? 'Son 100 oyunun en iyisi' : 'Tek oyunda', { i: 'star' }) +
           kpi('Oynadığı oyun', d.scores.length >= 100 ? '100+' : d.scores.length, days + ' ayrı günde', { i: 'gamepad' }) +
           kpi('Yazdığı kelime', t ? t.ok : null, t ? fmt(t.uniq) + ' farklı kelime · ' + day(w.consent) + ' sonrası' : w && !w.consent ? 'Kelime onayı yok' : 'Son 180 gün', { i: 'letters' }) +
@@ -1326,7 +1340,7 @@
         '<div class="card"><h2>Hesap</h2><dl class="dl"><dt>Kayıt</dt><dd>' + day(p.created_at) + '</dd><dt>Son oyun</dt><dd>' + (d.scores[0] ? when(d.scores[0].created_at) + ' · ' + (MODES[d.scores[0].mode] || '') : '—') + '</dd><dt>Son giriş</dt><dd>' + when(p.last_sign_in) + '</dd><dt>Giriş yöntemi</dt><dd>' + esc({ google: 'Google', apple: 'Apple', email: 'E-posta' }[p.provider] || p.provider || '—') + '</dd><dt>Oda madalyaları</dt><dd>' + fmt(b.gold || 0) + ' altın · ' + fmt(b.silver || 0) + ' gümüş · ' + fmt(b.bronze || 0) + ' bronz</dd><dt>Kelime onayı</dt><dd>' + (!w ? '—' : w.consent ? day(w.consent) : 'Vermedi') + '</dd><dt>Telefon bildirimi</dt><dd>' + (d.push ? d.push + ' cihazda açık' : 'Kapalı') + '</dd><dt>Kimlik</dt><dd><code>' + esc(p.id) + '</code></dd></dl></div>';
     },
     oyunlar(d, w, err) {
-      const rows = d.scores.map((s) => '<tr data-sid="' + s.id + '"><td class="nw">' + when(s.created_at) + '</td><td>' + (MODES[s.mode] || esc(s.mode)) + '</td><td class="n"><b>' + fmt(s.score) + '</b></td><td class="n">' + fmt(s.words) + '</td><td class="act tek">' + ib('trash', 'data-sdel', 'Bu oyunu sil', 'bad') + '</td></tr>');
+      const rows = d.scores.map((s) => '<tr data-sid="' + s.id + '"><td class="nw">' + when(s.created_at) + '</td><td>' + (MODES[s.mode] || esc(s.mode)) + (s.lang === 'en' ? ' <span class="tag mute">İngilizce</span>' : '') + '</td><td class="n"><b>' + fmt(s.score) + '</b></td><td class="n">' + fmt(s.words) + '</td><td class="act tek">' + ib('trash', 'data-sdel', 'Bu oyunu sil', 'bad') + '</td></tr>');
       return (err ? oldSql(err) : !w.consent ? noOk : '<div class="card"><h2>Son oyunlarında yazdıkları</h2><p class="help">Oyuna dokun: tur tur ana kelime ve yazdığı kelimeler. Üstü çizili olanlar kabul edilmedi.</p>' +
         (w.games.length ? w.games.map((g, i) => '<details class="game"' + (i === 0 ? ' open' : '') + '><summary><span class="gt"><b>' + (MODES[g.mode] || esc(g.mode || 'Oyun')) + '</b><small>' + when(g.at) + ' · ' + fmt(g.ok) + ' kelime' + (g.bad ? ', ' + fmt(g.bad) + ' ret' : '') + '</small></span>' +
           (g.score != null ? '<b class="gs">' + fmt(g.score) + '<small> puan</small></b>' : '<span class="tag mute" title="Bu oyunun puan kaydı yok">puan kaydı yok</span>') + '</summary>' + gameWords(g) + '</details>').join('') : '<p class="empty">Son 180 günde kelime kaydı yok.</p>') + '</div>') +
@@ -1418,12 +1432,12 @@
 
   // ---------- İşlemler ----------
   async function dictLoad(btn) {
-    if (!C || !C.DICT.size) return;
-    if (!confirm('Oyunun sözlüğü (' + fmt(C.DICT.size) + ' kelime) sunucuya yüklensin mi? Sunucudaki eski kopya silinip yenisi yazılır.')) return;
+    if (!C || !C.DICT.size || sozDil !== st.dil) return;
+    if (!confirm('Oyunun ' + (st.dil === 'en' ? 'İngilizce ' : '') + 'sözlüğü (' + fmt(C.DICT.size) + ' kelime) sunucuya yüklensin mi? Sunucudaki eski kopya silinip yenisi yazılır.')) return;
     btn.disabled = true;
     const all = [...C.DICT.entries()];
     for (let i = 0; i < all.length; i += 5000) {
-      await rpc('admin_dict_load', { p_list: all.slice(i, i + 5000), p_first: i === 0 });
+      await rpc('admin_dict_load', dl({ p_list: all.slice(i, i + 5000), p_first: i === 0 }));
       $('dictres').textContent = fmt(Math.min(all.length, i + 5000)) + ' / ' + fmt(all.length);
     }
     done('Sözlük yüklendi'); render();
@@ -1449,18 +1463,19 @@
       else if (t.matches('[data-psearch]')) { st.pq = $('pq').value.trim(); st.psort = $('psort').value; st.poff = 0; render(); }
       else if (t.matches('[data-ppage]')) { st.poff = Math.max(0, st.poff + 50 * +t.dataset.ppage); render(); }
       else if (t.dataset.oz) { st.oz = t.dataset.oz; paintChart(); }
+      else if (t.matches('[data-dil]')) { st.dil = t.dataset.dil; st.word = ''; render(); }
       else if (t.matches('[data-board]')) { st.board = t.dataset.board; render(); }
       else if (t.matches('[data-wfind]')) wordInfo($('ww').value);
       else if (t.matches('[data-set], [data-del]')) {
         const w = lower($('ww').value); if (!w) return;
         const del = t.matches('[data-del]');
         if (del && !confirm('"' + w + '" sözlükten çıkarılsın mı? Oyuncular bu kelimeyi artık yazamaz.')) return;
-        await rpc('admin_set_word', { p_word: w, p_tier: del ? null : +$('wt').value });
+        await rpc('admin_set_word', dl({ p_word: w, p_tier: del ? null : +$('wt').value }));
         done(del ? 'Sözlükten çıkarıldı' : 'Kaydedildi, canlıda'); render();
       }
-      else if (t.matches('[data-wreset]')) { await rpc('admin_reset_word', { p_word: lower($('ww').value) }); done('Özgün haline döndü'); render(); }
-      else if (t.matches('[data-reset]')) { const w = tr.dataset.word; if (!confirm('"' + w + '" özgün haline dönsün mü?')) return; await rpc('admin_reset_word', { p_word: w }); done('Geri alındı'); render(); }
-      else if (t.matches('[data-quickadd]')) { const w = tr.dataset.word; await rpc('admin_set_word', { p_word: w, p_tier: +tr.querySelector('.tier').value }); done('"' + w + '" eklendi'); tr.remove(); }
+      else if (t.matches('[data-wreset]')) { await rpc('admin_reset_word', dl({ p_word: lower($('ww').value) })); done('Özgün haline döndü'); render(); }
+      else if (t.matches('[data-reset]')) { const w = tr.dataset.word; if (!confirm('"' + w + '" özgün haline dönsün mü?')) return; await rpc('admin_reset_word', dl({ p_word: w })); done('Geri alındı'); render(); }
+      else if (t.matches('[data-quickadd]')) { const w = tr.dataset.word; await rpc('admin_set_word', dl({ p_word: w, p_tier: +tr.querySelector('.tier').value })); done('"' + w + '" eklendi'); tr.remove(); }
       else if (t.matches('[data-bulk]')) {
         const lines = $('bulk').value.split('\n').map((l) => l.trim()).filter(Boolean);
         const list = [], bad = [];
@@ -1471,7 +1486,7 @@
         }
         if (bad.length) { showErr('Anlaşılmayan satırlar: ' + bad.slice(0, 5).join(' · ')); return; }
         if (!list.length || !confirm(list.length + ' kelime değişecek. Uygulansın mı?')) return;
-        const n = await rpc('admin_set_words', { p_list: list, p_reason: 'toplu' });
+        const n = await rpc('admin_set_words', dl({ p_list: list, p_reason: 'toplu' }));
         $('bulkres').textContent = n + ' kelime uygulandı.'; done(n + ' kelime canlıda');
       }
       else if (t.matches('[data-dictload]')) await dictLoad(t);
@@ -1483,25 +1498,27 @@
         render();
       }
       else if (t.matches('[data-send]')) {
-        const title = $('bt').value.trim(), body = $('bb').value.trim(), to = $('bu').value.trim() || null;
+        const title = $('bt').value.trim(), body = $('bb').value.trim(), to = $('bu').value.trim() || null, en = $('bl').value === 'en';
         if (!title || !body) return;
-        if (!confirm('Bu bildirim ' + (to ? 'şu oyuncuya: ' + to : 'bildirimi açık olan HERKESE') + ' gidecek:\n\n' + title + '\n' + body + '\n\nGönderilsin mi?')) return;
+        if (!confirm('Bu bildirim ' + (to ? 'şu oyuncuya: ' + to : 'bildirimi açık olan ve ' + (en ? 'İNGİLİZCE' : 'TÜRKÇE') + ' oynayan HERKESE') + ' gidecek:\n\n' + title + '\n' + body + '\n\nGönderilsin mi?')) return;
         t.disabled = true;
-        const n = await rpc('admin_broadcast', { p_title: title, p_body: body, p_user: to });
+        const n = await rpc('admin_broadcast', Object.assign({ p_title: title, p_body: body, p_user: to }, en ? { p_lang: 'en' } : null));
         $('bres').textContent = fmt(n) + ' oyuncunun kuyruğuna eklendi.'; done('Gönderildi');
       }
       else if (t.matches('[data-ann]')) {
-        const title = $('at').value.trim(), text = $('ab').value.trim();
+        const title = $('at').value.trim(), text = $('ab').value.trim(), te = $('ate').value.trim(), xe = $('abe').value.trim();
+        if (!te !== !xe) { showErr('İngilizce duyurunun başlığı da metni de yazılmalı.'); return; }
         if (!title || !text || !confirm('Duyuru herkese görünecek. Yayınlansın mı?')) return;
-        await rpc('admin_config_set', { p_key: 'announcement', p_value: { id: Date.now().toString(36), title, text } });
+        await rpc('admin_config_set', { p_key: 'announcement', p_value: Object.assign({ id: Date.now().toString(36), title, text }, te ? { en: { title: te, text: xe } } : null) });
         done('Duyuru yayında'); render();
       }
       else if (t.matches('[data-annoff]')) { await rpc('admin_config_set', { p_key: 'announcement', p_value: null }); done('Duyuru kaldırıldı'); render(); }
       else if (t.matches('[data-updsave]')) {
         const ios = $('ui').value.trim(), android = $('ua').value.trim(), notes = $('un').value.split('\n').map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 4);
+        const notes_en = $('une').value.split('\n').map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 4);
         if ([ios, android].some((x) => x && !/^\d+(\.\d+){1,3}$/.test(x))) { alert('Sürüm 2.0.4 gibi yazılmalı.'); return; }
         if ((ios || android) && !confirm('Pencere eski sürümdeki oyunculara açılacak:\n\niPhone: ' + (ios || 'kapalı') + '\nAndroid: ' + (android || 'kapalı') + '\n\nBu sürümler mağazada yayında mı?')) return;
-        await rpc('admin_config_set', { p_key: 'update', p_value: ios || android ? { ios, android, notes } : null });
+        await rpc('admin_config_set', { p_key: 'update', p_value: ios || android ? Object.assign({ ios, android, notes }, notes_en.length ? { notes_en } : null) : null });
         done(ios || android ? 'Güncelleme penceresi canlıda' : 'Güncelleme penceresi kapalı'); render();
       }
       else if (t.matches('[data-cfgsave]')) {

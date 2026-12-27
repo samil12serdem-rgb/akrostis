@@ -1,21 +1,27 @@
 /* Harfüzyon — çekirdek mantık (DOM yok). Tarayıcıda window.Core, Node'da globalThis.Core.
  * Veri: root.AKROSTIS_DATA = { tiers: { "1": "ev su ...", ..., "0": "..." }, mains: "kedi masa ...", related: { kedi: [...] } }
  *   tiers: nadirlik kademesi -> boşlukla ayrılmış kök kelimeler. 1 çok yaygın ... 10 çok nadir, 0 = frekansı bilinmiyor.
+ * İngilizce veri (AKROSTIS_DATA_EN, lang: 'en') yüklenirse kurallar İngilizce olur: "house:fgq" kökün çekim kodlarını taşır (SUFFIX),
+ * çekimli kelime kabul edilir ama kökü sayılır. Dil seçimi: js/dil.js.
  */
 (function (root) {
   'use strict';
 
   // ---------- Türkçe harf işlemleri ----------
-  const lower = (s) => String(s).toLocaleLowerCase('tr-TR');
-  const upper = (s) => String(s).toLocaleUpperCase('tr-TR');
+  let EN = false;                  // yüklenen sözlüğün dili (load)
+  const loc = () => (EN ? 'en-US' : 'tr-TR');
+  const lower = (s) => String(s).toLocaleLowerCase(loc());
+  const upper = (s) => String(s).toLocaleUpperCase(loc());
   // Şapkalı harfleri düzleştir; birleşik nokta (i̇) gibi kalıntıları temizle.
-  const normalize = (s) =>
-    lower(String(s).normalize('NFC').trim())
+  // İngilizcede aksanlar düşer (café → cafe); Türkçe klavyeyle yazılan ı da i sayılır.
+  const normalize = (s) => EN
+    ? lower(String(s).trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')).replace(/ı/g, 'i')
+    : lower(String(s).normalize('NFC').trim())
       .replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u')
       .replace(/̇/g, '');
-  const LETTERS_RE = /^[abcçdefgğhıijklmnoöprsştuüvyz]+$/;
+  const LETTERS_RE = /^[abcçdefgğhıijklmnoöprsştuüvyz]+$/, LETTERS_EN = /^[a-z]+$/;
   const firstChar = (w) => (w ? w[0] : ''); // Türkçe harflerin hepsi tek UTF-16 birimi
-  const isTurkishWord = (w) => LETTERS_RE.test(w);
+  const isWord = (w) => (EN ? LETTERS_EN : LETTERS_RE).test(w);
 
   // ---------- Kurallar ----------
   const RULES = {
@@ -34,21 +40,21 @@
     hintMinLetters: 3,       // 2.0.3: ipucunda en az bu kadar harf açılır
     // 2.0.3: ipucu ve pas artık her kelimede yenilenmez, cüzdandan harcanır (js/meta.js START, PLUS).
     // Sonsuz oyunda bir oyunun puanı bu eşikleri geçince cüzdana eklenir; başka yerde ve günlük olarak verilmez.
-    rewards: [{ at: 10000, hint: 1, pass: 0 }, { at: 30000, hint: 0, pass: 1 }, { at: 50000, hint: 1, pass: 1 }],
+    rewards: [{ at: 3000, hint: 1, pass: 0 }, { at: 30000, hint: 0, pass: 1 }, { at: 50000, hint: 1, pass: 1 }], // 2.0.4: ilk ipucu 10.000 yerine 3.000'de
     dailyLengths: [4, 4, 5, 5, 6, 6, 7, 8], // 2.0: günün oyunu 8 kelime, her kelimede bir altın harf
     wordBonusPerLetter: 15, // kelimenin tüm harflerini hatasız bitirince harf başına bonus
     maxStrikes: 3,
-    lifeOnCleanWord: true,  // kusursuz kelime serisi hak geri verir (en fazla maxStrikes)
-    cleanWordsForLife: 3,   // kaç kusursuz kelimede 1 hak
+    lifeOnCleanWord: true,  // kusursuz kelime serisi can geri verir (en fazla maxStrikes)
+    cleanWordsForLife: 3,   // kaç kusursuz kelimede 1 can
     // 2.0: aynı kelimeyi başka oyunlarda tekrar kullanınca nadirlik puanı düşer (Osman'ın kararı: kişisel düşüş).
     reuseStep: 0.1,         // her tekrar ilk nadirlik puanının %10'unu götürür
     reuseFloor: 1 / 3,      // ama ilk puanın üçte birinin altına inmez (150 → 50)
-    timeoutCostsLife: true, // 2.0: süre dolunca oyun bitmez, 1 hak gider (2.0.3: günlükte de)
+    timeoutCostsLife: true, // 2.0: süre dolunca oyun bitmez, 1 can gider (2.0.3: günlükte de)
     // Aşama 14: harf başına süre tablosu [bu tura kadar, saniye] — Osman'ın belirlediği değerler
     timeTable: [[2, 16], [5, 15], [7, 14], [9, 13], [11, 11], [19, 10], [Infinity, 8]],
     timeStart: 16,          // ilk tur harf başına süre (sn)
     hardLetterBonus: 0.6,   // az kelimeli harflere en fazla bu oranda ek süre
-    typoGrace: true,        // sözlükteki bir kelimeye 1 harf uzaktaysa hak yemez, öneri gösterilir
+    typoGrace: true,        // sözlükteki bir kelimeye 1 harf uzaktaysa can yemez, öneri gösterilir
     minMainLen: 3,
     maxMainLen: 8
   };
@@ -61,6 +67,15 @@
   const RANK = new Map();          // ana kelime -> sıklık sırası (0 en yaygın)
   const LETTER_TIME = new Map();   // baş harf -> süre çarpanı (1 … 1+hardLetterBonus)
 
+  const FORMS = new Map();         // İngilizce: çekimli biçim -> kök (houses -> house). Türkçede boş
+  // İngilizce çekim kodları (scripts/en/s5_yaz.py ile aynı)
+  const SUFFIX = {
+    s: (w) => w + 's', e: (w) => w + 'es', i: (w) => w.slice(0, -1) + 'ies',
+    d: (w) => w + 'ed', f: (w) => w + 'd', j: (w) => w.slice(0, -1) + 'ied', k: (w) => w + w.slice(-1) + 'ed',
+    g: (w) => w + 'ing', h: (w) => w.slice(0, -1) + 'ing', l: (w) => w + w.slice(-1) + 'ing',
+    r: (w) => w + 'er', q: (w) => w + 'r', u: (w) => w.slice(0, -1) + 'ier', v: (w) => w + w.slice(-1) + 'er',
+    t: (w) => w + 'est', w: (w) => w + 'st', x: (w) => w.slice(0, -1) + 'iest', z: (w) => w + w.slice(-1) + 'est'
+  };
   const HIDDEN = new Set();        // ekranda kendiliğinden gösterilmeyen kelimeler (scripts/gosterilmeyen.txt)
   const BLOCKED = new Set();       // küfür/argo/cinsellik: yazılsa da kabul edilmez (scripts/yasakli.txt)
   // Sözlükte olmayan ama açıkça küfür/cinsellik kökü taşıyan girişler (çekimli, uydurma yazımlar): hak yemez, kabul de edilmez
@@ -68,7 +83,10 @@
 
   function load(data) {
     REVERSE = null;
-    DICT.clear(); RELATED.clear(); BY_LEN.clear(); RANK.clear(); LETTER_TIME.clear(); HIDDEN.clear(); BLOCKED.clear();
+    EN = !!(data && data.lang === 'en');
+    HARD = new Set(EN ? 'jkquvyz' : 'çöşüjvyz');
+    DAILY_AVOID = new Set((EN ? AVOID_EN : AVOID_TR).split(' '));
+    FORMS.clear(); DICT.clear(); RELATED.clear(); BY_LEN.clear(); RANK.clear(); LETTER_TIME.clear(); HIDDEN.clear(); BLOCKED.clear();
     for (const w of String((data && data.hidden) || '').split(/\s+/)) if (w) HIDDEN.add(normalize(w));
     for (const w of String((data && data.blocked) || '').split(/\s+/)) if (w) { BLOCKED.add(normalize(w)); HIDDEN.add(normalize(w)); }
     const tiers = (data && data.tiers) || {};
@@ -76,9 +94,21 @@
     const order = Object.keys(tiers).map(Number).sort((a, b) => (a === 0) - (b === 0) || a - b);
     for (const t of order) {
       for (const raw of String(tiers[t]).split(/\s+/)) {
+        if (EN) {
+          // veri zaten temiz (küçük harf, a-z): 100 bin kelimede normalize pahalı
+          const i = raw.indexOf(':'), r = i < 0 ? raw : raw.slice(0, i);
+          if (!r || DICT.has(r)) continue;
+          DICT.set(r, t);
+          if (i > 0) for (const c of raw.slice(i + 1)) { const f = SUFFIX[c](r); if (!FORMS.has(f)) FORMS.set(f, r); }
+          continue;
+        }
         const w = normalize(raw);
-        if (w && isTurkishWord(w) && !DICT.has(w)) DICT.set(w, t);
+        if (w && isWord(w) && !DICT.has(w)) DICT.set(w, t);
       }
+    }
+    for (const x of String((data && data.irregular) || '').split(' ')) {
+      const [r, list] = x.split(':');
+      if (list) for (const f of list.split(',')) FORMS.set(f, r);
     }
     MAIN_WORDS = String((data && data.mains) || '').split(/\s+/).map(normalize)
       .filter((w) => w && !w.includes('ğ') && DICT.has(w) && !HIDDEN.has(w) &&
@@ -118,7 +148,7 @@
   const rarityOf = (w) => {
     const t = DICT.get(w);
     if (t === undefined) return null;
-    if (t === 0) return PRODUCTIVE_END.test(w) ? RULES.unknownDerivedRarity : RULES.unknownRarity;
+    if (t === 0) return !EN && PRODUCTIVE_END.test(w) ? RULES.unknownDerivedRarity : RULES.unknownRarity;
     return Math.min(Math.max(t, 1), 10);
   };
   // Nadirlik adı (arayüz ve defter için)
@@ -129,7 +159,8 @@
     { min: 3, key: 'bilinen', name: 'bilinen' },
     { min: 1, key: 'yaygin', name: 'yaygın' }
   ];
-  const rarityLabel = (r) => RARITY_LABELS.find((x) => r >= x.min) || RARITY_LABELS[RARITY_LABELS.length - 1];
+  const LABELS_EN = ['treasure', 'very rare', 'rare', 'familiar', 'common'].map((name, i) => Object.assign({}, RARITY_LABELS[i], { name }));
+  const rarityLabel = (r) => { const L = EN ? LABELS_EN : RARITY_LABELS; return L.find((x) => r >= x.min) || L[L.length - 1]; };
 
   // ---------- Puan ----------
   // Nadirlik ana puandır (dışbükey tablo: nadir kelime yaygının 10-20 katı).
@@ -160,13 +191,15 @@
   // ---------- Yazım hatası yakını ----------
   // w'ye tek düzenleme (silme, ekleme, değiştirme, yer değiştirme) uzaklıktaki sözlük kelimesi.
   // Baş harf korunur (aynı harfle başlamalı). En yaygın (kademesi en küçük) aday döner.
-  const ALPHA = 'abcçdefgğhıijklmnoöprsştuüvyz';
+  const ALPHA_TR = 'abcçdefgğhıijklmnoöprsştuüvyz', ALPHA_EN = 'abcdefghijklmnopqrstuvwxyz';
   function nearestWord(w, letter, main, used) {
     if (w.length < 3) return null;
     let best = null, bestTier = 99;
+    const ALPHA = EN ? ALPHA_EN : ALPHA_TR;
     const consider = (c) => {
-      if (c[0] !== letter || c === main || (used && used.has(c)) || HIDDEN.has(c)) return;
-      const t = DICT.get(c);
+      const r = keyOf(c);
+      if (c[0] !== letter || r === main || (used && used.has(r)) || HIDDEN.has(r)) return;
+      const t = DICT.get(r);
       if (t === undefined) return;
       const rank = t === 0 ? 11 : t;
       if (rank < bestTier) { best = c; bestTier = rank; }
@@ -186,6 +219,7 @@
   // ---------- Çekimli form → kök ----------
   // Puan verilmez ama hak da yenmez: oyuncuya kökü yazması söylenir. Kuyruk Türkçe çekim eki
   // kalıbına uymalı (uydurma kelimeler hak yemeye devam etsin diye).
+  // (Yalnız Türkçe; İngilizcede çekimli biçimler FORMS ile kabul edilir.)
   const NOUN_TAIL = new RegExp('^(?:l[ae]r)?(?:[ıiuü]m[ıiuü]z|[ıiuü]n[ıiuü]z|s[ıiuü]|[ıiuü]m|[ıiuü]n|[ıiuü]|m|n|l[ae]r[ıi])?' +
     '(?:n?d[ae]n|n?t[ae]n|n?d[ae]|n?t[ae]|[yn]?[ae]|[yn]?[ıiuü]|n[ıiuü]n|[ıiuü]n|y?l[ae]|c[ae]|ç[ae]|d[ae]ki|t[ae]ki|ki)?' +
     '(?:d[ıiuü]r|t[ıiuü]r|y?d[ıiuü]|y?m[ıiuü]ş|s[ıiuü]n|y[ıiuü]m|y[ıiuü]z|s[ıiuü]n[ıiuü]z)?$');
@@ -200,6 +234,7 @@
   const SOFT = { b: 'p', c: 'ç', d: 't', ğ: 'k', g: 'k' };
   // Önce isim kökü (en uzun), yoksa fiil (mastar) aranır: ağaçlar → ağaç (ağaçlamak değil)
   function rootOf(w) {
+    if (EN) return null;           // geçerli çekimler zaten kabul edilir (FORMS)
     let verb = null;
     for (let L = w.length - 1; L >= 2; L--) {
       const p = w.slice(0, L), tail = w.slice(L);
@@ -222,22 +257,34 @@
   }
 
   // ---------- Yasaklı kelimeler ----------
-  const isBlocked = (w) => BLOCKED.has(w) || (!DICT.has(w) && BLOCKED_STEM.test(w));
+  const isBlocked = (w) => {
+    if (BLOCKED.has(keyOf(w)) || BLOCKED.has(w)) return true;
+    if (DICT.has(w) || FORMS.has(w)) return false;
+    if (!EN) return BLOCKED_STEM.test(w);
+    // sözlükte olmayan yasaklı kelimenin çekimi: hak yemez, kabul de edilmez
+    const m = w.match(/^(.{3,}?)(?:s|es|ed|d|er|r|ers|rs|ing|y|ies)$/);
+    return !!m && [m[1], m[1] + 'e', m[1] + 'y', m[1].replace(/(.)\1$/, '$1')].some((x) => BLOCKED.has(x));
+  };
 
   const isHidden = (w) => HIDDEN.has(w); // oyunun kendiliğinden göstermediği kelime (ipucu, öneri, bot)
 
+  /** Oyunda sayılan biçim: İngilizcede çekimli kelimenin kökü (kendisi sözlükteyse kendisi), Türkçede kelimenin kendisi */
+  function keyOf(w) { return DICT.has(w) ? w : FORMS.get(w) || w; }
+
   // ---------- Doğrulama ----------
+  // word: sayılan kelime (Defter, tekrar denetimi, sunucu). shown: oyuncunun yazdığı biçim (ekranda bu görünür).
   // strike: true → hata hakkı yer. Yazım/kural hataları (harf, tekrar, ana kelime) hak yemez.
   function validate(input, { letter, main, used }) {
     const w = normalize(input);
     if (!w) return { ok: false, reason: 'empty', strike: false };
-    if (!isTurkishWord(w)) return { ok: false, reason: 'chars', strike: false, word: w };
+    if (!isWord(w)) return { ok: false, reason: 'chars', strike: false, word: w };
     if (firstChar(w) !== letter) return { ok: false, reason: 'letter', strike: false, word: w };
-    if (w === main) return { ok: false, reason: 'main', strike: false, word: w };
-    if (used && used.has(w)) return { ok: false, reason: 'used', strike: false, word: w };
+    const key = keyOf(w);
+    if (key === main) return { ok: false, reason: 'main', strike: false, word: w };
+    if (used && used.has(key)) return { ok: false, reason: 'used', strike: false, word: w };
     if (w.length < 2) return { ok: false, reason: 'short', strike: false, word: w };
     if (isBlocked(w)) return { ok: false, reason: 'blocked', strike: false, word: w };
-    if (!DICT.has(w)) {
+    if (!DICT.has(key)) {
       const root = rootOf(w);
       if (root && BLOCKED.has(root)) return { ok: false, reason: 'blocked', strike: false, word: w };
       const near = RULES.typoGrace ? nearestWord(w, letter, main, used) : null;
@@ -249,11 +296,11 @@
       if (root) return { ok: false, reason: 'inflected', strike: false, word: w, suggestion: root };
       return { ok: false, reason: 'unknown', strike: true, word: w };
     }
-    return { ok: true, word: w, rarity: rarityOf(w), related: isRelated(main, w) };
+    return { ok: true, word: key, shown: w, rarity: rarityOf(key), related: isRelated(main, key) };
   }
 
   // ---------- Zorluk ----------
-  const HARD = new Set([...'çöşüjvyz']);
+  let HARD = new Set();            // load(): dile göre
   const hardCount = (w) => { let n = 0; for (const c of w) if (HARD.has(c)) n++; return n; };
   // Tur numarasına (0'dan) göre ana kelime uzunluk aralığı. Aşama 12: her turda değil, kademe kademe uzar;
   // en uzun 7-8 harf (süre de kısaldığı için daha uzunu insan için yorucu).
@@ -318,9 +365,11 @@
   const dayKey = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   // Herkese aynı: tarih tohumuyla 5 yaygın ana kelime ve altın harf yerleri
   // 2.0: herkesin günü bu kelimelerle açılmasın (Günün Akrostişi neşeli kalsın); admin paneli ileride elle değiştirebilecek
-  const DAILY_AVOID = new Set('afet savaş kaza deprem yangın sel hastalık hasta mezar silah bomba kurşun kan yara ağrı acı kavga hapis cezaevi zehir virüs mikrop kanser tabut düşman ordu asker tank füze'.split(' '));
+  let DAILY_AVOID = new Set();     // load(): dile göre
+  const AVOID_TR = 'afet savaş kaza deprem yangın sel hastalık hasta mezar silah bomba kurşun kan yara ağrı acı kavga hapis cezaevi zehir virüs mikrop kanser tabut düşman ordu asker tank füze';
+  const AVOID_EN = 'war battle crash quake earthquake fire flood disease sick illness grave weapon bomb bullet lead blood wound pain ache fight prison jail poison virus germ cancer coffin enemy army soldier tank missile gun rifle knife death dead die kill murder crime victim funeral corpse plague slave terror hurt injury tumor abuse';
   function dailyPlan(key) {
-    const rng = rngFor('akrostis:' + key);
+    const rng = rngFor((EN ? 'akrostis:en:' : 'akrostis:') + key);
     const words = [], gold = [];
     for (const L of RULES.dailyLengths) {
       const pool = (BY_LEN.get(L) || []).filter((w) => RANK.get(w) < 1500 && !words.includes(w) && !DAILY_AVOID.has(w));
@@ -393,11 +442,12 @@
   }
 
   const api = {
-    lower, upper, normalize, firstChar, isTurkishWord, RULES, DICT, RELATED, MAIN_WORDS,
+    lower, upper, normalize, firstChar, isWord, keyOf, FORMS, get lang() { return EN ? 'en' : 'tr'; }, RULES, DICT, RELATED, MAIN_WORDS,
     load, isRelated, isBlocked, isHidden, BLOCKED, nearestWord, rootOf, rarityOf, rarityLabel, rarityPoints, reusedPoints, comboMult, speedPoints, scoreWord, validate,
     dayKey, rngFor, dailyPlan, hintFor, hintLetters, cluesFor, goldIndex,
     hardCount, lengthRange, secondsPerLetter, baseSeconds, letterFactor, pickMain, levelOf, rankLimit, RANK
   };
   root.Core = api;
-  if (root.AKROSTIS_DATA) load(root.AKROSTIS_DATA);
+  const DATA = root.AKROSTIS_DATA || root.AKROSTIS_DATA_EN;
+  if (DATA) load(DATA);
 })(typeof window !== 'undefined' ? window : globalThis);
