@@ -1,0 +1,5 @@
+/* Yalnız web sürümü (js/web.js): uygulamada olan bölümler gizli */
+#notifBtn, #goalBtn, #v2Rights, #v2Hidden, #v2AdPrivacy, #startScreen .newtag, #profCard .prov, #profCard .pfoot > div:nth-child(3) { display: none !important; }
+#profCard .pfoot { grid-template-columns: 1fr 1fr; }
+.webget { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; text-decoration: none; }
+#meGrid #v2Titles, #meGrid #v2Book { grid-column: auto; }

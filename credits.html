@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4EEE3">
+<title>Letter Fusion · Credits</title>
+<meta name="claude:search" content="Open sources and licenses used in the word game Letter Fusion.">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="fonts/font.css?v=29">
+<style>
+  :root { --cream: #FBF5EA; --ink: #2B1748; --ink-2: rgba(43, 23, 72, .68); --line: rgba(43, 23, 72, .10); --accent: #6D28D9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 17px/1.55 'Grandstander', ui-rounded, ui-sans-serif, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 640px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 22px max(40px, env(safe-area-inset-bottom)); }
+  h1 { font-size: 34px; font-weight: 600; margin: 0 0 6px; color: #4C1D95; }
+  h2 { font-size: 19px; font-weight: 600; margin: 30px 0 8px; }
+  p, li { color: var(--ink-2); }
+  ul { padding: 0; list-style: none; margin: 0; }
+  li { padding: 12px 0; border-top: 1px solid var(--line); }
+  li b { color: var(--ink); font-weight: 600; display: block; }
+  a { color: var(--accent); text-underline-offset: 3px; overflow-wrap: anywhere; }
+  a:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 14px; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" id="backLink" href="index.html">← Back to the game</a>
+  <script>if (location.hash === '#profil') { var b = document.getElementById('backLink'); b.href = 'index.html#profil'; b.textContent = '← Back to profile'; }</script>
+  <h1>Credits</h1>
+  <p>The English dictionary, rarity levels and related words of Letter Fusion are compiled from open sources. The game also works offline; it only connects to the internet for signing in, the leaderboard, Letter Rooms, ads and word meanings.</p>
+
+  <h2>Dictionary</h2>
+  <ul>
+    <li><b>SCOWL</b> 2020.12.07 (Spell Checker Oriented Word Lists) · Copyright 2000-2018 by Kevin Atkinson · <a href="http://wordlist.aspell.net">wordlist.aspell.net</a> · <a href="data/scowl-copyright.txt">full copyright and permission notice</a></li>
+    <li><b>LDNOOBW</b> English list, used to keep offensive words out · CC BY 4.0 · <a href="https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words">github.com/LDNOOBW</a></li>
+    <li><b>Wiktionary</b> · CC BY-SA 4.0 · <a href="https://en.wiktionary.org">en.wiktionary.org</a> · word meanings are loaded from Wiktionary when you open a word; it was also used to check that words exist</li>
+  </ul>
+
+  <h2>Rarity (word frequency)</h2>
+  <ul>
+    <li><b>wordfreq</b> 3.1.1 (Robyn Speer) · data CC BY-SA 4.0 · <a href="https://github.com/rspeer/wordfreq">github.com/rspeer/wordfreq</a><br>Includes data from the SUBTLEX word lists (Marc Brysbaert and colleagues), Google Books Ngrams, Wikipedia, the Leeds Internet Corpus, OpenSubtitles and other sources listed by wordfreq.</li>
+    <li><b>FrequencyWords</b> (Hermit Dave, OpenSubtitles 2018) · CC BY-SA 4.0 · <a href="https://github.com/hermitdave/FrequencyWords">github.com/hermitdave/FrequencyWords</a></li>
+    <li><b>Wordbank</b> English CDI (words children know, familiarity) · CC BY 4.0 · <a href="https://wordbank.stanford.edu">wordbank.stanford.edu</a><br>Frank, M. C. et al. (2017): Wordbank: an open repository for developmental vocabulary data. Journal of Child Language.</li>
+  </ul>
+
+  <h2>Related words</h2>
+  <ul>
+    <li><b>Open English WordNet</b> 2025 · CC BY 4.0 · <a href="https://en-word.net">en-word.net</a></li>
+    <li>Derived from <b>WordNet</b> · Copyright Princeton University · <a href="https://wordnet.princeton.edu">wordnet.princeton.edu</a> · <a href="https://wordnet.princeton.edu/license-and-commercial-use">license</a></li>
+  </ul>
+
+  <h2>Font</h2>
+  <ul>
+    <li><b>Grandstander</b> (Etcetera Type Co) · SIL Open Font License 1.1 · <a href="fonts/OFL.txt">license text</a></li>
+  </ul>
+
+  <h2>Server</h2>
+  <ul>
+    <li><b>Supabase</b> · sign-in and leaderboard · <a href="privacy.html">privacy policy</a></li>
+  </ul>
+
+  <h2>License</h2>
+  <p>The game's dictionary file (<code>data/dict-en.js</code>) is an adapted work: the sources above were combined, filtered and sorted into rarity levels. It is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The sources of the Turkish version are on the <a href="kaynaklar.html">Kaynaklar</a> page.</p>
+
+</main>
+</body>
+</html>
