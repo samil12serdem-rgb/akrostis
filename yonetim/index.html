@@ -1293,7 +1293,7 @@
   let curPlayer = null;
   // Oyuncu ayrıntısı: sekmeli. Kelimeler ayrı çağrıyla gelir (sunucu eskiyse yalnız o sekmeler uyarı gösterir).
   const PTABS = [['genel', 'Genel', 'user'], ['oyunlar', 'Oyunlar', 'gamepad'], ['kelimeler', 'Kelimeler', 'letters'], ['mesaj', 'Bildirim', 'bell'], ['yonet', 'Yönetim', 'sliders']];
-  const ACTS = { oyuncu: 'Profil değişikliği', kisisel_bildirim: 'Kişiye özel bildirim', puan_sil: 'Oyun silindi', puan_hepsi_sil: 'Bütün puanlar silindi', harfuzyon_plus: 'Harfüzyon+', duyuru: 'Toplu bildirim', ayar: 'Uygulama ayarı', kelime_sil: 'Kelime çıkarıldı', kelime_kademe: 'Kelime kademesi', kelime_geri_al: 'Kelime geri alındı', kelime_toplu: 'Toplu kelime', sozluk_yukle: 'Sözlük yüklendi', oneri_onay: 'Öneri onaylandı', oneri_ret: 'Öneri reddedildi',
+  const ACTS = { oyuncu: 'Profil değişikliği', kisisel_bildirim: 'Kişiye özel bildirim', puan_sil: 'Oyun silindi', puan_hepsi_sil: 'Bütün puanlar silindi', harfuzyon_plus: 'Harfüzyon+', dil_hakki: 'Dil hakkı', duyuru: 'Toplu bildirim', ayar: 'Uygulama ayarı', kelime_sil: 'Kelime çıkarıldı', kelime_kademe: 'Kelime kademesi', kelime_geri_al: 'Kelime geri alındı', kelime_toplu: 'Toplu kelime', sozluk_yukle: 'Sözlük yüklendi', oneri_onay: 'Öneri onaylandı', oneri_ret: 'Öneri reddedildi',
     gonderi_ekle: 'Gönderi eklendi', gonderi_degistir: 'Gönderi değişti', gonderi_sil: 'Gönderi silindi', gonderi_ayar: 'Gönderi ayarı', yorum_cevap: 'Yorum cevabı', yorum_karar: 'Yorum kararı', yorum_otomatik: 'Otomatik cevap' };
   function actText(a, d) {
     if (d == null || typeof d !== 'object') return d == null ? '' : esc(String(d));
@@ -1307,6 +1307,7 @@
     if (d.clear_reports) o.push('Bildirimler temizlendi');
     if (d.title) o.push(d.title + (d.body ? ' · ' + d.body : ''));
     if ('ay' in d) o.push(d.ay === null ? 'Süresiz verildi' : d.ay ? d.ay + ' ay verildi' : 'Kapatıldı');
+    if ('hak' in d) o.push(d.hak ? d.hak + ' hak verildi' : 'Verilen haklar geri alındı');
     if ('tier' in d) o.push(d.tier == null ? 'sözlükten çıktı' : 'kademe ' + d.tier);
     if ('n' in d) o.push(fmt(d.n) + (a === 'duyuru' ? ' oyuncu' : /^puan/.test(a) ? ' oyun' : ' kelime'));
     return o.length ? esc(o.join(' · ')) : a === 'puan_sil' ? '' : '<code>' + esc(JSON.stringify(d)) + '</code>';
@@ -1371,6 +1372,8 @@
           '<div class="row" style="margin:0">' + (p.avatar ? '<button class="btn ghost" data-pav>Fotoğrafı kaldır</button>' : '') + (p.hidden ? '<button class="btn ok" data-punhide>Gizlemeyi kaldır</button>' : '<button class="btn ghost" data-phide>Gizle</button>') + '<span class="help" style="margin:0">Gizlenen oyuncu uygulamada "Oyuncu" adıyla, fotoğrafsız görünür.</span></div></div>' +
         '<div class="card"><h2>Harfüzyon+</h2>' + (p.plus_until === undefined ? '<p class="help" style="margin:0">Sunucuda <code>supabase/v2-0-3.sql</code> çalıştırılınca buradan üyelik verebilirsin.</p>' :
           '<p class="help">' + (plus ? (forever ? 'Üyelik <b>süresiz</b> açık.' : 'Üyelik açık, <b>' + day(p.plus_until) + '</b> tarihinde bitiyor.') : 'Üyeliği yok. Buradan ücretsiz verebilirsin (yarışma ödülü, telafi gibi).') + '</p><div class="row" style="margin:0">' + (forever ? '' : '<button class="btn" data-pplus="">Süresiz ver</button><button class="btn ghost" data-pplus="1">1 ay ' + (plus ? 'uzat' : 'ver') + '</button>') + (plus ? '<button class="btn bad" data-pplus="0">Üyeliği kapat</button>' : '') + '</div>') + '</div>' +
+        '<div class="card"><h2>Dil hakkı</h2>' + (p.lang_extra === undefined ? '<p class="help" style="margin:0">Sunucuda <code>supabase/v2-dil-hakki.sql</code> çalıştırılınca buradan hak verebilirsin.</p>' :
+          '<p class="help">' + (p.lang_extra ? 'Kalan ek hakkı: <b>' + p.lang_extra + '</b>.' : 'Ek hakkı yok.') + ' Aylık 3 hakkı bitince kullanır.</p><div class="row" style="margin:0"><button class="btn" data-plang="1">1 hak ver</button><button class="btn ghost" data-plang="3">3 hak ver</button>' + (p.lang_extra ? '<button class="btn bad" data-plang="0">Geri al</button>' : '') + '</div>') + '</div>' +
         '<div class="card"><h2>Oyuncu bildirimleri</h2>' + table(['Bildiren', 'Neden', 'Tarih'], d.reports_on.map((r) => '<tr><td>' + esc(r.by) + '</td><td class="why">' + esc(r.reason) + '</td><td>' + when(r.at) + '</td></tr>'), 'Kimse bu oyuncuyu bildirmemiş.') +
           (d.reports_on.length ? '<div class="foot"><button class="btn ghost" data-pclear>Bildirimleri temizle</button></div>' : '') + '</div>' +
         '<div class="card danger"><h2>Yasaklama ve silme</h2><p class="help">Yasaklı oyuncu puan gönderemez ve sıralamada görünmez; oynamaya devam edebilir.</p><div class="row">' +
@@ -1407,6 +1410,7 @@
     if (t.dataset.pt) { st.ptab = t.dataset.pt; paintPlayer(); $('dbody').scrollTop = 0; return; }
     try {
       if (t.matches('[data-pplus]')) { const m = t.dataset.pplus === '' ? null : +t.dataset.pplus; if (!confirm(m !== 0 ? 'Bu oyuncuya ' + (m === null ? 'süresiz' : m + ' ay') + ' Harfüzyon+ verilsin mi?' : 'Harfüzyon+ üyeliği şimdi kapatılsın mı?')) return; await rpc('admin_plus_set', { p_user: curPlayer, p_months: m }); done(m !== 0 ? 'Üyelik verildi' : 'Üyelik kapatıldı'); openPlayer(curPlayer); }
+      else if (t.matches('[data-plang]')) { const n = +t.dataset.plang; if (!n && !confirm('Kullanmadığı ek dil hakları geri alınsın mı?')) return; t.disabled = true; await rpc('admin_lang_grant', { p_user: curPlayer, p_n: n }); done(n ? n + ' dil hakkı verildi' : 'Ek haklar geri alındı'); openPlayer(curPlayer); }
       else if (t.matches('[data-pname]')) { const n = $('pn').value.trim(); if (n.length < 2) return; await pup({ name: n }, 'Ad değişti'); }
       else if (t.matches('[data-pav]')) { if (confirm('Fotoğraf kaldırılsın mı?')) await pup({ clear_avatar: true }, 'Fotoğraf kaldırıldı'); }
       else if (t.matches('[data-phide]')) await pup({ hidden: true }, 'Gizlendi');
