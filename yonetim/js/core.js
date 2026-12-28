@@ -27,6 +27,7 @@
   const RULES = {
     // Puan — bkz. scoreWord ve docs/PUANLAMA.md
     rarityTable: [0, 10, 14, 20, 30, 45, 65, 90, 120, 160, 200], // kademe 1..10 → nadirlik puanı
+    rarityTableEn: [0, 10, 20, 30, 45, 65, 90, 120, 120, 160, 160], // İngilizce daha cömert: orta kademeler bir basamak yukarıda, tavan 160 (sunucu: word_cap)
     unknownRarity: 8,        // derlemlerde hiç geçmeyen sözlük kelimesi
     unknownDerivedRarity: 5, // …ama fiilden kolay türetilmiş (-ma, -ış) ise
     relatedBonus: 30,        // ana kelimeyle anlam ilişkisi (KeNet / eş anlamlılar)
@@ -165,7 +166,7 @@
   // ---------- Puan ----------
   // Nadirlik ana puandır (dışbükey tablo: nadir kelime yaygının 10-20 katı).
   // Seri çarpanı sadece nadirlik + akrabaya uygulanır; hız küçük bir ektir. Altın harf hepsini ×2 yapar.
-  const rarityPoints = (r) => RULES.rarityTable[Math.min(Math.max(Math.round(r), 1), 10)];
+  const rarityPoints = (r) => (EN ? RULES.rarityTableEn : RULES.rarityTable)[Math.min(Math.max(Math.round(r), 1), 10)];
   const comboMult = (streak) => 1 + RULES.comboStep * Math.min(Math.max(streak, 0), RULES.comboCap);
   const speedPoints = (sec) => {
     const x = 1 - Math.max(0, sec - RULES.speedGrace) / RULES.speedWindow;
