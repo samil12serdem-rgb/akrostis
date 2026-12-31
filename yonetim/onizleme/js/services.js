@@ -7,10 +7,12 @@
  */
 (function (root) {
   'use strict';
+  const tx = (typeof window !== 'undefined' && window.tx) || Object.assign((tr) => tr, { n: (n, w) => n + ' ' + w });   // js/dil.js
 
   // ---------- Yerel hatırlatıcı planı (DOM yok, test edilebilir) ----------
-  const ID = { daily: 101, streak: 102, title: 103, back3: 104, back7: 105 };
-  const PRIORITY = ['streak', 'daily', 'title', 'back3', 'back7'];
+  const ID = { daily: 101, streak: 102, title: 103, back3: 104, back7: 105, word: 106 }, ENDED = 130;
+  const PRIORITY = ['streak', 'daily', 'title', 'word', 'back3', 'back7'];
+  const WORD_GAP = 4;   // kelime önerisi en az 4 günde bir: haftada en çok 2
   const QUIET_FROM = 22, QUIET_TO = 9;
 
   function at(base, dayOffset, h, m) {
@@ -21,11 +23,11 @@
   }
   const dayOf = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   const quiet = (ms) => { const h = new Date(ms).getHours(); return h >= QUIET_FROM || h < QUIET_TO; };
-  const fmt = (n) => Math.round(n).toLocaleString('tr-TR');
+  const fmt = (n) => Math.round(n).toLocaleString(((root.Dil && root.Dil.loc) || 'tr-TR'));
 
   /**
    * s.hour: oyuncunun genelde oynadığı saat (usualHour; yoksa null)
-   * s: { now, playedToday, streak, playedDailyRecently, xp, title: {next, toNext, progress, nextXp} }
+   * s: { now, playedToday, streak, playedDailyRecently, xp, title: {next, toNext, progress, nextXp}, word: { w, title, text }, wordLast: son önerinin zamanı }
    * Uygulama arka plana geçtiğinde yeniden kurulur; böylece "3 gün oynamadın" ancak gerçekten oynamayınca çalar.
    */
   function plan(s) {
@@ -36,21 +38,26 @@
     if (s.playedDailyRecently) {
       const today = at(now, 0, dh, dm);
       const when = !s.playedToday && today > now ? today : at(now, 1, dh, dm);
-      out.push({ key: 'daily', at: when, title: '📅 Günün Akrostişi hazır', body: 'Herkese aynı 8 kelime. Bugün sıralamada nerede olacaksın?', extra: { go: 'daily' } });
+      out.push({ key: 'daily', at: when, title: tx('📅 Günün Akrostişi hazır', '📅 The Daily Acrostic is ready'), body: tx('Herkese aynı 8 kelime. Bugün sıralamada nerede olacaksın?', 'The same 8 words for everyone. Where will you rank today?'), extra: { go: 'daily' } });
     }
     // Seri: 20.00. Bugün oynamadıysa bugün; oynadıysa yarın akşam (seri yarın da sürsün diye)
     if (s.streak >= 3 && !s.playedToday && at(now, 0, 20, 0) > now) {
-      out.push({ key: 'streak', at: at(now, 0, 20, 0), title: '🔥 ' + s.streak + ' günlük serin bozulmasın', body: "Günün Akrostişi'ni oynamadın. Gece yarısına 4 saat kaldı.", extra: { go: 'daily' } });
+      out.push({ key: 'streak', at: at(now, 0, 20, 0), title: tx('🔥 ' + s.streak + ' günlük serin bozulmasın', '🔥 Keep your ' + s.streak + '-day streak alive'), body: tx('Günün Akrostişi\'ni oynamadın. Gece yarısına 4 saat kaldı.', 'You haven\'t played the Daily Acrostic. 4 hours left until midnight.'), extra: { go: 'daily' } });
     } else if (s.streak >= 2 && s.playedToday) {
-      out.push({ key: 'streak', at: at(now, 1, 20, 0), title: '🔥 ' + (s.streak + 1) + '. gün seni bekliyor', body: "Günün Akrostişi'ni oyna, serin sürsün.", extra: { go: 'daily' } });
+      out.push({ key: 'streak', at: at(now, 1, 20, 0), title: tx('🔥 ' + (s.streak + 1) + '. gün seni bekliyor', '🔥 Day ' + (s.streak + 1) + ' is waiting for you'), body: tx('Günün Akrostişi\'ni oyna, serin sürsün.', 'Play the Daily Acrostic to keep your streak going.'), extra: { go: 'daily' } });
     }
     // Unvana az kaldı: kalan puan, basamağın %10'undan az → yarın 18.00
     if (s.title && s.title.next && s.title.progress >= 0.9) {
-      out.push({ key: 'title', at: at(now, 1, 18, 0), title: '⭐ ' + s.title.next + ' unvanına ' + fmt(s.title.toNext) + ' puan kaldı', body: 'Bir oyun yetebilir.', extra: { go: 'home' } });
+      out.push({ key: 'title', at: at(now, 1, 18, 0), title: tx('⭐ ' + s.title.next + ' unvanına ' + fmt(s.title.toNext) + ' puan kaldı', '⭐ ' + tx.n(s.title.toNext, 'point') + ' to the title ' + s.title.next), body: tx('Bir oyun yetebilir.', 'One game could do it.'), extra: { go: 'home' } });
+    }
+    // Kelime önerisi (2.0.4: ana ekrandaki kartın yerine): öğleden sonra, son öneriden en az 4 gün sonra
+    if (s.word) {
+      let d = 0; while (at(now, d, 17, 30) <= now + 60000 || at(now, d, 17, 30) < (s.wordLast || 0) + WORD_GAP * 864e5 - 36e5) d++;
+      out.push({ key: 'word', at: at(now, d, 17, 30), title: s.word.title, body: s.word.text, extra: { word: s.word.w } });
     }
     // Geri çağırma: 3 ve 7 gün sonra 19.30 (uygulama her kapanışta yeniden kurar)
-    out.push({ key: 'back3', at: at(now, 3, bh, bm), title: '🔤 Harfler seni özledi', body: 'Bugün bir oyun: belki defterine yeni bir hazine kelime girer.', extra: { go: 'home' } });
-    out.push({ key: 'back7', at: at(now, 7, bh, bm), title: '🧭 Kâşif olacak kelimeler var', body: 'Henüz kimsenin bulmadığı kelimeler duruyor. İlk sen bul!', extra: { go: 'home' } });
+    out.push({ key: 'back3', at: at(now, 3, bh, bm), title: tx('🔤 Harfler seni özledi', '🔤 The letters miss you'), body: tx('Bugün bir oyun: belki defterine yeni bir hazine kelime girer.', 'One game today could add a new treasure word to your Word Book.'), extra: { go: 'home' } });
+    out.push({ key: 'back7', at: at(now, 7, bh, bm), title: tx('🧭 Kâşif olacak kelimeler var', '🧭 Words are waiting to be discovered'), body: tx('Henüz kimsenin bulmadığı kelimeler duruyor. İlk sen bul!', 'There are words nobody has found yet. Be the first!'), extra: { go: 'home' } });
     // Günlük hatırlatma seri uyarısına 3 saatten yakınsa ikisi aynı şeyi söyler: seri kalır
     const st = out.find((n) => n.key === 'streak'), di = out.findIndex((n) => n.key === 'daily');
     if (st && di >= 0 && Math.abs(out[di].at - st.at) < 3 * 36e5) out.splice(di, 1);
@@ -95,11 +102,18 @@
 
   /** Gönderilecek kelime olayları: son gönderimden sonrakiler, en çok 200 */
   function pendingEvents(all, sentUntil) {
+    // İngilizce kelime olayı lang: 'en' taşır; sunucu ayrı sayar (supabase/v2-dil.sql)
     return all.filter((e) => (e.type === 'word' || e.type === 'error') && e.t > (sentUntil || 0)).slice(0, 200);
   }
 
-  /** Mağaza puanlama penceresi: n. oyundan sonra bir kez (Apple yılda en çok 3 kez gösterir, kendisi karar verir) */
-  function shouldAskReview(games, asked, after, happy) { return !asked && !!happy && games >= (after || 3); }
+  /** Mağaza puanlama penceresi: n. oyundan sonra, güzel biten bir oyunun ardından. 2.1: 4 ay ve 20 oyun geçince yeniden sorulur
+   *  (Apple yılda en çok 3 kez gösterir, puan vermiş olana hiç göstermez). asked: { t: ne zaman, g: kaçıncı oyunda } */
+  const REVIEW_AGAIN = { days: 120, games: 20 };
+  function shouldAskReview(games, asked, after, happy, now) {
+    if (!happy || games < (after || 3)) return false;
+    if (!asked) return true;
+    return !!asked.t && now - asked.t >= REVIEW_AGAIN.days * 864e5 && games - (asked.g || 0) >= REVIEW_AGAIN.games;
+  }
 
   root.Services = { plan, usualHour, addHour, applyOverrides, pendingEvents, quiet, shouldAskReview };
   if (typeof document === 'undefined') return;
@@ -115,7 +129,7 @@
   // push: true (iki platform) ya da { ios, android }. Android, Firebase dosyası (google-services.json) olmadan açılırsa çöker.
   const pushOn = CFG.push === true || !!(CFG.push && native && CFG.push[CAP.getPlatform()] === true);
   const PN = native && pushOn ? plug('PushNotifications') : null;
-  const K = { hours: 'harfuzyon.hours', words: 'harfuzyon.consent.words', wordsAsked: 'harfuzyon.consent.asked', live: 'harfuzyon.live', review: 'harfuzyon.review.asked', on: 'harfuzyon.push.on', asked: 'harfuzyon.push.asked', token: 'harfuzyon.push.token', sent: 'harfuzyon.events.sent', ov: 'harfuzyon.dictOv' };
+  const K = { hours: 'harfuzyon.hours', words: 'harfuzyon.consent.words', wordsAsked: 'harfuzyon.consent.asked', live: 'harfuzyon.live', review: 'harfuzyon.review.asked', on: 'harfuzyon.push.on', asked: 'harfuzyon.push.askver', word: 'harfuzyon.push.word', token: 'harfuzyon.push.token', sent: 'harfuzyon.events.sent', ov: 'harfuzyon.dictOv' + (root.Dil && root.Dil.en ? '.en' : '') };
   const store = G.store;
 
   // 1) Bildirim izni ve yerel hatırlatıcılar
@@ -124,6 +138,8 @@
     if (!LN) return false;
     try { return (await LN.checkPermissions()).display === 'granted'; } catch (e) { return false; }
   }
+  /** Son kelime önerisinin gittiği an: kurulmuş olanın saati geçtiyse gitmiştir */
+  const wordLast = () => { const w = store.get(K.word, null) || {}; return w.next && w.next <= Date.now() ? w.next : w.last || 0; };
   async function reschedule() {
     if (!LN || !wanted()) return;
     try {
@@ -137,7 +153,8 @@
       const results = M && M.profile.daily ? Object.keys(M.profile.daily.results || {}) : [];
       const recent = results.some((k) => (Date.parse(today) - Date.parse(k)) / 864e5 <= 3);
       const t = M ? M.titleOf(M.profile.xp) : null;
-      const list = plan({ now: Date.now(), playedToday: !!ds.played, streak: ds.streak || 0, playedDailyRecently: recent, xp: M ? M.profile.xp : 0, title: t, hour: usualHour(store.get(K.hours, null)) });
+      const list = plan({ now: Date.now(), playedToday: !!ds.played, streak: ds.streak || 0, playedDailyRecently: recent, xp: M ? M.profile.xp : 0, title: t, hour: usualHour(store.get(K.hours, null)), word: M && root.Kisisel ? root.Kisisel.wordTip(M.profile, C, Date.now()) : null, wordLast: wordLast() });
+      const wd = list.find((n) => n.key === 'word'); store.set(K.word, { last: wordLast(), next: wd ? wd.at : 0 });
       if (list.length) {
         await LN.schedule({ notifications: list.map((n) => ({ id: n.id, title: n.title, body: n.body, schedule: { at: new Date(n.at), allowWhileIdle: true }, extra: n.extra })) });
       }
@@ -175,8 +192,10 @@
   function route(extra) {
     if (!extra) return;
     if (root.V2) root.V2.closeAll();
+    if (extra.word && root.V2 && C.DICT && C.DICT.has(extra.word)) { if (!G.playing()) G.toMenu(); root.V2.wordCard(extra.word); return; }
     if (extra.room && root.Rooms) { root.Rooms.openHistoryItem(extra.room, { home: true }); return; }
     G.toMenu();
+    if (extra.duel && root.Duello) { root.Duello.join(extra.duel); return; }
     if (extra.go === 'daily') { const b = document.getElementById('dailyBtn'); if (b && !b.disabled) setTimeout(() => b.click(), 300); }
   }
   if (LN) {
@@ -197,7 +216,7 @@
         });
         PN.addListener('pushNotificationReceived', (n) => {
           // uygulama açıkken gelen bildirim: 🔔'ye düşer
-          if (root.V2 && n) root.V2.Notifs.add({ icon: '🔔', title: n.title || 'Harfüzyon', text: n.body || '', room: n.data && n.data.room });
+          if (root.V2 && n) root.V2.Notifs.add({ icon: '🔔', title: n.title || tx('Harfüzyon', 'Letter Fusion'), text: n.body || '', room: n.data && n.data.room, duel: n.data && n.data.duel });
         });
         PN.addListener('pushNotificationActionPerformed', (a) => route(a && a.notification && a.notification.data));
       }
@@ -213,7 +232,7 @@
   if (O && O.onChange) O.onChange((u) => { if (u) registerRemote(); });
 
   // 3) Ayarlar: "Bildirimler" anahtarı (Ses efektlerinin altında). Telefonun gerçek izin durumu da yazılır.
-  const NOTE_ON = 'Günün Akrostişi, seri ve oda sonuçları.';
+  const NOTE_ON = tx('Günün Akrostişi, seri ve oda sonuçları.', 'Daily Acrostic, streaks and room results.');
   let osState = 'unknown';   // granted | denied | prompt | unknown
   async function readOs() {
     if (!LN) return 'unknown';
@@ -222,7 +241,7 @@
   }
   function openSystemSettings() {
     const NS = plug('NativeSettings');
-    G.toast('Telefonun ayarlarında Harfüzyon → Bildirimler\'i aç.');
+    G.toast(tx('Telefonun ayarlarında Harfüzyon → Bildirimler\'i aç.', 'Open Letter Fusion → Notifications in your phone\'s settings.'));
     if (!NS) return;
     try { NS.open({ optionAndroid: 'app_notification', optionIOS: 'appNotification' }); } catch (e) { /* yok say */ }
   }
@@ -232,17 +251,17 @@
     const small = t.closest('.setrow').querySelector('small');
     if (!LN) return;
     small.innerHTML = osState === 'denied'
-      ? '<span style="color:#B0223F">Telefonun ayarlarında kapalı.</span> Açmak için dokun, ayarlara götürelim.'
-      : osState === 'granted' && wanted() ? NOTE_ON + ' <b>Açık.</b>' : NOTE_ON;
+      ? '<span style="color:#B0223F">' + tx('Telefonun ayarlarında kapalı.', 'Turned off in your phone\'s settings.') + '</span> ' + tx('Açmak için dokun, ayarlara götürelim.', 'Tap to open settings and turn it on.')
+      : osState === 'granted' && wanted() ? NOTE_ON + ' <b>' + tx('Açık.', 'On.') + '</b>' : NOTE_ON;
   }
   async function refreshToggle() { await readOs(); syncToggle(); }
   (function addToggle() {
     const snd = document.getElementById('soundToggle');
     const row = snd && snd.closest('.setrow');
     if (!row || document.getElementById('pushToggle')) return;
-    row.insertAdjacentHTML('afterend', '<label class="setrow" for="pushToggle" style="padding:8px 0"><div style="text-align:left">Bildirimler<small style="display:block;font-size:12.5px;font-weight:600;opacity:.7">Günün Akrostişi, seri ve oda sonuçları.</small></div><input type="checkbox" id="pushToggle" class="switch"></label>');
+    row.insertAdjacentHTML('afterend', '<label class="setrow" for="pushToggle" style="padding:8px 0"><span>' + (root.V2 ? root.V2.ic('bell') : '') + '<div style="text-align:left">' + tx('Bildirimler', 'Notifications') + '<small style="display:block;font-size:12.5px;font-weight:600;opacity:.7">' + tx('Günün Akrostişi, seri ve oda sonuçları.', 'Daily Acrostic, streaks and room results.') + '</small></div></span><input type="checkbox" id="pushToggle" class="switch"></label>');
     const t = document.getElementById('pushToggle');
-    if (!LN) { t.disabled = true; t.closest('.setrow').querySelector('small').textContent = 'Telefon uygulamasında açılır.'; }
+    if (!LN) { t.disabled = true; t.closest('.setrow').querySelector('small').textContent = tx('Telefon uygulamasında açılır.', 'Available in the phone app.'); }
     t.addEventListener('change', () => {
       if (t.checked && osState === 'denied') { t.checked = false; openSystemSettings(); return; }
       enable(t.checked);
@@ -250,54 +269,54 @@
     refreshToggle();
   })();
 
-  // Kelime onayı (2.0.3): girişte işaretlenen kutu sunucuya yazılır. Eski metinle ("adım olmadan") giriş yapmış oyuncuya
-  // yeni metin bir kez, bir oyundan sonra ana menüde sorulur. Onay vermeyenin kelimeleri panelde görünmez.
-  let needWords = false;
+  // Kelime onayı (2.0.3): girişte işaretlenen kutu sunucuya yazılır. 2.0.4: eski metinle ("adım olmadan") giriş
+  // yapmış oyuncuya pencere açılmaz, yalnız bir kez 🔔'ye bilgi düşer. Bilgi onay sayılmaz: yeni metni onaylamamış oyuncunun
+  // kelimeleri panelde görünmez.
   async function checkWords() {
-    needWords = false;
     const u = O && O.user && O.user(); if (!u || !O.wordsConsent) return;
     const fresh = store.get(K.words, null);
     const ok = await O.wordsConsent(fresh ? true : null);
     if (ok === true) { store.del(K.words); return; }
-    if (ok === false && !fresh) needWords = store.get(K.wordsAsked, null) !== u.id;
-  }
-  function askWords() {
-    const u = O && O.user && O.user();
-    if (!needWords || !u || !root.V2) return false;
-    needWords = false; store.set(K.wordsAsked, u.id);
-    setTimeout(() => {
-      root.V2.sheet('<h3>Gizlilik metnimiz değişti</h3><p class="muted">Yazdığın kelimeler hesabınla birlikte 180 gün saklanır; oyunu geliştirmek için adınla birlikte inceleyebiliriz. Başka oyuncular göremez. İzin vermesen de oynamaya devam edersin. <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası</a></p>' +
-        '<button class="primary center" type="button" data-yes>Onaylıyorum</button><button class="opt plain" type="button" data-no>İzin vermiyorum</button>', (w, done) => {
-        w.querySelector('[data-yes]').addEventListener('click', () => { store.set(K.words, Date.now()); done(); checkWords(); });
-        w.querySelector('[data-no]').addEventListener('click', () => { if (G.E) G.E.setEnabled(false); done(); G.toast('Tamam, kelimelerin gönderilmeyecek.'); });
-      });
-    }, 700);
-    return true;
+    if (ok === false && !fresh && root.V2 && store.get(K.wordsAsked, null) !== u.id) {
+      store.set(K.wordsAsked, u.id);
+      root.V2.Notifs.add({ icon: '🔒', title: tx('Gizlilik metnimiz güncellendi', 'Our Privacy Policy has been updated'), text: tx('Yeni metni Profil → Ayarlar → Gizlilik ve KVKK bölümünden okuyabilirsin.', 'You can read the new text in Profile → Settings → Privacy.') });
+    }
   }
   if (O && O.onChange) O.onChange(() => { checkWords(); });
   setTimeout(checkWords, 2500);
 
-  // İzin bir kez, ilk oyun bittikten sonra ana menüye dönünce sorulur (açılışta sorulmaz)
-  function maybeAsk() {
-    if (!LN || store.get(K.on, null) !== null) return false;
-    if (store.get(K.asked, false)) return false; // 2.0.2: yalnız bir kez sorulur; sonra Ayarlar → Bildirimler
-    const M = G.M; if (!M || (M.profile.games || 0) < 1) return false;
-    store.set(K.asked, Date.now());
-    setTimeout(() => {
-      if (!root.V2) return;
-      root.V2.sheet('<h3>Hatırlatalım mı?</h3><p class="muted">Günün Akrostişi hazır olunca ve serin bozulmak üzereyken haber verelim. Günde en çok 2 bildirim.</p>' +
-        '<button class="opt" type="button" data-yes><span class="ic">🔔</span><span>Evet, hatırlat</span></button><button class="opt" type="button" data-close><span class="ic">🙅</span><span>Şimdi değil</span></button>', (w, done) => {
-        w.querySelector('[data-yes]').addEventListener('click', () => { done(); enable(true); });
-      });
-    }, 700);
-    return true;
-  }
   const start = document.getElementById('startScreen');
+  // 2.0.4 (Osman'ın kararı): izin, uygulama ilk kez ya da yeni sürümle ilk kez açılınca doğrudan sorulur; arada pencere çıkmaz.
+  // Telefon izni yalnız bir kez sorar: daha önce reddedildiyse sürüm başına tek küçük pencere ayarlara götürür.
+  async function askPermission() {
+    const ver = CFG.version || '1';
+    if (!LN || store.get(K.asked, null) === ver) return;
+    const os = await readOs(), off = store.get(K.on, null) === false;
+    if (os === 'unknown') return;
+    if (os === 'granted') { store.set(K.asked, ver); if (!off) enable(true); return; }
+    if (os === 'prompt') {
+      store.set(K.asked, ver);
+      if (off) return;                                   // oyun içi anahtarı kendisi kapatmış
+      let ok = false;
+      try { ok = (await LN.requestPermissions()).display === 'granted'; } catch (e) { ok = false; }
+      await readOs();
+      if (ok) enable(true); else { store.set(K.on, false); syncToggle(); }
+      return;
+    }
+    // reddedilmiş: yalnız ana ekranda, başka pencere yokken
+    if (!root.V2 || G.playing() || start.classList.contains('hidden') || document.querySelector('.modal:not([hidden]), .sheetwrap')) return;
+    store.set(K.asked, ver);
+    root.V2.sheet('<h3>' + tx('Bildirimler kapalı', 'Notifications are off') + '</h3><p class="muted">' + tx('Oda sonuçların, serin ve yeni duyurular için telefonunun ayarlarından açabilirsin.', 'Turn them on in your phone\'s settings to get room results, streak reminders and news.') + '</p>' +
+      '<button class="primary center" type="button" data-yes>' + tx('Ayarlara git', 'Open settings') + '</button><button class="opt plain" type="button" data-close>' + tx('Şimdi değil', 'Not now') + '</button>', (w, done) => {
+      w.querySelector('[data-yes]').addEventListener('click', () => { done(); openSystemSettings(); });
+    });
+  }
+  setTimeout(askPermission, 1200);
   if (start && root.MutationObserver) {
     let wasHidden = start.classList.contains('hidden');
     new MutationObserver(() => {
       const hidden = start.classList.contains('hidden');
-      if (wasHidden && !hidden && !G.playing() && !askWords() && !maybeAsk()) maybeReview(); // aynı anda iki pencere açılmasın
+      if (wasHidden && !hidden && !G.playing()) maybeReview();
       wasHidden = hidden;
     }).observe(start, { attributes: true, attributeFilter: ['class'] });
   }
@@ -361,10 +380,11 @@
     if (!r || typeof r !== 'object') return;
     liveCfg = r; store.set(K.live, r);
     // duyuru: panelden yazılan kısa mesaj, her oyuncuya bir kez 🔔'de görünür
-    const a = r.announcement;
+    // İngilizcede yalnız İngilizcesi yazılmış duyuru (announcement.en) çıkar
+    const an = r.announcement, a = an && root.Dil && root.Dil.en ? (an.en && Object.assign({ id: an.id }, an.en)) : an;
     if (a && a.id && root.V2 && store.get('harfuzyon.ann.seen', null) !== a.id) {
       store.set('harfuzyon.ann.seen', a.id);
-      root.V2.Notifs.add({ icon: '📣', title: String(a.title || 'Harfüzyon').slice(0, 80), text: String(a.text || '').slice(0, 300) });
+      root.V2.Notifs.add({ icon: '📣', title: String(a.title || tx('Harfüzyon', 'Letter Fusion')).slice(0, 80), text: String(a.text || '').slice(0, 300) });
     }
   }
 
@@ -373,9 +393,11 @@
   let happy = false;
   async function maybeReview() {
     const M = G.M; if (!M || !native) return;
-    if (!shouldAskReview(M.profile.games || 0, store.get(K.review, false), live('review_after_games'), happy)) return;
+    const games = M.profile.games || 0; let asked = store.get(K.review, false);
+    if (asked === true) { asked = { t: Date.now(), g: games }; store.set(K.review, asked); }   // 2.0.x yalnız "soruldu" yazıyordu: süre bugünden başlar
+    if (!shouldAskReview(games, asked, live('review_after_games'), happy, Date.now())) return;
     const R = plug('InAppReview'); if (!R) return;
-    store.set(K.review, true);
+    store.set(K.review, { t: Date.now(), g: games });
     try { await R.requestReview(); G.ev('review_ask', {}); } catch (e) { /* yok say */ }
   }
 
@@ -386,7 +408,7 @@
     for (const n of list) {
       // başlıktaki ilk emoji simge olur ("🏁 ABC odası bitti" → 🏁 + "ABC odası bitti")
       const m = String(n.title || '').match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
-      root.V2.Notifs.add({ icon: m ? m[1] : '🔔', title: m ? n.title.slice(m[0].length) : n.title, text: n.text, room: n.data && n.data.room, t: n.t });
+      root.V2.Notifs.add({ icon: m ? m[1] : '🔔', title: m ? n.title.slice(m[0].length) : n.title, text: n.text, room: n.data && n.data.room, duel: n.data && n.data.duel, t: n.t });
     }
   }
   // 6) Hata kaydı: çökme sebebini görebilmek için (oturum başına en çok 10)
@@ -410,7 +432,16 @@
   setInterval(sendEvents, 3 * 60 * 1000);
   setInterval(() => { if (!document.hidden) { pullLive(); pullOverrides(); } }, 5 * 60 * 1000);
 
+  // 2.0.4: oyun sürerken uygulamadan çıkıldı, oyun bitti: telefona haber + 🔔
+  async function gameEnded(score, daily) {
+    const title = tx('🏁 Oyunun bitti:', '🏁 Your game is over:') + ' ' + fmt(score) + ' ' + tx('puan', 'points'), body = tx((daily ? 'Günün Akrostişi: u' : 'U') + 'ygulamadan çıktığın için oyun bitti. Puanın kaydedildi.', (daily ? 'Daily Acrostic: the' : 'The') + ' game ended because you left the app. Your score is saved.');
+    if (root.V2) root.V2.Notifs.add({ icon: '🏁', title: title.slice(3), text: body });
+    if (!LN || !wanted() || !(await permitted())) return;
+    try { await LN.schedule({ notifications: [{ id: ENDED, title, body, extra: { go: 'home' } }] }); } catch (e) { /* yok say */ }
+  }
+
   root.Services.enable = enable;
+  root.Services.gameEnded = gameEnded;
   root.Services.live = live;
   root.Services.pullLive = pullLive;
   root.Services.pullOverrides = pullOverrides;

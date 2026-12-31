@@ -5,6 +5,7 @@
  *   - Harf Odası: günde 3 oda kurma hakkı ücretsiz. 4. ve sonrası için ödüllü reklam izlenir, her reklam 1 hak verir.
  *   - Sonsuz oyun: günün ilk geçiş reklamı 2 oyundan sonra, sonrakiler 3 oyunda bir (2.0.3).
  *   - Sonsuz oyunun bitiş ekranında isteğe bağlı ödüllü reklam: sonraki sonsuz oyuna +1 ipucu, günde 2 (2.0.3).
+ *   - Harfüzyon+ üyesi hiç reklam görmez; aynı günlük 2 hakkı reklam izlemeden alır (2.1).
  *   - Günün Akrostişi'nde ve başka hiçbir yerde reklam yok.
  * Sayılar canlı ayarlardan gelir (admin paneli → Uygulama ayarları), uygulama güncellemesi gerekmez.
  *
@@ -13,6 +14,7 @@
  */
 (function (root) {
   'use strict';
+  const tx = (typeof window !== 'undefined' && window.tx) || Object.assign((tr) => tr, { n: (n, w) => n + ' ' + w });   // js/dil.js
 
   const DEF = { roomFree: 3, endlessEvery: 3, endlessFirst: 2, hintPerDay: 2 };
 
@@ -30,7 +32,7 @@
   /** Bitiş ekranındaki +1 ipucu reklamı. st: { day, n: bugün izlenen, wait: sonraki oyuna bekleyen }. Bekleyen ipucu gün değişince silinmez. */
   function hintState(st, day) {
     const o = st || {}, n = o.day === day ? o.n || 0 : 0;
-    return { day, n, wait: Math.max(0, o.wait || 0), left: Math.max(0, DEF.hintPerDay - n) };
+    return { day, n, wait: Math.max(0, o.wait || 0), waitp: Math.max(0, o.waitp || 0), left: Math.max(0, DEF.hintPerDay - n) };
   }
   /** Reklam izlenince yeni bonus: en az 1 hak açılır */
   function grantBonus(s, free) { return Math.max((s.bonus || 0) + 1, (s.used || 0) - free + 1); }
@@ -39,7 +41,7 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = rules; return; }
 
   const G = root.Game;
-  if (!G) { root.Ads = Object.assign({ canCreateRoom: () => true, useRoom() {}, askRoom(f) { f(); }, beforeEnd: async () => false, prep() {}, hintOffer() {}, takeHints: () => 0, giveBack() {} }, rules); return; }
+  if (!G) { root.Ads = Object.assign({ canCreateRoom: () => true, useRoom() {}, askRoom(f) { f(); }, beforeEnd: async () => false, prep() {}, hintOffer() {}, canReward: () => false, takeHints: () => ({ hint: 0, pass: 0 }), giveBack() {} }, rules); return; }
   const CFG = root.HARFIYEN_CONFIG || {};
   const CAP = root.Capacitor;
   const native = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -72,7 +74,7 @@
   const AdMob = native && CAP.Plugins ? CAP.Plugins.AdMob : null;
   const FRESH = 50 * 60 * 1000;   // hazır bekleyen reklam 1 saatte bayatlar (Google); 50 dakikada yenilenir
   const RETRY = 60 * 1000;        // yüklenemeyen reklam en erken 1 dakika sonra yeniden istenir (üst üste istek hesaba zarar verir)
-  let ready = null, privacyRequired = false;
+  let ready = null, privacyRequired = false, formDue = false;
   // Reklam hatası panele (Hatalar → ads) yazılır: aynı hata oturumda bir kez
   const told = new Set();
   function adErr(what, e) {
@@ -86,20 +88,28 @@
     if (!AdMob) return;
     try { await AdMob.showPrivacyOptionsForm(); } catch (e) { adErr('privacy form', e); }
   }
+  /** iOS izleme izni (ATT). Oyun sürerken ve ipucu/pas alırken ASLA sorulmaz (Şamil, 28 Aralık 2026): ana ekranda ya da oyun bitince
+      reklam hazırlanırken bir kez sorulur. Sorulmadan da, hayır denince de reklam gelir, yalnız kişiselleştirilmez. */
+  let tracked = platform !== 'ios';
+  async function askTracking() {
+    if (tracked || G.playing()) return;
+    tracked = true;
+    try { const t = await AdMob.trackingAuthorizationStatus(); if (t.status === 'notDetermined') await AdMob.requestTrackingAuthorization(); } catch (e) { adErr('att', e); }
+  }
   function init() {
     if (!AdMob || !adsOn()) return Promise.resolve(false); // sonradan panelden açılırsa yeniden denenir
     if (ready) return ready;
     ready = (async () => {
       try {
-        // iOS: önce izleme izni (ATT). Hayır derse reklam yine gelir, kişiselleştirilmez.
-        if (platform === 'ios') {
-          try { const t = await AdMob.trackingAuthorizationStatus(); if (t.status === 'notDetermined') await AdMob.requestTrackingAuthorization(); } catch (e) { adErr('att', e); }
-        }
         await AdMob.initialize({ initializeForTesting: useTestAds() });
         // AB/İngiltere vb. için Google onay formu (UMP). Türkiye'de genelde gerekmez; gerekirse kendisi açılır.
         try {
           const c = await AdMob.requestConsentInfo();
-          if (c && c.isConsentFormAvailable && c.status === 'REQUIRED') await AdMob.showConsentForm();
+          if (c && c.isConsentFormAvailable && c.status === 'REQUIRED') {
+            if (G.playing()) { ready = null; formDue = true; return false; }   // form da oyunun ortasında açılmaz; onaysız reklam istenmez
+            formDue = false;
+            await AdMob.showConsentForm();
+          }
           privacyRequired = !!(c && c.privacyOptionsRequirementStatus === 'REQUIRED');
         } catch (e) { adErr('consent', e); }
         return true;
@@ -113,11 +123,13 @@
     return {
       ok: () => at > 0 && Date.now() - at < FRESH,
       used() { at = 0; },
-      load(force) {
+      /** ask: izin penceresi şu an açılabilir mi */
+      load(force, ask) {
         if (this.ok()) return Promise.resolve(true);
         if (loading) return loading;
         if (!force && failed && Date.now() - failed < RETRY) return Promise.resolve(false);
         loading = (async () => {
+          if (ask !== false && adsOn()) await askTracking();
           if (!(await init())) return false;
           const id = ids()[kind]; if (!id) return false;
           try { await prepare({ adId: id, isTesting: useTestAds() }); at = Date.now(); failed = 0; return true; }
@@ -139,7 +151,7 @@
   /** still: yükleme sürerken oyuncu ekrandan ayrıldıysa reklam açılmaz */
   async function showRewarded(k, still) {
     try {
-      if (!reward.ok()) { G.toast('Reklam hazırlanıyor…'); if (!(await wait(reward.load(true), 15000, 'rewarded 15 sn içinde yüklenmedi'))) return 'none'; }
+      if (!reward.ok()) { G.toast(tx('Reklam hazırlanıyor…', 'Preparing the ad…')); if (!(await wait(reward.load(true), 15000, 'rewarded 15 sn içinde yüklenmedi'))) return 'none'; }
     } catch (e) { adErr('rewarded', e); return 'none'; }
     if (still && !still()) return 'left';
     reward.used();
@@ -178,10 +190,10 @@
   }
   function askRoom(then) {
     const V = root.V2; if (!V) return;
-    V.sheet('<h3>Bugünkü oda hakkın bitti</h3><p class="muted">Her gün ' + freeRooms() + ' oda ücretsiz. Kısa bir reklam izle, 1 oda daha kur. Odaya katılmak her zaman ücretsiz.</p>' +
-      '<button class="opt" type="button" data-ad><span class="ic">🎬</span><span>Reklam izle, oda kur</span></button>' +
-      (root.Plus && root.Plus.enabled() ? '<button class="opt" type="button" data-plus><span class="ic">👑</span><span>Reklamları kaldır<small>Harfüzyon+ ile sınırsız oda</small></span></button>' : '') +
-      '<button class="opt" type="button" data-close><span class="ic">⏳</span><span>Yarın tekrar</span></button>', (w, done) => {
+    V.sheet('<h3>' + tx('Bugünkü oda hakkın bitti', 'You\'ve used today\'s rooms') + '</h3><p class="muted">' + tx('Her gün ' + freeRooms() + ' oda ücretsiz. Kısa bir reklam izle, 1 oda daha kur. Odaya katılmak her zaman ücretsiz.', 'You can create ' + tx.n(freeRooms(), 'free room') + ' a day. Watch a short ad to create 1 more. Joining a room is always free.') + '</p>' +
+      '<button class="opt" type="button" data-ad><span class="ic">' + V.ic('film') + '</span><span>' + tx('Reklam izle, oda kur', 'Watch an ad, create a room') + '</span></button>' +
+      (root.Plus && root.Plus.enabled() ? '<button class="opt" type="button" data-plus><span class="ic">' + V.ic('crown') + '</span><span>' + tx('Reklamları kaldır', 'Remove ads') + '<small>' + tx('Harfüzyon+ ile sınırsız oda', 'Unlimited rooms with Letter Fusion+') + '</small></span></button>' : '') +
+      '<button class="opt" type="button" data-close><span class="ic">' + V.ic('clock') + '</span><span>' + tx('Yarın tekrar', 'Try again tomorrow') + '</span></button>', (w, done) => {
       const pb = w.querySelector('[data-plus]');
       if (pb) pb.addEventListener('click', () => { done(); root.Plus.open('room'); });
       w.querySelector('[data-ad]').addEventListener('click', async () => {
@@ -189,8 +201,8 @@
         let res;
         if (adsOn()) res = await showRewarded();
         else res = await fakeAd(); // test sürümü: reklam yerine 3 saniyelik örnek
-        if (res === 'skip') { G.toast('Reklam yarıda kaldı, hak verilmedi.'); return; }
-        if (res === 'none') G.toast('Reklam yüklenemedi; bu odayı ücretsiz kurabilirsin.');
+        if (res === 'skip') { G.toast(tx('Reklam yarıda kaldı, hak verilmedi.', 'The ad was not finished, so no room was added.')); return; }
+        if (res === 'none') G.toast(tx('Reklam yüklenemedi; bu odayı ücretsiz kurabilirsin.', 'The ad could not load, so this room is free.'));
         grant();
         then();
       });
@@ -200,7 +212,7 @@
     return new Promise((resolve) => {
       const V = root.V2;
       let n = 3;
-      const close = V.sheet('<h3>Örnek reklam</h3><p class="muted">Test sürümü: telefonda burada Google reklamı oynar.</p><p style="font-size:44px;text-align:center;margin:8px 0" data-n>3</p>');
+      const close = V.sheet('<h3>' + tx('Örnek reklam', 'Sample ad') + '</h3><p class="muted">' + tx('Test sürümü: telefonda burada Google reklamı oynar.', 'Test version: a Google ad plays here on a phone.') + '</p><p style="font-size:44px;text-align:center;margin:8px 0" data-n>3</p>');
       const t = setInterval(() => {
         n--; const el = document.querySelector('.sheetwrap [data-n]'); if (el) el.textContent = String(n);
         if (n <= 0) { clearInterval(t); close(); resolve('ok'); }
@@ -239,46 +251,56 @@
     done.then(() => { clearTimeout(t); hs.forEach((h) => Promise.resolve(h).then((x) => x && x.remove && x.remove()).catch(() => {})); });
     return { done, cancel: end };
   }
-  /** Oyun başlarken: bu oyunun sonunda reklam varsa hazır olsun. SDK (ve izin penceresi) oyun sırasında ilk kez açılmaz. */
-  function prep() { if (ready && adsOn() && due(1)) inter.load(); }
+  /** Oyun başlarken: bu oyunun sonunda reklam varsa hazır olsun. İzin penceresi burada çıkmaz: oyun başlıyor. */
+  function prep() { if (ready && adsOn() && due(1)) inter.load(false, false); }
   setTimeout(() => { if (adsOn() && !G.playing() && due(1)) inter.load(); }, 3000);
 
   // ---------- Bitiş ekranı: isteğe bağlı reklam → sonraki sonsuz oyuna +1 ipucu (günde 2) ----------
-  // Yalnız sonsuz oyunda geçer (günlük ve oda sıralamasına karışmaz). Oyun sürerken sunulmaz: reklam süresi düşünme süresi olmasın.
+  // Yalnız sonsuz oyunda geçer (günlük ve oda sıralamasına karışmaz).
+  // 2.0.4: oyun içinde hak bitince de sunulur (js/market.js); o sırada oyun durur, ana kelime görünmez. Günlük sınır ortaktır.
   const hs = () => hintState(store.get(K.hint, null), today());
   function hintOffer(show) {
     let b = $('hintAd');
-    const can = show && !plus() && (adsOn() || TEST) && hs().left > 0;
+    const can = show && (plus() || adsOn() || TEST) && hs().left > 0;
     if (!can) { if (b) b.hidden = true; return; }
     if (!b) {
       b = document.createElement('button'); b.id = 'hintAd'; b.type = 'button'; b.className = 'hintad';
       G.el.again.insertAdjacentElement('afterend', b);
       b.addEventListener('click', () => watchHint(b));
     }
-    b.hidden = false; b.disabled = false; b.textContent = '🎬 Reklam izle, +1 ipucu kazan';
+    b.hidden = false; b.disabled = false; b.textContent = plus() ? tx('Harfüzyon+: ücretsiz +1 ipucu al', 'Letter Fusion+: get a free hint') : tx('Reklam izle, +1 ipucu kazan', 'Watch an ad, get +1 hint');
     if (adsOn()) reward.load();
   }
   const onEnd = () => !G.playing() && !document.hidden && !G.el.end.classList.contains('hidden');
+  /** İzleyene sıradaki geçiş reklamı bir oyun geç gelir */
+  function delayInter() { const st = store.get(K.endless, null); if (st && typeof st === 'object') store.set(K.endless, { since: (st.since || 0) - 1, day: st.day || '' }); }
+  const canReward = () => hs().left > 0 && (plus() || ((adsOn() || TEST) && !(formDue && G.playing())));
+  /** Oyun içi pencere: ödüllü reklam → 'ok' | 'skip' | 'none' | 'left'. still: pencere hâlâ açık mı */
+  async function rewardNow(still) {
+    if (!canReward()) return 'none';
+    const res = plus() ? 'ok' : adsOn() ? await showRewarded('hint', still) : await pause(1800).then(() => 'ok');   // test sürümü: reklam yok, kısa bekleme
+    if (res === 'ok') { const s = hs(); store.set(K.hint, Object.assign(s, { n: s.n + 1 })); delayInter(); }
+    return res;
+  }
   async function watchHint(b) {
     if (b.disabled) return;
     b.disabled = true;
-    const res = adsOn() ? await showRewarded('hint', onEnd) : await fakeAd();
+    const res = plus() ? 'ok' : adsOn() ? await showRewarded('hint', onEnd) : await fakeAd();
     if (res === 'ok') {
       const s = hs();
-      store.set(K.hint, { day: s.day, n: s.n + 1, wait: s.wait + 1 });
-      const st = store.get(K.endless, null);                      // izleyene sıradaki geçiş reklamı bir oyun geç gelir
-      if (st && typeof st === 'object') store.set(K.endless, { since: (st.since || 0) - 1, day: st.day || '' });
-      b.textContent = '✓ Sonraki oyuna +1 ipucu eklendi';
+      store.set(K.hint, Object.assign(s, { n: s.n + 1, wait: s.wait + 1 }));
+      delayInter();
+      b.textContent = tx('✓ Sonraki oyuna +1 ipucu eklendi', '✓ +1 hint added to your next game');
       return;
     }
     b.disabled = false;
-    if (res === 'skip') G.toast('Reklam yarıda kaldı, ipucu eklenmedi.');
-    else if (res === 'none') G.toast('Reklam şu an yüklenemedi, biraz sonra yeniden dene.');
+    if (res === 'skip') G.toast(tx('Reklam yarıda kaldı, ipucu eklenmedi.', 'The ad was not finished, so no hint was added.'));
+    else if (res === 'none') G.toast(tx('Reklam şu an yüklenemedi, biraz sonra yeniden dene.', 'The ad could not load right now. Try again in a moment.'));
   }
   /** Sonsuz oyun başladı: bekleyen ipuçlarını alır */
-  function takeHints() { const s = hs(); if (s.wait) store.set(K.hint, { day: s.day, n: s.n, wait: 0 }); return s.wait; }
-  /** Kullanılmadan biten oyunun ipucusu sonraki oyuna kalır */
-  function giveBack(n) { if (n > 0) { const s = hs(); store.set(K.hint, { day: s.day, n: s.n, wait: s.wait + n }); } }
+  function takeHints() { const s = hs(), got = { hint: s.wait, pass: s.waitp }; if (s.wait || s.waitp) store.set(K.hint, Object.assign(s, { wait: 0, waitp: 0 })); return got; }
+  /** Reklamla kazanılıp kullanılmadan biten oyunun ipucu ve pası sonraki oyuna kalır */
+  function giveBack(n, p) { if (n > 0 || p > 0) { const s = hs(); store.set(K.hint, Object.assign(s, { wait: s.wait + (n || 0), waitp: s.waitp + (p || 0) })); } }
 
-  root.Ads = Object.assign({ canCreateRoom, useRoom, askRoom, syncRooms, beforeEnd, prep, hintOffer, takeHints, giveBack, roomLeft: () => (plus() ? Infinity : rs().left), roomLimited: limited, init, privacyOptions, needsPrivacy: () => privacyRequired }, rules);
+  root.Ads = Object.assign({ canCreateRoom, useRoom, askRoom, syncRooms, beforeEnd, prep, hintOffer, canReward, rewardNow, loadReward: () => (canReward() && adsOn() ? reward.load() : Promise.resolve(false)), takeHints, giveBack, roomLeft: () => (plus() ? Infinity : rs().left), roomLimited: limited, init, privacyOptions, needsPrivacy: () => privacyRequired }, rules);
 })(typeof window !== 'undefined' ? window : globalThis);

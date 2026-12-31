@@ -6,6 +6,7 @@
  */
 (function (root) {
   'use strict';
+  const tx = (typeof window !== 'undefined' && window.tx) || Object.assign((tr) => tr, { n: (n, w) => n + ' ' + w });   // js/dil.js
   const nums = (v) => (/^\d+(\.\d+){1,3}$/.test(String(v || '')) ? String(v).split('.').map(Number) : null);
   /** a sürümü b'den yeni mi? Bozuk değer: hayır (yanlışlıkla pencere çıkmasın) */
   function newer(a, b) {
@@ -15,10 +16,10 @@
     return false;
   }
   /** Panel ayarı → gösterilecek bilgi; güncelleme yoksa null */
-  function pick(cfg, platform, current) {
+  function pick(cfg, platform, current, en) {
     const v = cfg && cfg[platform];
     if (!newer(v, current)) return null;
-    return { version: String(v), notes: (Array.isArray(cfg.notes) ? cfg.notes : []).map((n) => String(n).trim().slice(0, 60)).filter(Boolean).slice(0, 4) };
+    return { version: String(v), notes: ((l) => (Array.isArray(l) ? l : []))(en ? cfg.notes_en : cfg.notes).map((n) => String(n).trim().slice(0, 60)).filter(Boolean).slice(0, 4) };
   }
   const pure = { newer, pick };
   if (typeof module !== 'undefined' && module.exports) { module.exports = pure; return; }
@@ -30,10 +31,10 @@
 
   function show(u, platform) {
     const url = (cfg.stores || {})[platform]; if (!url) return;
-    V.sheet('<div class="upd"><div class="tiles" aria-hidden="true">' + [...'YENİ'].map((c) => '<i>' + c + '</i>').join('') + '</div>' +
-      '<h3>Harfüzyon yenilendi!</h3><p class="muted">' + esc(u.version) + ' sürümü hazır' + (u.notes.length ? '. Seni bekleyenler:' : ': yeni özellikler ve düzeltmeler seni bekliyor.') + '</p>' +
+    V.sheet('<div class="upd"><div class="tiles" aria-hidden="true">' + [...tx('YENİ', 'NEW')].map((c) => '<i>' + c + '</i>').join('') + '</div>' +
+      '<h3>' + tx('Harfüzyon yenilendi!', 'Letter Fusion has been updated!') + '</h3><p class="muted">' + tx(esc(u.version) + ' sürümü hazır' + (u.notes.length ? '. Seni bekleyenler:' : ': yeni özellikler ve düzeltmeler seni bekliyor.'), 'Version ' + esc(u.version) + ' is ready' + (u.notes.length ? '. What\'s new:' : ' with new features and fixes.')) + '</p>' +
       (u.notes.length ? '<ul>' + u.notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') +
-      '<a class="primary center" href="' + esc(url) + '" target="_blank" rel="noopener" data-close>Güncelle</a><button class="opt plain" type="button" data-close>Sonra</button></div>');
+      '<a class="primary center" href="' + esc(url) + '" target="_blank" rel="noopener" data-close>' + tx('Güncelle', 'Update') + '</a><button class="opt plain" type="button" data-close>' + tx('Sonra', 'Later') + '</button></div>');
   }
 
   // 2.0.3: kullanıcı kararıyla kapalı (config.js → updatePopup)
@@ -42,13 +43,13 @@
     let current = '', since = Date.now(), shown = false;
     if (App) App.getInfo().then((i) => { current = i.version; }).catch(() => {});
     // Test kipinde (mağaza paketi bu hâlde üretilemez) pencere örnek bilgiyle görünür
-    const sample = (cfg.plus || {}).mode === 'test' ? { ios: '2.0.4', android: '2.0.4', notes: ['🎨 Kendi temanı seç', '🎯 Haftalık hedefler', '🏆 Rekorunu kartla paylaş', '🚪 Arkadaşını linkle odaya çağır'] } : null;
+    const sample = (cfg.plus || {}).mode === 'test' ? { ios: '2.0.4', android: '2.0.4', notes: [tx('🎨 Kendi temanı seç', '🎨 Choose your own theme'), tx('🎯 Haftalık hedefler', '🎯 Weekly goals'), tx('🏆 Rekorunu kartla paylaş', '🏆 Share your record as a card'), tx('🚪 Arkadaşını linkle odaya çağır', '🚪 Invite a friend to a room with a link')] } : null;
     const visible = (q) => [...D.querySelectorAll(q)].some((e) => e.getClientRects().length);
     // Yalnız uygulama yeni açıldığında ve ana ekran boştayken; oyunu, odayı ya da başka pencereyi bölmez
     const free = () => !D.hidden && !G.playing() && visible('#startScreen') && !visible('.sheetwrap, .modal, .v2layer.open');
     function tick() {
       if (!current || Date.now() - since > 30000 || !free()) return;
-      const today = G.C.dayKey(), real = pick(S.live('update'), platform, current);
+      const today = G.C.dayKey(), real = pick(S.live('update'), platform, current, !!(root.Dil && root.Dil.en));
       if (real ? G.store.get(KEY, '') === today : !sample || shown) return;   // örnek: her açılışta bir kez
       const u = real || pick(sample, platform, current); if (!u) return;
       if (real) G.store.set(KEY, today); shown = true;

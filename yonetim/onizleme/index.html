@@ -17,12 +17,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#1D0D38">
 <title>Harfüzyon: Kelime Oyunu</title>
-<meta name="claude:search" content="Harfüzyon, mobil için Türkçe bir kelime oyunu. Ekrana bir ana kelime gelir; oyuncu süre dolmadan her harfiyle başlayan bir kelime yazar. Nadir ve ana kelimeyle ilgili kelimeler daha çok puan getirir; 3 hak, günlük bulmaca, kelime defteri ve unvanlar var. Krem zemin, mor vurgular ve yuvarlak harf taşları görünümünde.">
+<meta name="claude:search" content="Harfüzyon, mobil için Türkçe bir kelime oyunu. Ekrana bir ana kelime gelir; oyuncu süre dolmadan her harfiyle başlayan bir kelime yazar. Nadir ve ana kelimeyle ilgili kelimeler daha çok puan getirir; 3 can, günlük bulmaca, kelime defteri ve unvanlar var. Krem zemin, mor vurgular ve yuvarlak harf taşları görünümünde.">
 <meta name="description" content="Kelimenin her harfiyle başlayan bir kelime yaz. Nadir kelime, akraba kelime ve hız daha çok puan.">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <!-- Grandstander (SIL OFL 1.1), logodaki el yazısı harflere uygun. Font CSS'e gömülü: dosyadan açınca (file://) ve çevrimdışı da çalışır. -->
-<link rel="stylesheet" href="fonts/font.css?v=my2s5cjd">
+<link rel="stylesheet" href="fonts/font.css?v=mybtwimo">
 <style>
   /* Tasarım sistemi (Aşama 5, logoya göre): sakin krem zemin, koyu mor yazı, vurgu ve efektler mor,
      altın yalnızca küçük ödüllerde. Tek font: Grandstander (yuvarlak). Bilgi az, boşluk bol. */
@@ -589,7 +589,7 @@
   ul.tight { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15.5px; }
   /* Aşama 8: giriş düğmeleri, bulanık liderlik, uyarı */
   .sbtn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; border: 0; padding: 0 18px; }
-  .sbtn svg { width: 22px; height: 22px; flex: none; }
+  .sbtn svg { width: 24px; height: 22px; flex: none; }
   .consent { display: flex; gap: 10px; align-items: flex-start; text-align: left; font-size: 13.5px; line-height: 1.4; margin: 0 0 12px; cursor: pointer; }
   .consent input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent-color: #f05a0e; }
   .consent a { color: inherit; text-decoration: underline; }
@@ -597,7 +597,8 @@
   @keyframes consentShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   .sbtn.google { background: #fff; color: #1F1F1F; box-shadow: inset 0 0 0 1px #747775; }
   .sbtn.apple { background: #000; color: #fff; }
-  .sbtn.apple svg { width: 20px; height: 20px; margin-top: -3px; }
+  /* iki logo aynı 24'lük kutuda ortalı, iki yazı aynı yerden başlar: alt alta hizalı dururlar */
+  .sbtn span { width: 9.6em; text-align: left; white-space: nowrap; }
   .sbtn:active { transform: translateY(1px); }
   .sbtn.busy { opacity: .6; }
   .boardwrap { position: relative; display: grid; gap: 10px; }
@@ -887,7 +888,7 @@
   .timeleft:empty { display: none; }
   .timerwrap:has(.timer.low) .timeleft, .timeleft.low { color: #FF8A7A; }
 </style>
-<link rel="stylesheet" href="css/v2.css?v=my2s5cjd">
+<link rel="stylesheet" href="css/v2.css?v=mybtwimo">
 </head>
 <body class="onscreen tabs">
 <div class="bgfx" aria-hidden="true"><svg class="wave" viewBox="0 0 400 200" preserveAspectRatio="none"><defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#FFD978" stop-opacity="0"/><stop offset=".5" stop-color="#FFD978" stop-opacity=".9"/><stop offset="1" stop-color="#FFD978" stop-opacity="0"/></linearGradient></defs><path d="M0 120 C 90 60, 170 170, 260 110 S 380 70, 400 100" fill="none" stroke="url(#wg)" stroke-width="2.2"/><path d="M0 145 C 110 100, 190 190, 290 140 S 390 110, 400 130" fill="none" stroke="url(#wg)" stroke-width="1.2" opacity=".7"/><g fill="#FFE9A6"><circle class="tw" cx="60" cy="96" r="2"/><circle class="tw" cx="150" cy="128" r="1.6"/><circle class="tw" cx="235" cy="118" r="2.2"/><circle class="tw" cx="320" cy="86" r="1.8"/><circle class="tw" cx="372" cy="104" r="1.4"/><circle class="tw" cx="110" cy="150" r="1.4"/></g></svg></div>
@@ -899,7 +900,7 @@
   </div>
   <div class="top">
     <div class="scorebox"><small aria-hidden="true">Puan</small><div class="scoreline"><div class="score" id="score" aria-label="Skor">0</div><span class="pill combo" id="combo" aria-label="Seri çarpanı">×1</span></div></div>
-    <span class="lives" id="lives" aria-label="Kalan hak: 3"><i></i><i></i><i></i></span>
+    <span class="lives" id="lives" aria-label="Kalan can: 3"><i></i><i></i><i></i></span>
   </div>
   <div class="timerwrap"><span class="timeleft num" id="timeLeft" aria-hidden="true"></span>
   <div class="timer" id="timer" role="progressbar" aria-label="Kalan süre" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fill"></div></div></div>
@@ -923,7 +924,7 @@
 <section class="screen" id="startScreen">
   <div class="cornerbtns"><button type="button" class="icon" id="notifBtn" aria-label="Bildirimler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="ndot" id="notifDot" hidden></span></button><button type="button" hidden class="icon snd" id="soundBtn2" aria-label="Ses efektleri" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button><button type="button" class="icon" id="bookBtn" aria-label="Defter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M3 7h4M3 12h4M3 17h4"/></svg></button></div>
   <p class="hi" id="hi"></p>
-  <h1 class="brand banner"><img src="icons/banner.webp?v=my2s5cjd" width="1200" height="524" alt="Harfüzyon: Kelime Oyunu"></h1>
+  <h1 class="brand banner"><img src="icons/banner.webp?v=mybtwimo" width="1200" height="524" alt="Harfüzyon: Kelime Oyunu"></h1>
   <p class="lead">Her harfle başlayan bir kelime yaz.<br>Kelime ne kadar nadirse o kadar çok puan alırsın.</p>
   <div class="menu col">
     <button class="primary resume" id="resumeBtn" hidden><span class="mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg></span><span class="dtext">Kaldığın yerden devam et<span class="btnsub" id="resumeInfo"></span></span></button>
@@ -946,18 +947,23 @@
   <p class="reason" id="endReason"></p>
   <div class="scorewrap"><div class="confetti" id="confetti" aria-hidden="true"></div><div class="big" id="endScore">0</div></div>
   <p class="best" id="endBest"></p>
-  <div class="card col poem" id="endPoem"></div>
-  <ul class="card col highlights" id="endHighlights"></ul>
-  <div class="card titlecard col" id="endTitle">
-    <div class="row"><b id="endTitleName"></b><span id="endXp"></span></div>
-    <div class="xpbar"><i id="endXpFill"></i></div>
-    <div class="row"><span id="endTitleNext"></span></div>
-  </div>
+  <p class="endword" id="endWord" hidden></p>
+  <ul class="col endnews" id="endNews"></ul>
   <div class="col endbtns">
-    <button class="primary" id="shareBtn" hidden>Sonucu paylaş</button>
     <button class="primary" id="againBtn">Tekrar oyna</button>
+    <button class="secondary" id="shareBtn" hidden>Sonucu paylaş</button>
     <button class="secondary" id="menuBtn">Ana menü</button>
   </div>
+  <details class="col endmore" id="endMore">
+    <summary>Oyunun özeti</summary>
+    <div class="card col poem" id="endPoem"></div>
+    <ul class="card col highlights" id="endHighlights"></ul>
+    <div class="card titlecard col" id="endTitle">
+      <div class="row"><b id="endTitleName"></b><span id="endXp"></span></div>
+      <div class="xpbar"><i id="endXpFill"></i></div>
+      <div class="row"><span id="endTitleNext"></span></div>
+    </div>
+  </details>
 </section>
 
 <section class="screen scroll hidden" id="helpScreen" aria-labelledby="helpTitle">
@@ -968,19 +974,19 @@
       <span>(nadirlik <b>+</b> akraba <b>+</b> hız)</span><span><b>×</b> seri <b>×</b> altın harf</span>
     </div>
     <div class="rules">
-      <div class="rule"><i aria-hidden="true">💎</i><div><b>Nadirlik</b><span>Asıl puan. Kelime ne kadar az kullanılıyorsa o kadar çok: 10 ile 200 arası.</span></div></div>
-      <div class="rule"><i aria-hidden="true">🔗</i><div><b>Akraba kelime +30</b><span>Ana kelimeyle anlamca bağlıysa. <b>KAŞIK</b> için çatal, kepçe.</span></div></div>
-      <div class="rule"><i aria-hidden="true">⚡</i><div><b>Hız +20'ye kadar</b><span>İlk 3 saniyede tam, sonra azalır.</span></div></div>
-      <div class="rule"><i aria-hidden="true">🔥</i><div><b>Seri ×2'ye kadar</b><span>Her doğru kelime çarpanı 0,1 artırır. Pas ya da uydurma kelime sıfırlar.</span></div></div>
-      <div class="rule"><i aria-hidden="true">✨</i><div><b>Altın harf ×2</b><span>İşaretli harfe yazdığın kelimenin puanı ikiye katlanır.</span></div></div>
-      <div class="rule"><i aria-hidden="true">✅</i><div><b>Kusursuz kelime +15/harf</b><span>Kelimeyi hatasız, passız, ipucusuz bitir. Art arda 3 kusursuz kelime 1 hak geri verir.</span></div></div>
+      <div class="rule"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10l4 5.5-9 11-9-11zM3 9.5h18M12 20.5L8.5 9.5 12 4l3.5 5.5z"/></svg></i><div><b>Nadirlik</b><span>Asıl puan. Kelime ne kadar az kullanılıyorsa o kadar çok: 10 ile 200 arası.</span></div></div>
+      <div class="rule"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></i><div><b>Akraba kelime +30</b><span>Ana kelimeyle anlamca bağlıysa. <b>KAŞIK</b> için çatal, kepçe.</span></div></div>
+      <div class="rule"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/></svg></i><div><b>Hız +20'ye kadar</b><span>İlk 3 saniyede tam, sonra azalır.</span></div></div>
+      <div class="rule"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2.2-4.5.3 1.5 1 2.3 1.8 2.5C10.2 9 10.5 5.5 12 3z"/></svg></i><div><b>Seri ×2'ye kadar</b><span>Her doğru kelime çarpanı 0,1 artırır. Pas ya da uydurma kelime sıfırlar.</span></div></div>
+      <div class="rule"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM18.5 16v4M16.5 18h4"/></svg></i><div><b>Altın harf ×2</b><span>İşaretli harfe yazdığın kelimenin puanı ikiye katlanır.</span></div></div>
+      <div class="rule"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><div><b>Kusursuz kelime +15/harf</b><span>Kelimeyi hatasız, passız, ipucusuz bitir. Art arda 3 kusursuz kelime 1 can geri verir.</span></div></div>
     </div>
-    <h3>Süre ve haklar</h3>
+    <h3>Süre ve canlar</h3>
     <ul class="tight">
-      <li><b>Süre biterse 1 hakkın gider.</b> Harf başına 16 sn ile başlar, turlar ilerledikçe 10 sn'ye iner, 20. turdan sonra hep 8 sn. Kalan süre çubuğun üstünde geri sayar. Kelimeler de kademe kademe uzar (en fazla 8 harf). Zor harflerde (J, Ü, I) biraz daha uzun.</li>
-      <li><b>3 hakkın var.</b> Sözlükte olmayan (uydurma) kelime 1 hak götürür.</li>
-      <li>Yanlış harf, tekrar, ekli yazım ya da tek harflik yazım hatası hak götürmez.</li>
-      <li><b>2 ipucu ve 2 pasla başlarsın</b>, puan düşmez. Sonsuz oyunda yüksek puanla yenisini kazanırsın. Pas seriyi sıfırlar; ipucu ya da pas kullanılan kelime kusursuz sayılmaz.</li>
+      <li><b>Süre biterse 1 canın gider.</b> Harf başına 16 sn ile başlar, turlar ilerledikçe 10 sn'ye iner, 20. turdan sonra hep 8 sn. Kalan süre çubuğun üstünde geri sayar. Kelimeler de kademe kademe uzar (en fazla 8 harf). Zor harflerde (J, Ü, I) biraz daha uzun.</li>
+      <li><b>3 canın var.</b> Sözlükte olmayan (uydurma) kelime 1 can götürür.</li>
+      <li>Yanlış harf, tekrar, ekli yazım ya da tek harflik yazım hatası can götürmez.</li>
+      <li><b>2 ipucu ve 2 pasla başlarsın</b>, puan düşmez. Sonsuz oyunda yüksek puanla yenisini kazanırsın; bitince coin'le alırsın. Pas seriyi sıfırlar; ipucu ya da pas kullanılan kelime kusursuz sayılmaz.</li>
     </ul>
     <h3>Nadirlik tablosu</h3>
     <table class="ptable" id="rarityTable"></table>
@@ -1019,7 +1025,7 @@
     <button class="secondary" id="pauseMenuBtn">Ana menüye dön</button>
     <button class="secondary" id="pauseQuitBtn">Oyunu bitir</button>
   </div>
-  <p class="small">Ana menüye dönsen de, uygulamayı kapatsan da oyunun bekler.</p>
+  <p class="small">Süren bekliyor. Oyunu durdurmadan uygulamadan çıkarsan oyun biter ve puanın kaydedilir.</p>
 </section>
 
 <section class="screen scroll hidden" id="boardScreen" aria-labelledby="boardTitle">
@@ -1048,22 +1054,28 @@
   <div class="panel">
     <button class="linkbtn back" data-back type="button">← Geri</button>
     <h2 id="profileTitle">Profil</h2>
+    <div class="seg two" id="profSeg" role="tablist" aria-label="Profil bölümleri">
+      <button type="button" role="tab" data-prof="me" aria-selected="true" aria-controls="profMe">Oyuncu</button>
+      <button type="button" role="tab" data-prof="set" aria-selected="false" aria-controls="profSet">Ayarlar</button>
+    </div>
+    <div class="profpart" id="profMe" role="tabpanel" aria-label="Oyuncu">
     <div class="card prof" id="profCard"></div>
     <div class="signin col" id="signinBox">
       <p class="note">Giriş yapınca sıralamayı görürsün. Adın Google ya da Apple hesabından gelir (ad ve soyadının baş harfi); sonra profilden adını ve fotoğrafını değiştirebilirsin.</p>
     </div>
-    <h3>Ayarlar</h3>
-    <div class="setgrid" id="setGrid">
-      <button class="setrow" id="temaBtn" type="button"><span><i class="wheel" aria-hidden="true"></i>Tema</span></button>
-      <button class="setrow" id="goalBtn" type="button"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></svg>Haftalık hedef</span></button>
-      <button class="setrow" id="helpBtn" type="button"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/></svg>Puanlama</span></button>
+    <div class="setgrid" id="meGrid">
     </div>
+    </div>
+    <div class="profpart" id="profSet" role="tabpanel" aria-label="Ayarlar" hidden>
     <div class="card settings" id="setList">
-      <label class="setrow" for="soundToggle"><span>Ses efektleri</span><input type="checkbox" id="soundToggle" class="switch" checked></label>
+      <button class="setrow" id="temaBtn" type="button"><span><i class="wheel" aria-hidden="true"></i>Tema</span><span aria-hidden="true">›</span></button>
+      <label class="setrow" for="soundToggle"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5l5 4v-13l-5 4zM16 9.5c1.2 1.5 1.2 3.5 0 5M18.5 7c2.5 3 2.5 7 0 10"/></svg>Ses efektleri</span><input type="checkbox" id="soundToggle" class="switch" checked></label>
+      <button class="setrow" id="helpBtn" type="button"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/></svg>Puanlama</span><span aria-hidden="true">›</span></button>
       <a class="setrow" id="igLink" href="https://www.instagram.com/harfuzyon?jplx=MWp2OGJ5a244cXp4dQ==" target="_blank" rel="noopener" aria-label="Bizi Instagram'da takip et"><span><svg viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="igG" cx=".3" cy="1.05" r="1.15"><stop offset="0" stop-color="#FFD776"/><stop offset=".25" stop-color="#F9A03F"/><stop offset=".5" stop-color="#EE2A7B"/><stop offset=".78" stop-color="#9B36B7"/><stop offset="1" stop-color="#5B51D8"/></radialGradient></defs><rect width="48" height="48" rx="13" fill="url(#igG)"/><g fill="none" stroke="#fff" stroke-width="3.2"><rect x="11" y="11" width="26" height="26" rx="8"/><circle cx="24" cy="24" r="6.4"/></g><circle cx="31.6" cy="16.4" r="1.9" fill="#fff"/></svg>Instagram'da takip et</span><span aria-hidden="true">›</span></a>
     </div>
     <div class="setacct"><button id="signOutBtn" type="button" hidden>Çıkış yap</button><button class="danger" id="deleteBtn" type="button" hidden>Hesabımı sil</button></div>
     <div class="setlegal" id="setLegal"><a href="gizlilik.html#profil">Gizlilik ve KVKK</a><a href="kosullar.html#profil">Koşullar</a><a class="credits-link" href="kaynaklar.html#profil">Kaynaklar</a></div>
+    </div>
   </div>
 </section>
 
@@ -1115,32 +1127,35 @@
 </div>
 
 <!-- ?v=N: sw.js VERSION ile birlikte artırılır; tarayıcı önbelleği eski JS vermesin (test kontrol eder) -->
-<script src="js/depo.js?v=my2s5cjd"></script>
-<script src="js/tema.js?v=my2s5cjd"></script>
-<script src="../data/dict.js?v=my2s5cjd"></script>
-<script src="../data/mains.js?v=my2s5cjd"></script>
-<script src="../data/related.js?v=my2s5cjd"></script>
-<script src="js/config.js?v=my2s5cjd"></script><script>
+<script src="js/depo.js?v=mybtwimo"></script>
+<script src="js/dil.js?v=mybtwimo"></script>
+<script src="js/tema.js?v=mybtwimo"></script>
+<script>if (Dil.en) document.write('<script src="js/sayfa-en.js?v=mybtwimo"><\/script>'); Dil.data.forEach(function (f) { document.write('<script src="' + f + '?v=mybtwimo"><\/script>'); });</script>
+<script src="js/config.js?v=mybtwimo"></script><script>
 (() => { const c = window.HARFIYEN_CONFIG; c.supabaseUrl = ''; c.supabaseKey = ''; c.ads = false; c.push = {}; c.updatePopup = false; c.plus = Object.assign({}, c.plus, { mode: 'store', was: '' }); })();
 </script>
-<script src="js/online.js?v=my2s5cjd"></script>
-<script src="js/core.js?v=my2s5cjd"></script>
-<script src="js/meta.js?v=my2s5cjd"></script>
-<script src="js/events.js?v=my2s5cjd"></script>
-<script src="js/game.js?v=my2s5cjd"></script>
-<script src="js/v2.js?v=my2s5cjd"></script>
-<script src="js/paylas.js?v=my2s5cjd"></script>
-<script src="js/rooms.js?v=my2s5cjd"></script>
-<script src="js/services.js?v=my2s5cjd"></script>
-<script src="js/guncelle.js?v=my2s5cjd"></script>
+<script src="js/online.js?v=mybtwimo"></script>
+<script src="js/core.js?v=mybtwimo"></script>
+<script src="js/meta.js?v=mybtwimo"></script>
+<script src="js/events.js?v=mybtwimo"></script>
+<script src="js/game.js?v=mybtwimo"></script>
+<script src="js/v2.js?v=mybtwimo"></script>
+<script src="js/paylas.js?v=mybtwimo"></script>
+<script src="js/rooms.js?v=mybtwimo"></script>
+<script src="js/services.js?v=mybtwimo"></script>
+<script src="js/guncelle.js?v=mybtwimo"></script>
 <script>
 // Mağaza yerine: fiyat config.js'ten, satın alma hiçbir şey yapmaz
-window.PlusStore = { ready: () => true, price: () => ({ now: window.HARFIYEN_CONFIG.plus.price, was: '', note: '' }), buy: () => Promise.resolve(false), restore: () => Promise.resolve() };
-</script><script src="js/plus.js?v=my2s5cjd"></script>
-<script src="js/magaza.js?v=my2s5cjd"></script>
-<script src="js/kisisel.js?v=my2s5cjd"></script>
-<script src="js/ads.js?v=my2s5cjd"></script>
-<script src="js/sync.js?v=my2s5cjd"></script>
+window.PlusStore = { ready: () => true, price: () => ({ now: window.HARFIYEN_CONFIG.plus.price, was: '', note: '' }), buy: () => Promise.resolve(false), restore: () => Promise.resolve(), manage: () => Promise.resolve(), packs: () => [], buyPack: () => Promise.resolve(false) };
+</script><script src="js/plus.js?v=mybtwimo"></script>
+<script src="js/magaza.js?v=mybtwimo"></script>
+<script src="js/kisisel.js?v=mybtwimo"></script>
+<script src="js/ads.js?v=mybtwimo"></script>
+<script src="js/coin.js?v=mybtwimo"></script>
+<script src="js/market.js?v=mybtwimo"></script>
+<script src="js/duello.js?v=mybtwimo"></script>
+<script src="js/davet.js?v=mybtwimo"></script>
+<script src="js/sync.js?v=mybtwimo"></script>
 <script>
   // Güvenlik ağı: script dosyaları hiç yüklenemezse (eksik dosya, dosyaları ayrı açan önizleyiciler)
   // "Yükleniyor…" sonsuza dek kalmasın, ne yapılacağı yazsın.
@@ -1148,7 +1163,7 @@ window.PlusStore = { ready: () => true, price: () => ({ now: window.HARFIYEN_CON
     if (window.__akrostis && window.Core && window.Core.DICT.size > 0) return;
     var b = document.getElementById('startBtn');
     b.disabled = true;
-    b.textContent = 'Açılamadı';
+    b.textContent = window.Dil && Dil.en ? 'Could not open' : 'Açılamadı';
     document.getElementById('loadHelp').hidden = false;
   });
 </script>
@@ -1169,7 +1184,7 @@ window.PlusStore = { ready: () => true, price: () => ({ now: window.HARFIYEN_CON
     else if (s === 'board') { G.openPanel(G.el.board, G.renderBoard); mark(); }
   };
   // Sıralamada kendi satırı yoksa örnek satırı üyelik çerçevesiyle göster
-  const mark = () => { if (!P.active()) return; const li = document.querySelectorAll('#boardList li')[4]; if (li && !document.querySelector('#boardList li.plus')) { li.classList.add('plus'); const nm = li.querySelector('.nm'); if (nm && !nm.querySelector('.ptag')) nm.insertAdjacentHTML('beforeend', '<em class="ptag">+</em>'); } };
+  const mark = () => { if (!P.active()) return; const li = document.querySelectorAll('#boardList li')[4]; if (li && !document.querySelector('#boardList li.plus')) { li.classList.add('plus'); const nm = li.querySelector('.nm'); if (nm && !nm.querySelector('.ptag')) nm.insertAdjacentHTML('beforeend', G.plusMark); } };
   window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && typeof e.data.hz === 'string') go(e.data.hz); });
   if (window.parent !== window) window.parent.postMessage({ hz: 'hazir' }, '*');
   else go(new URLSearchParams(location.search).get('ekran') || 'plus');

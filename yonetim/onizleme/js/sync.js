@@ -7,7 +7,7 @@
  * Misafir puanı `guest` içinde telefon kimliğiyle durur ({kimlik: {xp, games}}); birleştirirken büyüğü alınır, toplanmaz.
  * 2.0.2 ve öncesinden kalan "sunucuda oyunu olmayan" puan `guest.eski` olur; bir kez hesaplanır, sonra hep sunucudaki geçerlidir.
  *
- * Diğer sayaçlar (rozet, kelime kullanımı, ipucu/pas) üç yönlüdür: taban (bu cihazın son eşitlediği hâl), yerel, sunucu.
+ * Diğer sayaçlar (rozet, kelime kullanımı, ipucu/pas, coin) üç yönlüdür: taban (bu cihazın son eşitlediği hâl), yerel, sunucu.
  * Sunucudakine yalnız tabandan sonra eklenen fark eklenir. Taban kayıpsa TOPLANMAZ, büyüğü alınır (2.0.2'de toplanıyor, katlanıyordu).
  * Sunucudaki kayıt elle onarıldıysa (`fix` büyükse) sayaçlar olduğu gibi sunucudan gelir: telefondaki şişmiş sayı geri dönmez.
  * Kümeler (Defter, geçmiş) birleşir, rekorlarda büyüğü kalır.
@@ -23,14 +23,16 @@
   // sayaç: sunucu + (yerel − taban)
   const add = (srv, loc, base) => num(srv) + Math.max(0, num(loc) - num(base));
   const sumGuest = (g, k, skip) => Object.entries(obj(g)).reduce((a, [id, x]) => a + (id === skip ? 0 : num(obj(x)[k])), 0);
+  const EN_KEYS = ['xp', 'games', 'best', 'words', 'uses', 'found', 'goal', 'goals', 'guest', 'stats', 'daily'];   // js/meta.js BY_LANG
   const WALLET = ['hi', 'ho', 'pi', 'po'];   // ipucu/pas: kazanılan ve harcanan
 
   /** Tabandan yalnız sayaçların ve kümelerin izi tutulur (tam kopya değil: depolama yer kaplamasın). */
   function baseOf(d) {
     const p = obj(d && d.profile);
     return {
-      games: num(p.games), wallet: Object.assign({}, obj(p.wallet)), wt: num(obj(p.stats).wordsTyped), badges: Object.assign({}, obj(p.badges)),
-      uses: Object.assign({}, obj(p.uses)), hidden: arr(p.hiddenPlayers).map((h) => h && h.id)
+      games: num(p.games), wallet: Object.assign({}, obj(p.wallet)), boughtUse: Object.assign({}, obj(p.boughtUse)), coins: p.coins ? Object.assign({}, obj(p.coins)) : undefined, wt: num(obj(p.stats).wordsTyped), badges: Object.assign({}, obj(p.badges)),
+      uses: Object.assign({}, obj(p.uses)), hidden: arr(p.hiddenPlayers).map((h) => h && h.id),
+      en: p.en ? { games: num(p.en.games), wt: num(obj(p.en.stats).wordsTyped), uses: Object.assign({}, obj(p.en.uses)) } : undefined
     };
   }
 
@@ -42,7 +44,9 @@
     const results = Object.assign({}, obj(other.results), obj(pick.results));
     const keys = Object.keys(results).sort();
     while (keys.length > 60) delete results[keys.shift()];
-    return { last: pick.last || null, streak: num(pick.streak), best: Math.max(num(a.best), num(b.best)), freeze: num(pick.freeze), results };
+    // coin'le alınan seri koruması (fb: kaç kez alındı) öbür kayıt daha yeni diye kaybolmasın
+    const fb = Math.max(num(a.fb), num(b.fb)), freeze = num(other.fb) > num(pick.fb) ? Math.max(num(pick.freeze), num(other.freeze)) : num(pick.freeze);
+    return Object.assign({ last: pick.last || null, streak: num(pick.streak), best: Math.max(num(a.best), num(b.best)), freeze, results }, fb ? { fb } : null);
   }
 
   function mergeGuest(loc, srv) {
@@ -81,6 +85,33 @@
     const sw = obj(srv.wallet), lw = obj(loc.wallet), bw0 = obj(base.wallet);
     out.wallet = {};
     for (const k of WALLET) out.wallet[k] = srv.wallet ? cnt(sw[k], lw[k], bw0[k]) : num(lw[k]);
+    // satın alınan paketler işlem numarasıyla birleşir: ne kaybolur ne iki kez sayılır (parası ödenmiş hak).
+    // 2.0.3 bu iki alanı tanımaz ama olduğu gibi geri yazar. Taban ondan kaldıysa harcanan toplanmaz, büyüğü alınır.
+    out.tx = Object.assign({}, obj(srv.tx), obj(loc.tx));
+    const sbu = obj(srv.boughtUse), lbu = obj(loc.boughtUse), bbu = base.boughtUse;
+    out.boughtUse = {};
+    for (const k of ['h', 'p']) out.boughtUse[k] = !srv.boughtUse ? num(lbu[k]) : fixed ? num(sbu[k]) : bbu ? add(sbu[k], lbu[k], bbu[k]) : Math.max(num(sbu[k]), num(lbu[k]));
+    // 2.1 coin: sayaçlar boughtUse ile aynı kural (2.0.4 bu alanları tanımaz, olduğu gibi geri yazar; taban ondan kaldıysa büyüğü alınır).
+    // Günün kaydı ve günlük giriş toplanmaz: aynı günün coin'i iki telefonda iki kez verilmesin.
+    const sc = obj(srv.coins), lc = obj(loc.coins), bc = base.coins;
+    out.coins = {};
+    for (const k of ['i', 'o']) out.coins[k] = !srv.coins ? num(lc[k]) : fixed ? num(sc[k]) : bc ? add(sc[k], lc[k], bc[k]) : Math.max(num(sc[k]), num(lc[k]));
+    const sd = obj(srv.coinDay), ld = obj(loc.coinDay);
+    if (sd.day && sd.day === ld.day) {
+      const a = obj(sd.c), b = obj(ld.c), c = {};
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) c[k] = Math.max(num(a[k]), num(b[k]));
+      out.coinDay = { day: sd.day, pts: Math.max(num(sd.pts), num(ld.pts)), c };
+    } else out.coinDay = String(sd.day || '') > String(ld.day || '') ? sd : ld;
+    // haftanın görevleri: aynı haftada sayaçların büyüğü, bitenlerin birleşimi (aynı görev iki kez ödenmesin)
+    const sk = obj(srv.coinWeek), lk = obj(loc.coinWeek);
+    if (sk.week && sk.week === lk.week) {
+      const a = obj(sk.c), b = obj(lk.c), c = {};
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) c[k] = Math.max(num(a[k]), num(b[k]));
+      out.coinWeek = { week: sk.week, c, done: [...new Set([...arr(sk.done), ...arr(lk.done)])] };
+    } else out.coinWeek = String(sk.week || '') > String(lk.week || '') ? sk : lk;
+    const sl = obj(srv.login), ll = obj(loc.login);
+    out.login = { last: String(sl.last || '') > String(ll.last || '') ? sl.last : ll.last || '', n: Math.max(num(sl.n), num(ll.n)) };
+    out.skins = Object.assign({}, obj(srv.skins), obj(loc.skins));
     const su = obj(srv.plusUse), lu0 = obj(loc.plusUse);
     out.plusUse = String(su.period || '') === String(lu0.period || '')
       ? { period: su.period || lu0.period || '', h: Math.max(num(su.h), num(lu0.h)), p: Math.max(num(su.p), num(lu0.p)) }
@@ -115,6 +146,13 @@
     out.goals = Object.assign({}, obj(srv.goals), obj(loc.goals));
     const g = [srv.goal, loc.goal].filter((x) => x && x.week).sort((a, b) => String(b.week).localeCompare(String(a.week)) || num(a.t) - num(b.t));
     out.goal = g[0] || null;
+    // 2.0.4: İngilizce ilerleme (profile.en) aynı kurallarla, kendi sayaçlarıyla birleşir. 2.0.3 bu alanı olduğu gibi geri yazar.
+    if (loc.en || srv.en) {
+      const part = (p) => (p.en ? Object.assign({}, p.en, { fix: p.fix }) : {});
+      const m = mergeProfile(base.en, part(loc), part(srv), obj(stats).en || null, pend.en);
+      out.en = {};
+      for (const k of EN_KEYS) out.en[k] = m[k];
+    }
     return out;
   }
 
@@ -143,7 +181,7 @@
   const M = G.M, store = G.store;
   const K = { owner: 'harfuzyon.sync.owner', base: 'harfuzyon.sync.base', rev: 'harfuzyon.sync.rev', rooms: 'harfuzyon.roomHistory', done: 'harfuzyon.liveDone', kasif: 'harfuzyon.kasif' };
 
-  const collect = () => ({ v: 1, profile: M.profile, rooms: store.get(K.rooms, []), done: store.get(K.done, []), kasif: store.get(K.kasif, {}) });
+  const collect = () => ({ v: 1, profile: M.doc, rooms: store.get(K.rooms, []), done: store.get(K.done, []), kasif: store.get(K.kasif, {}) });
   function applyLocal(d) {
     M.replace(d.profile);
     store.set(K.rooms, d.rooms);
@@ -172,7 +210,7 @@
     for (let i = 0; i < 3; i++) {
       const before = O.pending(), st = await O.publicProfile(uid), pend = O.pending();
       if (!st) return { stats: null, pend };
-      if (same(before, pend)) return { stats: { total: num(st.total), best: num(st.best), games: st.games, badges: st.badges }, pend };
+      if (same(before, pend)) return { stats: { total: num(st.total), best: num(st.best), games: st.games, badges: st.badges, en: st.en || null }, pend };
     }
     return { stats: null, pend: O.pending() };
   }
@@ -185,8 +223,9 @@
       const loc = collect();
       // sahip profilin içinde de yazar: ayrı anahtar kaybolsa da hesaplar karışmaz
       const owner = loc.profile.acc || store.get(K.owner, null);
-      const room = G.roomPending ? G.roomPending() : 0;             // biten ama odası süren oyunun puanı henüz sunucuda değil
-      const wait = Object.assign({}, pend, { points: num(pend.points) + room, games: num(pend.games) + (room ? 1 : 0) });
+      const room = G.roomPending ? { tr: G.roomPending('tr'), en: G.roomPending('en') } : { tr: 0, en: 0 };   // biten ama odası süren oyunun puanı henüz sunucuda değil
+      const wait = Object.assign({}, pend, { points: num(pend.points) + room.tr, games: num(pend.games) + (room.tr ? 1 : 0) });
+      wait.en = Object.assign({}, pend.en, { points: num(obj(pend.en).points) + room.en, games: num(obj(pend.en).games) + (room.en ? 1 : 0) });
       let next;
       if (owner && owner !== uid) {
         // bu cihazda başka hesap vardı: o hesabın ilerlemesi sunucusunda duruyor, cihaz bu hesaba geçer
@@ -198,12 +237,15 @@
         next.profile.gid = loc.profile.gid;                          // misafir kimliği telefona aittir
       }
       next.profile.acc = uid;
+      // yeni telefonda dil kendiliğinden İngilizce seçildiyse ama hesap Türkçe oynuyorsa Türkçeye dön ("eski oyuncu Türkçe kalır")
+      const D = root.Dil, sp = obj(obj(srv.data).profile), back = !!(D && D.auto && D.en && num(sp.games) > 0 && !sp.en && !num(obj(loc.profile.en).games));
       // Değişmez: yerel = taban + bu cihazın farkı. Birleşmiş hâli yerele yazınca taban, üstüne birleştirdiğimiz
       // sunucu hâli olur; böylece çakışmada yeniden birleştirirken bu cihazın farkı iki kez eklenmez.
       if (!same(next, loc)) applyLocal(next);
       store.set(K.owner, uid);
       store.set(K.base, baseOf(srv.data || {}));
       const up = Object.assign({}, next, { profile: Object.assign({}, next.profile, { gid: undefined }) });
+      if (back) { D.set('tr'); return; }
       if (srv.data && same(up, srv.data)) { store.set(K.base, baseOf(next)); return; }
       const put = await O.progressPut(up, srv.rev);
       if (put && put.ok) { store.set(K.base, baseOf(next)); store.set(K.rev, put.rev); return; }

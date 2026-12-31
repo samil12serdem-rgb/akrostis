@@ -577,6 +577,19 @@
       fact('repeat', 'Ertesi gün dönen', now == null ? null : '%' + now, diff == null ? 'Oynadığının ertesi günü de oynayanlar' : 'Önceki hafta %' + old + ' · ' + (diff > 0 ? '+' : '') + diff + ' puan', { tone: diff != null && diff <= -5 ? 'warn' : '', tip: 'Oynadığının ertesi günü de oynayanlar' }) + '</div>';
   }
 
+  // 2.1: yeni oyuncu geri dönüyor mu? Penceresi bitmemiş oyuncular sayılmaz (supabase/v2-1.sql admin_returns)
+  function returnCard(r) {
+    const head = '<div class="card"><h2>Yeni oyuncular dönüyor mu? <small>ilk oyununu oynadığı haftaya göre</small></h2><p class="help">Giriş yapmış oyuncular. 7. gün: ilk oyunundan 7-13 gün sonra yeniden oynayan. 30. gün: 30-36 gün sonra. Süresi dolmamış haftada çizgi görünür.</p>';
+    if (!r) return head + '<p class="empty">Sunucu güncellenince görünür (<code>supabase/v2-1.sql</code>).</p></div>';
+    const cell = (a, of) => '<td class="n">' + (of ? '<b>%' + Math.round(a / of * 100) + '</b> <small>' + fmt(a) + '/' + fmt(of) + '</small>' : '—') + '</td>';
+    const tot = (k) => r.weeks.reduce((a, w) => a + w[k], 0);
+    const row = (name, w) => '<tr><td>' + name + '</td><td class="n">' + fmt(w.n) + '</td>' + cell(w.d1, w.d1_of) + cell(w.d7, w.d7_of) + cell(w.d30, w.d30_of) + '</tr>';
+    const all = {}; ['n', 'd1', 'd1_of', 'd7', 'd7_of', 'd30', 'd30_of'].forEach((k) => { all[k] = tot(k); });
+    return head + table(['Hafta', '#Yeni oyuncu', '#Ertesi gün', '#7. gün', '#30. gün'],
+      (r.weeks.length ? [row('<b>Hepsi</b>', all)] : []).concat(r.weeks.slice(0, 8).map((w) => row(new Date(w.week + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }), w))), 'Henüz yeni oyuncu yok.') +
+      '<p class="help">Son 7 gün: ' + fmt(r.duels) + ' düello kuruldu, ' + fmt(r.duel_plays) + ' kez oynandı · ' + fmt(r.invites) + ' oyuncu davetle geldi.</p></div>';
+  }
+
   // Özet'teki tek grafik: oyun, oyuncu ve reklam arasında geçilir
   let curOz = null;
   function paintChart() {
@@ -590,7 +603,7 @@
   // ---------- Ekranlar ----------
   const views = {
     async ozet() {
-      const [s, ads, pl, so, er] = await Promise.all([rpc('admin_stats'), rpc('admin_ads').catch(() => null), rpc('admin_plus').catch(() => null), rpc('admin_social').catch(() => null), rpc('admin_errors', { p_days: 1 }).catch(() => null)]);
+      const [s, ads, pl, so, er, ret] = await Promise.all([rpc('admin_stats'), rpc('admin_ads').catch(() => null), rpc('admin_plus').catch(() => null), rpc('admin_social').catch(() => null), rpc('admin_errors', { p_days: 1 }).catch(() => null), rpc('admin_returns').catch(() => null)]);
       if (er) s.errors_24h = Math.max(0, s.errors_24h - er.filter(bilgiMi).reduce((a, e) => a + e.n, 0)); // sunucu bilgi notlarını da sayar
       badges(s); if (so) gonBadge(so);
       const has = (k) => s[k] !== undefined;   // eski sunucu fonksiyonunda yeni alanlar yok
@@ -637,7 +650,7 @@
             fact('phone', 'Bildirim açık cihaz', s.push_devices, '', { go: 'duyuru', tip: 'Telefon bildirimine izin veren cihaz' }) +
             fact('ban', 'Yasaklı · gizli', has('banned') ? fmt(s.banned) + ' · ' + fmt(s.hidden) : null, '', { go: 'oyuncu', tip: 'Yasaklı oyuncu · adı ve fotoğrafı gizlenen oyuncu' }) +
             '<div class="fact">' + ik('spark') + '<span>Harfüzyon motoru</span><button class="btn ghost sm" data-run>Çalıştır</button><small>' + (eng ? when(eng.at) + ' · ' + fmt(eng.players) + ' oyuncuya baktı' + (eng.note ? ' · ' + esc(eng.note) : '') : 'Henüz çalışmadı') + '</small></div></div>' +
-        '</div>';
+        '</div>' + returnCard(ret);
     },
 
     // ----- Oyuncular -----
@@ -685,7 +698,7 @@
             '<div class="card"><h2>Üyelik ver</h2><p class="help">Yarışma ödülü ya da telafi için ücretsiz üyelik açabilirsin.</p><div class="row" style="margin-bottom:4px"><input id="givq" class="grow" type="search" placeholder="Oyuncu adı ya da e-postası" aria-label="Üyelik verilecek oyuncu" value="' + esc(st.gq) + '"><button class="btn" data-givfind>' + ik('search') + 'Bul</button></div><div id="givres"></div></div>' +
             (d ? '<div class="card"><div class="ch"><div><h2 id="plTitle"></h2><p class="help" id="plHelp"></p></div><div class="seg" role="group" aria-label="Liste">' + [['list', 'crown', 'Üyeler'], ['purchases', 'bag', 'Satışlar'], ['log', 'gift', 'Verilenler']].map((x) => '<button class="btn" data-plist="' + x[0] + '">' + ik(x[1]) + x[2] + '</button>').join('') + '</div></div><div id="plBody"></div></div>' : '') +
             (s && s.d30 ? '<div class="card"><div class="ch"><div><h2>Günlük satış <small>30 gün</small></h2></div>' + legend(SHOP) + '</div>' + barChart(days, SHOP, 'satış') + '</div>' : '') +
-            '<details class="card fold"><summary>Ürün bilgisi</summary><dl class="dl"><dt>Fiyat</dt><dd>' + esc(PC.price || '—') + ', tek seferlik (abonelik değil)</dd><dt>Süre</dt><dd>Süresiz</dd><dt>Üyenin kazandığı</dt><dd>Reklamsız oyun, sınırsız oda, özel çerçeve, her ay 5 ipucu ve 5 pas</dd><dt>Görüldüğü sürüm</dt><dd>2.0.3 ve sonrası; ürün mağazada satışa açık değilse uygulamada hiç görünmez</dd><dt>Mağazadaki kimliği</dt><dd><code>' + esc(PC.product || '—') + '</code></dd></dl></details>' +
+            '<details class="card fold"><summary>Ürün bilgisi</summary><dl class="dl"><dt>Fiyat</dt><dd>' + esc(PC.price || '—') + ' / ay, kendiliğinden yenilenir</dd><dt>Eski alıcılar</dt><dd>Tek seferlik alanlar süresiz</dd><dt>Üyenin kazandığı</dt><dd>Reklamsız oyun, sınırsız oda, özel çerçeve, her ay 10 ipucu ve 10 pas</dd><dt>Görüldüğü sürüm</dt><dd>2.0.3 ve sonrası; ürün mağazada satışa açık değilse uygulamada hiç görünmez</dd><dt>Mağazadaki kimliği</dt><dd><code>' + esc(PC.product || '—') + '</code></dd></dl></details>' +
           '</div></div>';
     },
 

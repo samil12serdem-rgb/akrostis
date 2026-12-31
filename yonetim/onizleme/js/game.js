@@ -1,7 +1,9 @@
 /* Harfüzyon — arayüz ve oyun akışı */
 (function () {
   'use strict';
+  const tx = (typeof window !== 'undefined' && window.tx) || Object.assign((tr) => tr, { n: (n, w) => n + ' ' + w });   // js/dil.js
   const C = window.Core;
+  const Dil = window.Dil;          // js/dil.js: oynanan dil
   const $ = (id) => document.getElementById(id);
   // iOS uygulamasında klavyenin üstündeki ^ v ✓ çubuğunu gizle (oyunda tek alan var, işe yaramıyor).
   try {
@@ -25,13 +27,13 @@
   const ROOM_WAIT = 'harfuzyon.roomWait'; // canlı oda bitene kadar sunucuda olmayan puanım { kod: { s, t } }
   // ---------- Kalıcı ilerleme (defter, XP, günlük seri). Depolama kapalıysa bellekte. ----------
   const storage = window.Depo || (() => { try { return window.localStorage; } catch (e) { return null; } })(); // js/depo.js: sağlam kayıt
-  const M = window.Meta ? window.Meta.create(storage) : null;
+  const M = window.Meta ? window.Meta.create(storage, Dil.lang) : null;
   // 2.0: kullanım verisi (kelime denemeleri, oyunlar). Test sürümünde cihazda; admin.html okur.
   const APP_VERSION = '2.0.3';
   // 2.0.2'den gelen profil hesaba hiç bağlanmadıysa puanı misafir puanıdır (ilk girişte hesaba bir kez geçer)
   if (M) M.adoptGuest(!(window.Online && window.Online.user && window.Online.user()) && (() => { try { return !storage || !storage.getItem('harfuzyon.sync.owner'); } catch (e) { return true; } })());
   const E = window.Events ? window.Events.create(storage, { version: APP_VERSION }) : null;
-  const ev = (type, data) => { if (E) E.log(type, Object.assign({ uid: (Account.get() || {}).id || null }, data)); };
+  const ev = (type, data) => { if (E) E.log(type, Object.assign({ uid: (Account.get() || {}).id || null }, Dil.en ? { lang: Dil.lang } : null, data)); };
 
   const store = {
     get(k, d) { try { const v = storage && storage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -67,7 +69,8 @@
     }
     const FX = {
       ok: () => { bell(659.25, 0, 0.06); bell(987.77, 0.09, 0.05); },                       // mi → si
-      rare: () => { [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => bell(f, i * 0.085, 0.05)); } // nadir: parıltı
+      rare: () => { [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => bell(f, i * 0.085, 0.05)); }, // nadir: parıltı
+      coin: () => { bell(1318.51, 0, 0.045); bell(1760, 0.07, 0.045); }                       // 2.1: coin harcandı, alındığı duyulsun
     };
     return {
       play(name) { if (on && FX[name]) { try { FX[name](); } catch (e) { /* ses yoksa sessiz devam */ } } },
@@ -78,7 +81,7 @@
   function syncSound() {
     for (const b of document.querySelectorAll('.snd')) {
       b.setAttribute('aria-pressed', String(Sound.on));
-      b.setAttribute('aria-label', Sound.on ? 'Sesi kapat' : 'Sesi aç');
+      b.setAttribute('aria-label', Sound.on ? tx('Sesi kapat', 'Turn sound off') : tx('Sesi aç', 'Turn sound on'));
     }
     const t = $('soundToggle'); if (t) t.checked = Sound.on;
   }
@@ -94,7 +97,7 @@
     get() { return O ? O.user() : store.get('harfiyen.account', null); },
     signIn(provider) {
       if (O) return O.signIn(provider);
-      store.set('harfiyen.account', { name: 'Demo Oyuncu', provider, demo: true, since: Date.now() });
+      store.set('harfiyen.account', { name: tx('Demo Oyuncu', 'Demo Player'), provider, demo: true, since: Date.now() });
       return Promise.resolve();
     },
     signOut() {
@@ -141,18 +144,18 @@
     remove() {
       store.del('harfuzyon.avatarCache');
       if (O) return O.deleteAccount();
-      try { storage && (storage.removeItem('harfiyen.account'), storage.removeItem('harfiyen.scores')); } catch (e) { /* yok say */ }
+      try { storage && (storage.removeItem('harfiyen.account'), storage.removeItem('harfiyen.scores'), storage.removeItem('harfiyen.scores.en')); } catch (e) { /* yok say */ }
       return Promise.resolve();
     }
   };
   function logScore(score, mode, day) {
-    const list = store.get('harfiyen.scores', []);
+    const list = store.get(Dil.k('harfiyen.scores'), []);
     list.push({ t: Date.now(), s: score, m: mode, d: day || null });
-    store.set('harfiyen.scores', list.slice(-300));
+    store.set(Dil.k('harfiyen.scores'), list.slice(-300));
   }
 
-  const fmt = (n) => Math.round(n).toLocaleString('tr-TR');
-  const fmtMult = (m) => '×' + m.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+  const fmt = (n) => Math.round(n).toLocaleString(Dil.loc);
+  const fmtMult = (m) => '×' + m.toLocaleString(Dil.loc, { maximumFractionDigits: 1 });
   const now = () => performance.now();
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -170,9 +173,15 @@
       used: new Set(), recent: [],
       letterStart: 0, letterMs: 0, pausedAt: 0,
       letterTimer: 0, lowTimer: 0, timers: [], userPaused: false, ending: false,
-      wordHadStrike: false, wordUsedHint: false, hintFor: -1, rewarded: 0, pendingNext: false, cleanRun: 0, bestPoem: null, pausesLeft: 2, leavesLeft: 2, pendingLetter: false,
+      wordHadStrike: false, wordUsedHint: false, hintFor: -1, rewarded: 0, pendingNext: false, cleanRun: 0, bestPoem: null, pendingLetter: false,
       hinted: [], hintAt: 0,     // 2.0.3: bu oyunda verilen ipuçları
-      extraHint: 0,              // 2.0.3: reklamla kazanılan, yalnız bu sonsuz oyunda geçen ipucu
+      extraHint: 0, extraPass: 0, // reklamla kazanılan, yalnız bu sonsuz oyunda geçen ipucu ve pas
+      pausesLeft: 2,                     // bir oyunda en çok 2 durdurma
+      shopOpens: 0,                      // 2.0.4: bu oyunda ipucu/pas penceresi kaç kez açıldı (sınır: SHOP_OPENS)
+      boughtUsed: { hint: 0, pass: 0 }, // bu oyunda coin'le (ve eskiden parayla) alınıp kullanılanlar (sınır: M.BUY_PER_GAME)
+      tally: { rare: 0, long: 0, perf: 0 }, // 2.1: haftanın görevleri için bu oyundaki sayılar
+      market: false,             // 2.0.4: ipucu/pas penceresi açık, oyun durdu
+      lastMiss: null,            // 2.0.4: boş kalan son harf { main, letter, word: örnek kelime }
       bestWord: null, rarest: null, newWords: [], grid: [], words: 0,
       room: null,                // 2.0: Harf Odası { seed, rounds, onWord, onEnd }
       leftRoom: false
@@ -204,6 +213,35 @@
   }
   // Kıvılcım ve konfeti: yalnızca süs; hareket azaltma tercihinde CSS gizler
   const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 2.1: ekranın üstünde uçan küçük şeyler (coin, +puan). Koordinatlar öğelerin o anki yerinden okunur.
+  const spot = (n) => { if (!n || !n.getBoundingClientRect) return n || { x: innerWidth / 2, y: innerHeight / 2 }; const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  function fxNode(html, cls) { const e = document.createElement('span'); e.className = 'fx ' + cls; e.setAttribute('aria-hidden', 'true'); e.innerHTML = html; document.body.appendChild(e); return e; }
+  const at = (p, s) => 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + s + ')';
+  const fx = {
+    /** html'den n tanesi a'dan b'ye yay çizerek gider; hepsi varınca then */
+    fly(html, a, b, n, then) {
+      const p = spot(a), q = spot(b);
+      if (calm() || !document.body.animate) { if (then) then(); return; }
+      for (let i = 0; i < n; i++) {
+        const e = fxNode(html, 'fly'), m = { x: (p.x + q.x) / 2 + (i - (n - 1) / 2) * 26, y: Math.min(p.y, q.y) + Math.abs(p.y - q.y) * .35 - 14 };
+        e.animate([{ transform: at(p, .5), opacity: 0 }, { transform: at(p, 1), opacity: 1, offset: .12 }, { transform: at(m, 1.15), opacity: 1, offset: .55 }, { transform: at(q, .7), opacity: .9 }], { duration: 620, delay: i * 70, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
+        setTimeout(() => { e.remove(); if (i === n - 1 && then) then(); }, 640 + i * 70);
+      }
+    },
+    /** Öğenin üstünden yükselip kaybolan yazı */
+    float(html, a, cls) {
+      const p = spot(a), e = fxNode(html, 'float ' + (cls || '')), up = { x: p.x, y: p.y - 34 };
+      if (e.animate) e.animate(calm() ? [{ transform: at(up, 1), opacity: 1 }, { transform: at(up, 1), opacity: 0 }] : [{ transform: at(p, .7), opacity: 0 }, { transform: at({ x: p.x, y: p.y - 18 }, 1.1), opacity: 1, offset: .25 }, { transform: at(up, 1), opacity: 1, offset: .7 }, { transform: at({ x: p.x, y: p.y - 44 }, 1), opacity: 0 }], { duration: 1100, fill: 'both' });
+      setTimeout(() => e.remove(), 1120);
+    },
+    /** Sayı eskisinden yenisine akar */
+    roll(node, from, to) {
+      const t0 = performance.now(), id = node.fxRoll = (node.fxRoll || 0) + 1, end = () => { if (node.fxRoll === id) node.textContent = fmt(to); };
+      if (calm() || from === to) { end(); return; }
+      const step = () => { if (node.fxRoll !== id) return; const k = Math.min(1, (performance.now() - t0) / 550); node.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+      step(); setTimeout(end, 700);
+    }
+  };
   function burst(node, n) {
     if (!node || calm()) return;
     for (let i = 0; i < n; i++) {
@@ -242,27 +280,105 @@
     el.combo.classList.toggle('on', S.streak > 0);
     const left = C.RULES.maxStrikes - S.strikes;
     [...el.lives.children].forEach((d, i) => d.classList.toggle('lost', i >= left));
-    el.lives.setAttribute('aria-label', 'Kalan hak: ' + left);
+    el.lives.dataset.l = tx('Can', 'Lives');
+    el.lives.setAttribute('aria-label', tx('Kalan can:', 'Lives left:') + ' ' + left);
     el.round.textContent = S.mode === 'daily' && S.round >= 0 ? (S.round + 1) + '/' + C.RULES.dailyLengths.length
-      : S.mode === 'room' && S.round >= 0 ? 'Tur ' + (S.round + 1) + '/' + S.room.rounds : '';
+      : S.mode === 'room' && S.round >= 0 ? tx('Tur', 'Round') + ' ' + (S.round + 1) + '/' + S.room.rounds : '';
     renderActions();
   }
   // 2.0.3: ipucu ve pas tek cüzdandan harcanır (js/meta.js). Herkes 2 + 2 ile başlar; sonsuz oyunda puan eşiklerinde
-  // kazanılır; Harfüzyon+ üyesine her ay ayrıca 5 + 5. Kelimede yenilenmez, oyundan oyuna taşınır.
-  const plusPeriod = () => (window.Plus ? window.Plus.period() : '');
+  // kazanılır. Kelimede yenilenmez, oyundan oyuna taşınır.
+  // 2.1: bitince coin'le alınır (js/coin.js), oyun durmadan, düğmeye bir dokunuşla. Yalnız sonsuz oyunda ve oyun başına sınırlı:
+  // Günün Akrostişi ile Harf Odası'nda herkes eşit kalsın. 2.0.4'te parayla alınmış haklar da aynı sınırla geçer, önce onlar biter.
   const NO_WALLET = { hint: 2, pass: 2 };
-  const wallet = () => { const w = M ? M.wallet(plusPeriod()) : NO_WALLET; return S.extraHint ? Object.assign({}, w, { hint: w.hint + S.extraHint }) : w; };
+  const buyable = (kind) => (S.mode === 'endless' && M ? Math.min(M.bought()[kind], M.BUY_PER_GAME - S.boughtUsed[kind]) : 0);
+  // 2.1: düelloda herkesin 1 ipucu ve 1 pası var, cüzdan geçmez (js/duello.js)
+  const duel = () => S.mode === 'room' && !!(S.room && S.room.duel);
+  const wallet = () => {
+    if (duel()) return S.duelLeft;
+    const w = M ? M.wallet() : NO_WALLET;
+    return { hint: w.hint + S.extraHint + buyable('hint'), pass: w.pass + S.extraPass + buyable('pass') };
+  };
+  /** Hak yokken coin'le alınabilir mi: fiyatı, alınamıyorsa 0 */
+  const coinPrice = (kind) => {
+    if (S.mode !== 'endless' || !M || !window.Coin || wallet()[kind] > 0 || S.boughtUsed[kind] >= M.BUY_PER_GAME) return 0;
+    const p = M.COIN.price[kind]; return M.coins() >= p ? p : 0;
+  };
+  /** Sıra: reklamla kazanılan, satın alınmış olan, her oyunda geçen kendi hakkı, en son coin */
+  function spend(kind) {
+    if (duel()) { if (S.duelLeft[kind] <= 0) return false; S.duelLeft[kind]--; return true; }
+    const ex = kind === 'hint' ? 'extraHint' : 'extraPass';
+    if (S[ex] > 0) { S[ex]--; return true; }
+    if (!M) { if (NO_WALLET[kind] <= 0) return false; NO_WALLET[kind]--; return true; }
+    if (buyable(kind) > 0 && M.spendBought(kind)) { S.boughtUsed[kind]++; return true; }
+    if (M.spend(kind)) return true;
+    const p = coinPrice(kind);
+    if (!p || !M.spendCoins(p)) return false;
+    S.boughtUsed[kind]++;
+    window.Coin.spent(p, kind);
+    return true;
+  }
+  /** Bu oyunda coin'le daha kaç tane alınabilir */
+  const buyRoom = (kind) => (M ? M.BUY_PER_GAME - S.boughtUsed[kind] : 0);
+  // Pencere süreyi durdurur; durdurup düşünmek avantaj olmasın diye bir oyunda en çok 2 kez açılır (ipucu ve pas birlikte sayılır).
+  // Oyuncuya sınır söylenmez: üçüncüde "+" yerine 0 görünür (Şamil, 28 Aralık 2026). Coin ana menüden her zaman alınabilir.
+  // 2.1: coin yetiyorsa pencere hiç açılmaz, düğme doğrudan coin'le verir; pencere yalnız coin yetmeyince gelir.
+  const SHOP_OPENS = 2;
+  const market = (kind) => S.mode === 'endless' && S.shopOpens < SHOP_OPENS && !!(window.Market && window.Market.enabled(buyRoom(kind)));
   function renderActions() {
     const live = S.playing && !S.busy;
     const w = wallet();
-    for (const [btn, cost, n, name] of [[el.pass, el.passCost, w.pass, 'Pas geç'], [el.hint, el.hintCost, w.hint, 'İpucu']]) {
-      btn.disabled = !live;                       // bitince de basılabilir: nasıl kazanılacağını söyler
-      btn.classList.toggle('empty', n <= 0);
-      cost.textContent = String(n);
-      btn.setAttribute('aria-label', name + ' (' + n + ' hakkın var)');
+    for (const [btn, cost, n, name] of [[el.pass, el.passCost, w.pass, tx('Pas geç', 'Pass')], [el.hint, el.hintCost, w.hint, tx('İpucu', 'Hint')]]) {
+      btn.disabled = !live;                       // bitince de basılabilir: pencere açılır ya da nasıl kazanılacağını söyler
+      const k = btn === el.pass ? 'pass' : 'hint', coin = coinPrice(k), shop = !coin && market(k);
+      btn.classList.toggle('empty', n <= 0 && !shop && !coin);
+      btn.classList.toggle('more', n <= 0 && shop);   // 0 yerine "+": basınca pencere açılır, oyun durur
+      btn.classList.toggle('paycoin', !!coin);           // 0 yerine coin fiyatı: basınca hemen alınır, oyun durmaz
+      cost.textContent = coin ? String(coin) : n <= 0 && shop ? '+' : String(n);
+      const text = [...btn.childNodes].find((x) => x.nodeType === 3 && x.nodeValue.trim());   // "İpucu" → "İpucu al": basınca alınacağı baştan belli olsun
+      const label = coin || (n <= 0 && shop) ? (k === 'hint' ? (S.hintFor === S.idx && S.hintText ? tx('1 daha', '1 more') : tx('İpucu al', 'Buy hint')) : tx('Pas al', 'Buy pass')) : k === 'hint' ? tx('İpucu', 'Hint') : tx('Pas', 'Pass');
+      if (text && text.nodeValue.trim() !== label) text.nodeValue = label + ' ';
+      btn.setAttribute('aria-label', name + (n > 0 ? ' (' + n + ' ' + tx('kaldı)', 'left)') : coin ? ' (' + coin + ' coin)' : shop ? ' ' + tx('(bitti, yenisini al)', '(none left, get more)') : ' ' + tx('(bitti)', '(none left)')));
     }
+    if (window.Coin) window.Coin.gameBar(S.mode === 'endless' && S.playing, S.score, S.fxFrom);
   }
-  const noRight = (what) => say('<b>' + what + ' hakkın bitti</b> · Sonsuz oyunda ' + C.RULES.rewards.filter((r) => r[what === 'Pas' ? 'pass' : 'hint']).map((r) => fmt(r.at)).join(' ve ') + ' puanda kazanırsın');
+  const noRight = (pass) => {
+    // Coin geçen oyunda neden alınamadığı söylenir: ya coin yetmiyor ya da bu oyunun sınırı doldu
+    if (S.mode === 'endless' && window.Coin && M) {
+      const k = pass ? 'pass' : 'hint', p = M.COIN.price[k], have = M.coins();
+      if (S.boughtUsed[k] >= M.BUY_PER_GAME) { say(tx('Bu oyunda coin\'le <b>' + M.BUY_PER_GAME + '</b> ' + (pass ? 'pas' : 'ipucu') + ' aldın, daha fazlası olmuyor', 'You bought <b>' + M.BUY_PER_GAME + '</b> this game, the most allowed')); return; }
+      if (have < p) { say(tx('<b>' + (p - have) + ' coin</b> daha gerek · ' + (pass ? 'Pas ' : 'İpucu ') + p + ', sende ' + have, 'You need <b>' + (p - have) + ' more</b> · ' + (pass ? 'A pass' : 'A hint') + ' costs ' + p + ', you have ' + have)); return; }
+    }
+    const at = C.RULES.rewards.filter((r) => r[pass ? 'pass' : 'hint']).map((r) => fmt(r.at)).join(tx(' ve ', ' and ')); say(tx('<b>' + (pass ? 'Pasın' : 'İpucun') + ' bitti</b> · Sonsuz oyunda ' + at + ' puanda kazanırsın', '<b>No ' + (pass ? 'passes' : 'hints') + ' left</b> · Earn one at ' + at + ' points in an endless game'));
+  };
+  // 2.0.4: ipucu ve pas penceresi. Açıkken oyun gerçekten durur (ödeme ve reklam ekranı uygulamayı arka plana itse de
+  // oyun bitmez), ana kelime görünmez; kapanınca kalan süreden sürer.
+  function openMarket(kind) {
+    if (!S.playing || S.ending || S.userPaused) return;
+    S.userPaused = S.market = true;
+    S.shopOpens++;
+    freezeClock();
+    document.body.classList.add('market');
+    el.input.blur();
+    saveGame();
+    window.Market.open({ kind, onClose: closeMarket, game: {
+      left: Math.max(1, Math.ceil(remainingMs() / 1000)), room: buyRoom,
+      gain(k) { if (k === 'hint') S.extraHint++; else S.extraPass++; saveGame(); }
+    } });
+  }
+  function closeMarket() {
+    document.body.classList.remove('market');
+    if (!S.market) return;
+    S.market = false;
+    if (!S.playing) return;
+    S.userPaused = false;
+    el.input.focus({ preventScroll: true });
+    thawClock();
+    renderTiles(false);
+    renderActions();
+    saveGame();
+  }
+  document.addEventListener('hz:wallet', () => { if (S.playing) renderActions(); });
   // Sonsuz oyunda puan eşiği geçildi mi? Her eşik oyun başına bir kez verir ve hemen kaydedilir.
   function checkRewards() {
     if (S.mode !== 'endless' || !M) return;
@@ -270,8 +386,8 @@
     while ((r = C.RULES.rewards[S.rewarded]) && S.score >= r.at) {
       S.rewarded++;
       M.earn(r);
-      const got = [r.hint && '+' + r.hint + ' ipucu', r.pass && '+' + r.pass + ' pas'].filter(Boolean).join(', ');
-      toast('🎁 ' + fmt(r.at) + ' puanı geçtin: ' + got);
+      const got = [r.hint && '+' + tx(r.hint + ' ipucu', tx.n(r.hint, 'hint')), r.pass && '+' + tx(r.pass + ' pas', tx.n(r.pass, 'pass', 'passes'))].filter(Boolean).join(', ');
+      toast(fmt(r.at) + ' ' + tx('puanı geçtin:', 'points reached:') + ' ' + got);
       ev('reward', { at: r.at });
       restartAnim(r.hint ? el.hint : el.pass, 'gain');
       if (r.hint && r.pass) restartAnim(el.pass, 'gain');
@@ -289,7 +405,7 @@
         t.innerHTML = '<span class="ch">' + esc(C.upper(ch)) + '</span>';
         el.tiles.appendChild(t);
       });
-      el.tiles.setAttribute('aria-label', 'Ana kelime: ' + C.upper(S.main) + (S.gold >= 0 ? ', ' + (S.gold + 1) + '. harf altın (×2)' : ''));
+      el.tiles.setAttribute('aria-label', tx('Ana kelime:', 'Main word:') + ' ' + C.upper(S.main) + (S.gold >= 0 ? ', ' + tx((S.gold + 1) + '. harf altın (×2)', 'letter ' + (S.gold + 1) + ' is golden (×2)') : ''));
       el.tiles.dataset.len = String(S.letters.length);
     }
     [...el.tiles.children].forEach((t, i) => {
@@ -302,7 +418,7 @@
       t.title = r && r.word ? r.word : '';
     });
     const letter = S.busy ? null : S.letters[S.idx];
-    el.input.placeholder = letter ? C.upper(letter) + ' ile başlayan…' + (S.idx === S.gold ? ' (×2)' : '') : '';
+    el.input.placeholder = letter ? (S.hintFor === S.idx && S.hintMask ? S.hintMask : tx(C.upper(letter) + ' ile başlayan…', 'Starts with ' + C.upper(letter) + '…')) + (S.idx === S.gold ? ' (×2)' : '') : '';
   }
 
   function setBar(frac) {
@@ -389,31 +505,31 @@
     if (!ready) {
       el.startBtn.disabled = true;
       el.dailyBtn.disabled = true;
-      el.startBtn.textContent = 'Açılamadı';
+      el.startBtn.textContent = tx('Açılamadı', 'Could not open');
       $('loadHelp').hidden = false;
       return;
     }
     el.startBtn.disabled = false;
     el.dailyBtn.disabled = false;
-    el.startBtn.innerHTML = '<span class="mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4z"/></svg></span><span class="dtext">Başla<span class="btnsub">Sonsuz oyun</span></span><svg class="wm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.6 1.6 4 13.700a.8.8 0 0 0 .6 1.300h5.600l-1.500 7a.6.6 0 0 0 1.100.5L20 10.300a.8.8 0 0 0-.6-1.300h-5.500l.8-7a.6.6 0 0 0-1.100-.4z"/></svg>';
+    el.startBtn.innerHTML = '<span class="mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4z"/></svg></span><span class="dtext">' + tx('Başla', 'Start') + '<span class="btnsub">' + tx('Sonsuz oyun', 'Endless game') + '</span></span><svg class="wm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.6 1.6 4 13.700a.8.8 0 0 0 .6 1.300h5.600l-1.500 7a.6.6 0 0 0 1.100.5L20 10.300a.8.8 0 0 0-.6-1.300h-5.500l.8-7a.6.6 0 0 0-1.100-.4z"/></svg>';
     const resumable = S.playing && S.userPaused;
     el.resumeBtn.hidden = !resumable;
-    if (resumable) $('resumeInfo').textContent = (S.mode === 'daily' ? 'Günün Akrostişi · ' : '') + fmt(S.score) + ' puan · ' + (S.round + 1) + '. kelime';
+    if (resumable) $('resumeInfo').textContent = (S.mode === 'daily' ? tx('Günün Akrostişi ·', 'Daily Acrostic ·') + ' ' : '') + fmt(S.score) + ' ' + tx('puan ·', 'points ·') + ' ' + tx((S.round + 1) + '. kelime', 'word ' + (S.round + 1));
     const P = M ? M.profile : { best: 0, xp: 0, words: {} };
     el.startBest.textContent = '';
     // 2.0: ana ekranda unvan yok; yalnız toplam puan ve rekor
-    $('homeStats').innerHTML = P.xp || P.best ? '<span>Toplam puan <b>' + fmt(P.xp) + '</b></span><span>Rekor <b>' + fmt(P.best) + '</b></span>' : '';
+    $('homeStats').innerHTML = P.xp || P.best ? '<span>' + tx('Toplam puan', 'Total points') + ' <b>' + fmt(P.xp) + '</b></span><span>' + tx('Rekor', 'Record') + ' <b>' + fmt(P.best) + '</b></span>' : '';
     // unvan kartı: ilk oyundan sonra görünür
     if (false) {
       const t = M.titleOf(P.xp);
       el.titleCard.hidden = false;
       el.titleName.textContent = t.name;
       el.titleName.textContent = (t.icon ? t.icon + ' ' : '') + t.name;
-      el.titleXp.textContent = fmt(P.xp) + ' puan';
+      el.titleXp.textContent = fmt(P.xp) + ' ' + tx('puan', 'points');
       el.xpFill.style.transform = 'scaleX(' + t.progress.toFixed(3) + ')';
-      el.titleNext.textContent = t.next ? t.next + ' için ' + fmt(t.toNext) + ' puan' : 'En yüksek unvan';
+      el.titleNext.textContent = t.next ? tx(t.next + ' için ' + fmt(t.toNext) + ' puan', tx.n(t.toNext, 'point') + ' to ' + t.next) : tx('En yüksek unvan', 'Highest title');
       const n = Object.keys(P.words).length;
-      el.bookCount.textContent = n ? 'Defter: ' + fmt(n) : '';
+      el.bookCount.textContent = n ? tx('Defter:', 'Word Book:') + ' ' + fmt(n) : '';
     } else {
       el.titleCard.hidden = true;
     }
@@ -428,22 +544,24 @@
       if (ds.played) {
         const mid = new Date(); mid.setHours(24, 0, 0, 0);
         const mins = Math.max(1, Math.round((mid - Date.now()) / 60000));
-        el.dailyInfo.textContent = '✓ Yenisi ' + (mins >= 60 ? Math.floor(mins / 60) + ' sa ' : '') + (mins % 60) + ' dk';
+        el.dailyInfo.textContent = tx('✓ Yenisi ' + (mins >= 60 ? Math.floor(mins / 60) + ' sa ' : '') + (mins % 60) + ' dk', '✓ Next in ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' : '') + (mins % 60) + ' min');
       } else {
-        el.dailyInfo.textContent = (ds.streak > 0 ? ds.streak + ' gün seri, sürdür' : 'Herkese aynı ' + C.RULES.dailyLengths.length + ' kelime');
+        el.dailyInfo.textContent = (ds.streak > 0 ? tx(ds.streak + ' gün seri, sürdür', ds.streak + '-day streak') : tx('Herkese aynı ' + C.RULES.dailyLengths.length + ' kelime', C.RULES.dailyLengths.length + ' words a day'));
       }
     }
+    if (window.Web) window.Web.paint();
   }
 
   // ---------- Akış ----------
   function startGame(mode, room) {
+    if (window.WEB && mode !== 'endless' && !(room && room.duel)) { if (window.Web) window.Web.app(mode); return; }   // web'de yalnız sonsuz oyun ve düello (js/web.js)
     reset(mode);
     if (S.mode === 'daily') {
       S.today = C.dayKey();
       S.plan = C.dailyPlan(S.today);
     }
-    if (S.mode === 'room') S.room = room;
-    if (S.mode === 'endless' && window.Ads) { S.extraHint = window.Ads.takeHints(); window.Ads.prep(); }
+    if (S.mode === 'room') { S.room = room; S.duelLeft = { hint: 1, pass: 1 }; }
+    if (S.mode === 'endless' && window.Ads) { const x = window.Ads.takeHints(); S.extraHint = x.hint; S.extraPass = x.pass; window.Ads.prep(); }
     document.body.classList.toggle('inroom', S.mode === 'room');
     renderPauseBtn();
     ev('game_start', { mode: S.mode });
@@ -459,7 +577,7 @@
   }
 
   // 2.0.3: ana kelimeler oyundan oyuna da hatırlanır; ileri turlarda hep aynı uzun kelimeler gelmesin
-  const SEEN_KEY = 'harfuzyon.mains';
+  const SEEN_KEY = Dil.k('harfuzyon.mains');
   const seenMains = () => { const a = store.get(SEEN_KEY, []); return Array.isArray(a) ? a : []; };
   function nextRound() {
     if (!S.playing) return;
@@ -469,7 +587,7 @@
       S.main = S.plan.words[S.round];
       S.gold = S.plan.gold[S.round];
     } else if (S.mode === 'room') {
-      if (S.round >= S.room.rounds) { gameOver('Oda oyunu bitti', ''); return; }
+      if (S.round >= S.room.rounds) { gameOver(duel() ? tx('Düello bitti', 'Duel over') : tx('Oda oyunu bitti', 'Room game over'), ''); return; }
       // herkese aynı ana kelimeler ve altın harf (oda kurulurken bir kez seçilir)
       S.main = S.room.mains[S.round].word;
       S.gold = S.room.mains[S.round].gold;
@@ -486,11 +604,11 @@
     S.wordUsedHint = false;
     S.hintFor = -1;
     renderTop(false);
-    say(S.gold >= 0 ? '<span class="tag">Altın harf:</span> ' + C.upper(S.letters[S.gold]) + ' harfine yazdığın kelime ×2' : '');
+    say(S.gold >= 0 ? '<span class="tag">' + tx('Altın harf:', 'Golden letter:') + '</span> ' + C.upper(S.letters[S.gold]) + tx(' harfine yazdığın kelime ×2', ' · your word there scores ×2') : '');
     renderTiles(true);
     startLetter();
     saveGame();
-    if (S.firstGame && S.round === 0) say('<span class="tag">İlk ipucu:</span> <b>' + esc(C.upper(S.letters[0])) + '</b> ile başlayan herhangi bir kelime yaz. Az bilinen kelime çok puan!');
+    if (S.firstGame && S.round === 0) say(tx('<span class="tag">İlk ipucu:</span> <b>' + esc(C.upper(S.letters[0])) + '</b> ile başlayan herhangi bir kelime yaz. Az bilinen kelime çok puan!', '<span class="tag">First tip:</span> type any word that starts with <b>' + esc(C.upper(S.letters[0])) + '</b>. Rarer words score more!'));
   }
 
   function submit() {
@@ -501,27 +619,27 @@
     if (!v.ok) {
       const L = C.upper(letter);
       const msg = {
-        chars: 'Sadece Türkçe harf kullan',
-        letter: '<b>' + L + '</b> ile başlamalı',
-        main: 'Ana kelimenin kendisi olmaz',
-        used: '“' + esc(v.word) + '” bu oyunda kullanıldı',
-        short: 'Biraz daha uzun bir kelime',
-        typo: '“' + esc(v.word) + '” sözlükte yok · <b>' + esc(v.suggestion || '') + '</b> mi?',
-        inflected: 'Eksiz, kök hâlini yaz: <b>' + esc(v.suggestion || '') + '</b>',
-        unknown: '“' + esc(v.word) + '” sözlükte yok',
-        blocked: 'Bu kelime oyunda kullanılamaz'
+        chars: tx('Sadece Türkçe harf kullan', 'Use letters only'),
+        letter: tx('<b>' + L + '</b> ile başlamalı', 'It must start with <b>' + L + '</b>'),
+        main: tx('Ana kelimenin kendisi olmaz', 'You can\'t use the main word itself'),
+        used: '“' + esc(v.word) + tx('” bu oyunda kullanıldı', '” was already used in this game'),
+        short: tx('Biraz daha uzun bir kelime', 'A slightly longer word'),
+        typo: tx('“' + esc(v.word) + '” sözlükte yok · <b>' + esc(v.suggestion || '') + '</b> mi?', '“' + esc(v.word) + '” is not in the dictionary · did you mean <b>' + esc(v.suggestion || '') + '</b>?'),
+        inflected: tx('Eksiz, kök hâlini yaz:', 'Type the base form:') + ' <b>' + esc(v.suggestion || '') + '</b>',
+        unknown: '“' + esc(v.word) + tx('” sözlükte yok', '” is not in the dictionary'),
+        blocked: tx('Bu kelime oyunda kullanılamaz', 'This word can\'t be used in the game')
       }[v.reason];
       restartAnim(el.entry, 'shake');
       ev('word', { w: v.word || '', ok: false, why: v.reason, l: letter, main: S.main, round: S.round, mode: S.mode });
       if (v.reason === 'unknown') lastUnknown = v.word;
-      if (v.strike) { el.input.value = ''; strike(msg + ' <button type="button" class="suggest" data-suggest="' + esc(v.word) + '">Sözlükte olmalı</button>'); }
-      else { Sound.play('bad'); say(msg); const n = el.input.value.length; el.input.setSelectionRange(n, n); } // kelime seçilmez: imleç sonda kalır, oyuncu harf harf düzeltir
+      if (v.strike) { el.input.value = ''; strike(msg + ' <button type="button" class="suggest" data-suggest="' + esc(v.word) + '">' + tx('Sözlükte olmalı', 'Suggest this word') + '</button>'); }
+      else { Sound.play('bad'); say(msg); hintBack(); const n = el.input.value.length; el.input.setSelectionRange(n, n); } // kelime seçilmez: imleç sonda kalır, oyuncu harf harf düzeltir
       return;
     }
     const seconds = (now() - S.letterStart) / 1000;
     const gold = S.idx === S.gold;
     // 2.0: kişisel düşüş — Günün Akrostişi'nde uygulanmaz (herkes eşit şartlarda)
-    const uses = M && S.mode !== 'daily' ? M.usesOf(v.word) : 0;
+    const uses = M && S.mode !== 'daily' && !duel() ? M.usesOf(v.word) : 0;
     const pts = C.scoreWord({ rarity: v.rarity, related: v.related, seconds, streak: S.streak, gold, uses });
     const label = C.rarityLabel(v.rarity);
     S.score += pts.total;
@@ -529,23 +647,28 @@
     S.maxStreak = Math.max(S.maxStreak, S.streak);
     S.words++;
     S.used.add(v.word);
-    S.results[S.idx] = { word: v.word, related: v.related, points: pts.total, rarity: v.rarity, label: label.key };
-    if (!S.bestWord || pts.total > S.bestWord.points) S.bestWord = { word: v.word, points: pts.total };
-    if (!S.rarest || v.rarity > S.rarest.rarity) S.rarest = { word: v.word, rarity: v.rarity };
+    const shown = v.shown || v.word;   // İngilizce: "houses" yazılır, "house" sayılır
+    S.results[S.idx] = { word: shown, related: v.related, points: pts.total, rarity: v.rarity, label: label.key };
+    if (!S.bestWord || pts.total > S.bestWord.points) S.bestWord = { word: shown, points: pts.total };
+    if (!S.rarest || v.rarity > S.rarest.rarity) S.rarest = { word: shown, rarity: v.rarity };
     const isNew = M ? M.addWord(v.word, v.rarity, pts.total, S.main) : false;
     if (isNew) S.newWords.push(v.word);
+    if (v.rarity >= 5) S.tally.rare++;
+    if (v.word.length >= 8) S.tally.long++;
     if (isNew) kasifCheck(v.word, v.rarity);
     ev('word', { w: v.word, ok: true, r: v.rarity, p: pts.total, rel: v.related, gold, uses, ms: Math.round(seconds * 1000), l: letter, main: S.main, round: S.round, mode: S.mode });
-    if (S.room && S.room.onWord) S.room.onWord({ score: S.score, word: v.word, rarity: v.rarity, points: pts.total, round: S.round, idx: S.idx });
+    if (S.room && S.room.onWord) S.room.onWord({ score: S.score, word: v.word, shown, rarity: v.rarity, points: pts.total, round: S.round, idx: S.idx });
     restartAnim(el.tiles.children[S.idx], 'glow');
     restartAnim(el.tiles.children[S.idx], 'pop');
     burst(el.tiles.children[S.idx], v.rarity >= 7 ? 10 : 6);
     Sound.play(v.rarity >= 7 ? 'rare' : 'ok');
     // Sade geri bildirim: kelime, puan, etiket. Ayrıntılı döküm Puanlama panelinde (oyuncuyu bilgiyle boğmamak için).
     const reuse = uses > 0 && pts.rarity < pts.rarityFull
-      ? ' <span class="reuse" title="İlk seferde nadirlik puanı ' + pts.rarityFull + '">' + (uses + 1) + '. kullanım</span>' : '';
-    say('<b>' + esc(v.word) + '</b> +' + fmt(pts.total) + ' · <span class="tag">' + label.name + (v.related ? ' · akraba' : '') + '</span>' +
-      (isNew ? ' <span class="new">yeni</span>' : '') + reuse);
+      ? ' <span class="reuse" title="' + tx('İlk seferde nadirlik puanı ', 'Rarity points the first time: ') + pts.rarityFull + '">' + tx((uses + 1) + '. kullanım', 'use no. ' + (uses + 1)) + '</span>' : '';
+    S.fxFrom = el.tiles.children[S.idx];
+    fx.float('+' + fmt(pts.total), S.fxFrom, v.rarity >= 7 ? 'rare' : '');
+    say('<b>' + esc(shown) + '</b> +' + fmt(pts.total) + ' · <span class="tag">' + label.name + (v.related ? tx(' · akraba', ' · related') : '') + '</span>' +
+      (isNew ? ' <span class="new">' + tx('yeni', 'new') + '</span>' : '') + reuse);
     el.input.value = '';
     checkRewards();
     renderTop(true);
@@ -554,57 +677,82 @@
 
   function pass() {
     if (!S.playing || S.busy || S.userPaused) return;
-    if (wallet().pass <= 0 || (M && !M.spend('pass', plusPeriod()))) { noRight('Pas'); el.input.focus({ preventScroll: true }); return; }
-    if (!M) NO_WALLET.pass--;
-    Sound.play('pass');
+    if (wallet().pass <= 0 && !coinPrice('pass')) { if (market('pass')) { openMarket('pass'); return; } noRight(true); el.input.focus({ preventScroll: true }); return; }
+    const paid = coinPrice('pass');
+    spend('pass');
+    if (paid) window.Coin.bought(paid, el.pass); else restartAnim(el.passCost, 'tick');
     S.streak = 0;
     S.results[S.idx] = { skipped: true };
-    say('Pas · <b>' + wallet().pass + '</b> pas hakkın kaldı');
+    say(paid ? tx('Pas geçtin · <b>' + fmt(M.coins()) + '</b> coin\'in kaldı', 'Passed · <b>' + fmt(M.coins()) + '</b> coins left') : tx('Pas geçtin · <b>' + wallet().pass + '</b> pasın kaldı', 'Passed · <b>' + wallet().pass + '</b> left'));
     el.input.value = '';
     renderTop(true);
     advance();
     el.input.focus({ preventScroll: true });
   }
 
-  const HINT_KEY = 'harfuzyon.hinted';
+  const HINT_KEY = Dil.k('harfuzyon.hinted');
+  /** Yanlış kelimenin uyarısından sonra eldeki ipucu geri gelir: ona hak ya da coin verildi */
+  let backT = 0;
+  function hintBack() {
+    clearTimeout(backT);
+    const i = S.idx, r = S.round;
+    if (S.hintFor === i) backT = setTimeout(() => { if (S.playing && !S.busy && S.idx === i && S.round === r && S.hintFor === i) say(S.hintText); }, 2600);
+  }
   function hint() {
     if (!S.playing || S.busy || S.userPaused) return;
+    if (wallet().hint <= 0 && !coinPrice('hint') && market('hint') && !(S.hintFor === S.idx && S.hintText && now() - S.hintAt < 1500)) { openMarket('hint'); return; }
     el.input.focus({ preventScroll: true });
-    // Aynı harfte ikinci ipucu başka bir kelime verir. Hak yoksa ya da yanlışlıkla çift basıldıysa eldeki ipucu yeniden gösterilir.
+    // Aynı harfte ikinci ipucu başka bir kelime verir. İpucu bittiyse ya da yanlışlıkla çift basıldıysa eldeki ipucu yeniden gösterilir.
     const again = S.hintFor === S.idx && S.hintText;
-    if (again && (wallet().hint <= 0 || now() - S.hintAt < 1500)) { say(S.hintText); return; }
-    if (wallet().hint <= 0) { noRight('İpucu'); return; }
+    const none = wallet().hint <= 0 && !coinPrice('hint');
+    if (again && (none || now() - S.hintAt < 1500)) { say(S.hintText); return; }
+    if (none) { noRight(false); return; }
     // son verilen ipuçları (önceki oyunlar dahil) tekrar gelmez; başka kelime kalmadıysa yalnız bu oyundakiler elenir
     const old = store.get(HINT_KEY, []), L = S.letters[S.idx];
     const h = C.hintFor(S.main, L, new Set([...S.used, ...S.hinted, ...old]), Math.random, S.hinted) || C.hintFor(S.main, L, new Set([...S.used, ...S.hinted]), Math.random, S.hinted);
-    if (!h && again) { say(S.hintText); toast('Bu harf için başka ipucu yok, hakkın gitmedi'); return; }
-    if (!h) { say('Bu harf için ipucu yok, hakkın gitmedi'); return; }
-    if (S.extraHint > 0) S.extraHint--; else if (M) M.spend('hint', plusPeriod()); else NO_WALLET.hint--;
+    if (!h && again) { say(S.hintText); toast(tx('Bu harf için başka ipucu yok, ipucun eksilmedi', 'No other hint for this letter; you keep your hint')); return; }
+    if (!h) { say(tx('Bu harf için ipucu yok, ipucun eksilmedi', 'No hint for this letter; you keep your hint')); return; }
+    const paid = coinPrice('hint');
+    spend('hint');
     S.hintFor = S.idx; S.hintAt = now();
     S.hinted.push(h.word);
     store.set(HINT_KEY, [h.word, ...old].slice(0, 60));
     S.wordUsedHint = true;
     Sound.play('hint');
-    S.hintText = '<span class="hintline"><b class="hl" aria-label="' + h.word.length + ' harfli: ' + [...h.word].map((c, i) => (h.at.includes(i) ? C.upper(c) : 'boş')).join(' ') + '">' + [...h.word].map((c, i) => (h.at.includes(i) ? '<span>' + esc(C.upper(c)) + '</span>' : '<i>_</i>')).join('') + '</b>' +
-      (h.related ? ' <span class="tag">akraba +30</span>' : '') + '</span>' + (h.clues.length ? '<span class="clues">(' + h.clues.map(esc).join(', ') + ')</span>' : '');
-    say(S.hintText);
-    renderTop(true);
+    const abc = [...h.word];
+    S.hintMask = abc.map((c, i) => (h.at.includes(i) ? C.upper(c) : '_')).join(' ');   // kutu boşken orada da durur: yanlış yazınca ipucu kaybolmasın
+    S.hintText = '<span class="hintcard"><span class="hbox" role="img" aria-label="' + tx(abc.length + ' harfli: ', abc.length + ' letters: ') + abc.map((c, i) => (h.at.includes(i) ? C.upper(c) : tx('boş', 'blank'))).join(' ') + '">' + abc.map((c, i) => '<i' + (h.at.includes(i) ? ' class="on"' : '') + '>' + (h.at.includes(i) ? esc(C.upper(c)) : '') + '</i>').join('') + '</span>' +
+      (h.clues.length || h.related ? '<span class="hsub">' + (h.related ? '<b>' + tx('Akraba, +30 puan', 'Related, +30 points') + '</b>' : '') + (h.related && h.clues.length ? ' · ' : '') + (h.clues.length ? tx('Yakını: ', 'Think of: ') + h.clues.map(esc).join(', ') : '') + '</span>' : '') + '</span>';
+    // İlk gösterişte ne harcandığı da yazar; sonra yalnız ipucu kalır
+    say(S.hintText.replace('</i></span>', '</i><span class="hpaid' + (paid ? '' : ' free') + '">' + (paid ? window.Coin.IC + '−' + paid : tx(wallet().hint + ' hakkın kaldı', wallet().hint + ' left')) + '</span></span>'));
+    if (paid) window.Coin.bought(paid, el.hint); else restartAnim(el.hintCost, 'tick');
+    renderTiles(false);
+    requestAnimationFrame(fitGame);
+    renderTop(false);
     saveGame();
   }
 
-  // 2.0 (Osman'ın kararı): süre dolunca oyun bitmez. 1 hak gider, sıradaki harfe geçilir.
-  // 2.0.3: Günün Akrostişi'nde de öyle (önceden orada hak gitmiyordu, yalnız harf boş kalıyordu).
+  /** Boş kalan harfe yazılabilecek bilinen bir kelime: ana kelimenin akrabası, yoksa yaygın bir kelime */
+  function exampleFor(letter) {
+    const h = C.hintFor(S.main, letter, new Set([...S.used, ...S.hinted]), Math.random, S.hinted);
+    return h ? h.word : '';
+  }
+  // 2.0 (Osman'ın kararı): süre dolunca oyun bitmez. 1 can gider, sıradaki harfe geçilir.
+  // 2.0.3: Günün Akrostişi'nde de öyle (önceden orada can gitmiyordu, yalnız harf boş kalıyordu).
   function letterTimeUp() {
     if (!S.playing || S.busy) return;
     stopClock();
     freezeBar(0);
     S.results[S.idx] = { missed: true };
+    const miss = S.letters[S.idx], eg = exampleFor(miss);
+    S.lastMiss = eg ? { letter: miss, word: eg } : null;
+    const egText = eg ? '<span class="eg">' + tx('<b>' + esc(C.upper(miss)) + '</b> ile <b>' + esc(eg) + '</b> yazabilirdin', 'You could have typed <b>' + esc(eg) + '</b>') + '</span>' : '';
     S.wordHadStrike = true;
     S.streak = 0;
     el.input.value = '';
     ev('word', { w: '', ok: false, why: 'timeout', l: S.letters[S.idx], main: S.main, round: S.round, mode: S.mode });
     if (!C.RULES.timeoutCostsLife) {
-      say('Süre doldu · <b>' + esc(C.upper(S.letters[S.idx])) + '</b> boş kaldı');
+      say(tx('Süre doldu ·', 'Time\'s up ·') + ' <b>' + esc(C.upper(S.letters[S.idx])) + '</b> ' + tx('boş kaldı', 'left blank'));
       renderTop(false);
       S.busy = true;
       renderTiles(false);
@@ -620,14 +768,14 @@
       S.busy = true;
       S.ending = true;
       el.input.disabled = true;
-      say('Süre doldu · hakların bitti');
+      say(tx('Süre doldu · canların bitti', 'Time\'s up · no lives left'));
       if (S.mode === 'daily') S.grid.push(gridRow());
       renderTiles(false);
       renderActions();
-      later(() => gameOver('Hakların bitti', 'Son harfte süre doldu'), 900);
+      later(() => gameOver(tx('Canların bitti', 'Out of lives'), tx('Son harfte süre doldu', 'Time ran out on the last letter')), 900);
       return;
     }
-    say('Süre doldu · <span class="warn">' + (left === 1 ? 'son hakkın' : left + ' hak kaldı') + '</span>');
+    say(tx('Süre doldu ·', 'Time\'s up ·') + ' <span class="warn">' + (left === 1 ? tx('son canın', 'last life') : left + ' ' + tx('can kaldı', 'lives left')) + '</span>' + egText);
     S.busy = true;
     renderTiles(false);
     later(() => { S.busy = false; advance(); }, 700);
@@ -656,8 +804,9 @@
     const clean = S.results.every((r) => r && r.word) && !S.wordHadStrike && !S.wordUsedHint;
     const bonus = clean ? S.letters.length * C.RULES.wordBonusPerLetter : 0;
     S.score += bonus;
+    if (clean) S.tally.perf++;
     checkRewards();
-    // Hak geri kazanmak zor olmalı: art arda N kusursuz kelime = 1 hak. Hak doluyken seri biriktirilmez.
+    // Can geri kazanmak zor olmalı: art arda N kusursuz kelime = 1 can. Canlar doluyken seri biriktirilmez.
     const need = C.RULES.cleanWordsForLife;
     S.cleanRun = clean ? S.cleanRun + 1 : 0;
     let lifeBack = false;
@@ -666,12 +815,12 @@
       S.cleanRun = 0;
     }
     const runNote = clean && !lifeBack && S.strikes > 0 && S.cleanRun > 0
-      ? ' · <span class="muted">hak için ' + S.cleanRun + '/' + need + '</span>' : '';
+      ? ' · <span class="muted">' + tx('can için', 'extra life') + ' ' + S.cleanRun + '/' + need + '</span>' : '';
     renderTiles(false);
     renderTop(bonus > 0);
     Sound.play('word');
     if (lifeBack) restartAnim(el.lives.children[C.RULES.maxStrikes - S.strikes - 1], 'drop');
-    if (bonus) later(() => say('Kusursuz kelime · <b>+' + fmt(bonus) + '</b>' + (lifeBack ? ' · <span class="warn">+1 hak</span>' : runNote)), 420);
+    if (bonus) later(() => say(tx('Kusursuz kelime ·', 'Perfect word ·') + ' <b>+' + fmt(bonus) + '</b>' + (lifeBack ? ' · <span class="warn">' + tx('+1 can', '+1 life') + '</span>' : runNote)), 420);
     later(nextRound, bonus ? 1300 : 900);
   }
 
@@ -689,7 +838,7 @@
     let p = S.bestPoem;
     if (!p) { const cur = poemOf(); if (cur.total > 0) p = cur; }
     if (!p) { el.poem.innerHTML = ''; return; }
-    el.poem.innerHTML = '<div class="ph">En iyi akrostişin · ' + fmt(p.total) + '</div>' + p.rows.map(({ ch, r }) =>
+    el.poem.innerHTML = '<div class="ph">' + tx('En iyi akrostişin ·', 'Your best acrostic ·') + ' ' + fmt(p.total) + '</div>' + p.rows.map(({ ch, r }) =>
       '<div class="pl' + (r.word ? (r.related ? ' rel' : '') : ' miss') + '"><i>' + esc(C.upper(ch)) + '</i>' +
       '<span>' + (r.word ? esc(r.word) : '—') + '</span>' + (r.word ? '<em>+' + fmt(r.points) + '</em>' : '') + '</div>').join('');
   }
@@ -705,21 +854,23 @@
     if (left <= 0) {
       say(msg);
       if (S.mode === 'daily') S.grid.push(gridRow());
-      gameOver('Üç hakkın da bitti', msg);
+      gameOver(tx('Üç canın da bitti', 'You lost all three lives'), msg);
       return;
     }
-    say(msg + ' · <span class="warn">' + (left === 1 ? 'son hakkın' : left + ' hak kaldı') + '</span>');
+    say(msg + ' · <span class="warn">' + (left === 1 ? tx('son canın', 'last life') : left + ' ' + tx('can kaldı', 'lives left')) + '</span>');
+    hintBack();
     saveGame();
   }
 
   function finishDaily() {
-    gameOver('Günün Akrostişi tamam', '');
+    gameOver(tx('Günün Akrostişi tamam', 'Daily Acrostic complete'), '');
   }
 
   function gameOver(title, lastMsg, instant) {
     S.playing = false;
     const endedMode = S.mode;
-    if (S.extraHint && window.Ads) { window.Ads.giveBack(S.extraHint); S.extraHint = 0; }
+    if ((S.extraHint || S.extraPass) && window.Ads) { window.Ads.giveBack(S.extraHint, S.extraPass); S.extraHint = S.extraPass = 0; }
+    S.market = false; document.body.classList.remove('market');
     if (S.mode !== 'room') store.del(SAVE_KEY);   // oda oynanırken bekleyen oyun silinmez
     S.busy = true;
     clearTimers();
@@ -731,17 +882,20 @@
     if (window.Services && window.Services.notePlay) window.Services.notePlay();
     // 2.0.4: mağaza puanlaması yalnız güzel biten oyundan sonra sorulur (oda birinciliği: js/rooms.js)
     if (window.Services && window.Services.noteMood) window.Services.noteMood(!!(res && res.newBest && prevBest > 0) || !!(S.rarest && S.rarest.rarity >= 9));
-    const goalDone = window.Kisisel ? window.Kisisel.checkGoal() : '';
+    // 2.1: puan, haftanın biten görevi ve yeni unvan coin verir; günlüğün tekrarı saymaz
+    const coin = window.Coin && !replay ? window.Coin.afterGame({ score: S.score, daily: S.mode === 'daily', words: S.words, fresh: S.newWords.length, rare: S.tally.rare, long: S.tally.long, perf: S.tally.perf, promoted: !!(res && res.promoted) }, S.mode === 'room' && !duel()) : null;
+    const goalDone = coin && coin.all && window.Kisisel ? window.Kisisel.weekDone() : '';   // görevlerin hepsi bitti: 5.000 puan
     if (goalDone && S.mode === 'room') toast(goalDone);
     S.userPaused = false;
     const why = S.mode === 'room' ? 'room' : S.mode === 'daily' && S.round >= S.plan.words.length ? 'daily' : S.strikes >= C.RULES.maxStrikes ? 'lives' : 'quit';
     ev('game_end', { mode: S.mode, score: S.score, round: S.round + 1, words: S.words, why });
     if (E) E.flush();
+    document.dispatchEvent(new Event('hz:gameend'));
     // 2.0: Harf Odası sonucu oda ekranında gösterilir
     if (S.mode === 'room') {
       const room = S.room;
       document.body.classList.remove('inroom');
-      setTimeout(() => { el.input.blur(); room.onEnd({ score: S.score, left: !!S.leftRoom, eliminated: S.strikes >= C.RULES.maxStrikes, round: S.round, words: S.words, list: [...S.used], title: res, poem: S.bestPoem || poemOf() }); }, 700);
+      setTimeout(() => { el.input.blur(); room.onEnd({ score: S.score, left: !!S.leftRoom, eliminated: S.strikes >= C.RULES.maxStrikes, round: S.round, words: S.words, list: [...S.used], coin, title: res, poem: S.bestPoem || poemOf() }); }, 700);
       return;
     }
     let dailyRec = null, rank = null;
@@ -768,13 +922,13 @@
     // Rekor / derece satırı
     let bestLine = '', bestNew = false;
     if (S.mode === 'daily' && rank) {
-      bestLine = 'Derece: ' + rank.name + (rank.next ? ' · ' + rank.next + ' için ' + fmt(rank.toNext) : '');
-      if (dailyRec && !dailyRec.counted) bestLine += ' · tekrar oyun (sayılmaz)';
+      bestLine = tx('Derece:', 'Rank:') + ' ' + rank.name + (rank.next ? ' · ' + tx(rank.next + ' için ' + fmt(rank.toNext), fmt(rank.toNext) + ' to ' + rank.next) : '');
+      if (dailyRec && !dailyRec.counted) bestLine += ' ' + tx('· tekrar oyun (sayılmaz)', '· replay (doesn\'t count)');
     } else if (res && res.newBest) {
-      bestLine = 'Yeni rekor'; bestNew = true;
+      bestLine = tx('Yeni rekor', 'New record'); bestNew = true;
     } else if (prevBest > 0) {
       const gap = prevBest - S.score;
-      bestLine = gap > 0 && gap <= prevBest * 0.3 ? 'Rekora ' + fmt(gap) + ' puan kaldı' : 'Rekor ' + fmt(prevBest);
+      bestLine = gap > 0 && gap <= prevBest * 0.3 ? tx('Rekora ' + fmt(gap) + ' puan kaldı', tx.n(gap, 'point') + ' short of your record') : tx('Rekor', 'Record') + ' ' + fmt(prevBest);
     }
     el.endBest.textContent = bestLine;
     el.endBest.classList.toggle('new', bestNew);
@@ -784,54 +938,65 @@
     else $('confetti').textContent = '';
     Sound.play(party ? 'record' : 'over');
 
-    // Öne çıkanlar: en fazla 2 satır. En iyi kelimeler zaten şiirde görünüyor.
-    const hl = [];
+    // 2.0.4: sade bitiş. Görünen: puan, rekor, en iyi kelime, en çok 2 haber ve düğmeler; gerisi "Oyunun özeti"nde
+    const bw = S.bestWord;
+    $('endWord').hidden = !bw;
+    if (bw) $('endWord').innerHTML = tx('En iyi kelimen', 'Your best word') + ' <b>' + esc(bw.word) + '</b> <em>+' + fmt(bw.points) + '</em>';
+    // 2.1: kaçırdığın kelime. Süresi dolan son harfe yazılabilecek bir kelime; dokununca kelime kartı açılır
+    let mb = $('endMiss');
+    if (!mb) { mb = document.createElement('button'); mb.id = 'endMiss'; mb.type = 'button'; mb.className = 'endmiss'; $('endWord').insertAdjacentElement('afterend', mb); mb.addEventListener('click', () => { if (window.V2 && mb.dataset.w) window.V2.wordCard(mb.dataset.w); }); }
+    const lm = S.lastMiss;
+    mb.hidden = !lm;
+    if (lm) { mb.dataset.w = lm.word; mb.innerHTML = tx('Kaçırdığın: <i>' + esc(C.upper(lm.letter)) + '</i> ile <b>' + esc(lm.word) + '</b>', 'You missed: <i>' + esc(C.upper(lm.letter)) + '</i> for <b>' + esc(lm.word) + '</b>') + ' <em>+' + fmt(C.rarityPoints(C.DICT.get(lm.word) || 1)) + '</em>'; }
+    if (window.Coin) window.Coin.paintEnd(coin);
+    const news = [], hl = [];
+    if (goalDone) news.push(esc(goalDone));
+    if (res && res.promoted) news.push((res.after.icon || '⭐') + ' ' + tx('Yeni unvan:', 'New title:') + ' ' + esc(res.after.name));
     if (dailyRec && dailyRec.counted) {
-      if (dailyRec.usedFreeze) hl.push('<span class="acc">Seri koruması kullanıldı</span>');
-      if (dailyRec.streak > 1) hl.push('<span class="acc">' + dailyRec.streak + ' gün seri</span>' + (dailyRec.earnedFreeze ? ' · 1 seri koruması kazandın' : ''));
+      if (dailyRec.usedFreeze) news.push(tx('🧊 Seri koruması kullanıldı', '🧊 Streak freeze used'));
+      if (dailyRec.streak > 1) news.push('🔥 ' + dailyRec.streak + ' ' + tx('gün seri', 'day streak') + (dailyRec.earnedFreeze ? ' ' + tx('· 1 seri koruması kazandın', '· streak freeze earned') : ''));
     }
-    if (res && res.promoted) hl.unshift('<span class="acc">' + (res.after.icon || '') + ' Yeni unvan: ' + esc(res.after.name) + '</span>');
-    if (goalDone) hl.unshift('<span class="acc">' + esc(goalDone) + '</span>');
-    if (S.rewarded) hl.push('Kazandın: <b>' + ['hint', 'pass'].map((k) => { const n = C.RULES.rewards.slice(0, S.rewarded).reduce((a, r) => a + r[k], 0); return n ? n + (k === 'hint' ? ' ipucu' : ' pas') : ''; }).filter(Boolean).join(', ') + '</b>');
-    if (S.newWords.length) hl.push('<button type="button" class="linkbtn acc" id="newWordsBtn">Deftere ' + S.newWords.length + ' yeni kelime ›</button>');
-    if (S.rarest && S.rarest.rarity >= 5) hl.push('En nadir: <b>' + esc(S.rarest.word) + '</b> · ' + C.rarityLabel(S.rarest.rarity).name);
-    hl.splice(3);
-    el.endHighlights.innerHTML = hl.map((h) => '<li' + (/^(<[^>]*>)?\p{Extended_Pictographic}/u.test(h) ? ' class="em"' : '') + '>' + h + '</li>').join('');
+    $('endNews').innerHTML = news.slice(0, 2).map((x) => '<li>' + x + '</li>').join('');
+    if (S.rewarded) hl.push(tx('Kazandın:', 'You earned:') + ' <b>' + ['hint', 'pass'].map((k) => { const n = C.RULES.rewards.slice(0, S.rewarded).reduce((a, r) => a + r[k], 0); return n ? tx(n + (k === 'hint' ? ' ipucu' : ' pas'), k === 'hint' ? tx.n(n, 'hint') : tx.n(n, 'pass', 'passes')) : ''; }).filter(Boolean).join(', ') + '</b>');
+    if (S.newWords.length) hl.push('<button type="button" class="linkbtn acc" id="newWordsBtn">' + tx('Deftere ' + S.newWords.length + ' yeni kelime', tx.n(S.newWords.length, 'new word') + ' in your Word Book') + ' ›</button>');
+    if (S.rarest && S.rarest.rarity >= 5) hl.push(tx('En nadir:', 'Rarest:') + ' <b>' + esc(S.rarest.word) + '</b> · ' + C.rarityLabel(S.rarest.rarity).name);
+    el.endHighlights.innerHTML = hl.map((h) => '<li>' + h + '</li>').join('');
     const nw = $('newWordsBtn');
     if (nw) { const list = S.newWords.slice(); nw.addEventListener('click', () => window.V2 && window.V2.openBook({ only: list })); }
     renderPoem();
+    $('endMore').open = false;
 
     // Unvan ilerlemesi
     if (res) {
-      el.endTitleName.textContent = res.promoted ? 'Yeni unvan: ' + res.after.name : res.after.name;
-      el.endXp.textContent = replay ? 'Tekrar oyun · puan eklenmez' : '+' + fmt(S.score) + ' puan';
+      el.endTitleName.textContent = res.promoted ? tx('Yeni unvan:', 'New title:') + ' ' + res.after.name : res.after.name;
+      el.endXp.textContent = replay ? tx('Tekrar oyun · puan eklenmez', 'Replay · no points added') : '+' + fmt(S.score) + ' ' + tx('puan', 'points');
       el.endXpFill.style.transform = 'scaleX(' + res.before.progress.toFixed(3) + ')';
-      el.endTitleNext.textContent = res.after.next ? res.after.next + ' için ' + fmt(res.after.toNext) + ' puan' : 'En yüksek unvan';
+      el.endTitleNext.textContent = res.after.next ? tx(res.after.next + ' için ' + fmt(res.after.toNext) + ' puan', tx.n(res.after.toNext, 'point') + ' to ' + res.after.next) : tx('En yüksek unvan', 'Highest title');
       later(() => { el.endXpFill.style.transform = 'scaleX(' + (res.promoted ? 1 : res.after.progress).toFixed(3) + ')'; }, 950);
     }
     $('endTitle').hidden = !res;
 
     // Paylaşım: günün oyunu ve yeni rekor
     el.share.hidden = !(S.mode === 'daily' || bestNew);
-    el.share.textContent = S.mode === 'daily' ? 'Sonucu paylaş' : 'Rekoru paylaş';
-    el.share.className = S.mode === 'daily' ? 'primary' : 'secondary';
-    el.share.parentNode.classList.toggle('rec', S.mode !== 'daily' && bestNew);
-    el.again.textContent = S.mode === 'daily' ? 'Oyuna başla' : 'Tekrar oyna';
-    el.again.className = S.mode === 'daily' ? 'secondary' : 'primary';
+    el.share.textContent = S.mode === 'daily' ? tx('Sonucu paylaş', 'Share result') : tx('Rekoru paylaş', 'Share record');
+    el.share.parentNode.classList.toggle('rec', !el.share.hidden);
+    el.again.textContent = S.mode === 'daily' ? tx('Oyuna başla', 'Start playing') : tx('Tekrar oyna', 'Play again');
 
     setTimeout(async () => {
       el.input.blur();
       // 2.0: sonsuz oyunda geçiş reklamı (js/ads.js); Günün Akrostişi'nde reklam yok. 2.0.3: bitiş ekranından önce çıkar.
       // Arada bir (10 oyunda bir) Harfüzyon+ tanıtımı; o oyunun sonunda reklam gösterilmez
-      const promo = !!(window.Plus && window.Plus.afterGame());
+      const away = S.away; S.away = false;   // uygulamadan çıkılarak biten oyunun sonunda reklam ve tanıtım yok
+      const promo = !away && !!(window.Plus && window.Plus.afterGame());
       let shown = false;
       if (window.Ads) {
         window.Ads.hintOffer(false);
-        if (endedMode === 'endless') { try { shown = await window.Ads.beforeEnd(promo); } catch (e) { /* reklam bitiş ekranını hiçbir zaman engellemez */ } }
+        if (endedMode === 'endless' && !away) { try { shown = await window.Ads.beforeEnd(promo); } catch (e) { /* reklam bitiş ekranını hiçbir zaman engellemez */ } }
       }
       if (S.playing) return;
       show(el.end);
-      (endedMode === 'daily' ? el.share : el.again).focus({ preventScroll: true });
+      el.end.scrollTop = 0;
+      el.again.focus({ preventScroll: true });
       if (shown && window.Plus) window.Plus.adShown();
       if (endedMode === 'endless' && window.Ads && !shown && !promo) window.Ads.hintOffer(true);
     }, instant ? 0 : 900);
@@ -846,32 +1011,35 @@
   }
 
   // ---------- Puanlama ve defter ekranları ----------
+  const HELP_EN = { 1: 'house, water, book', 2: 'spoon, pencil', 3: 'kettle, lantern', 4: 'ivy, gazelle', 5: 'gossamer', 6: 'zephyr', 7: 'penumbra', 8: 'susurrus', 9: 'petrichor' };
   function renderHelp() {
     const rows = [];
-    const ex = { 1: 'ev, su, kitap', 2: 'kaşık, tencere', 3: 'leylek', 4: 'sarmaşık', 5: 'girift', 6: 'hercai', 7: 'zemheri', 9: 'lahza, efsunkar' };
-    for (let r = 1; r <= 10; r++) {
-      rows.push('<tr><td>' + r + ' · ' + C.rarityLabel(r).name + (ex[r] ? ' <i>(' + ex[r] + ')</i>' : '') + '</td><td>' + C.rarityPoints(r) + '</td></tr>');
+    const ex = Dil.en ? HELP_EN : { 1: 'ev, su, kitap', 2: 'kaşık, tencere', 3: 'leylek', 4: 'sarmaşık', 5: 'girift', 6: 'hercai', 7: 'zemheri', 9: 'lahza, efsunkar' };
+    for (let r = 1, a; r <= 10; r++) {
+      a = r; while (r < 10 && C.rarityPoints(r + 1) === C.rarityPoints(a)) r++;   // aynı puanlı kademeler tek satır (İngilizce)
+      const e = [ex[a], r > a && ex[r]].filter(Boolean).join(', ');
+      rows.push('<tr><td>' + (r > a ? a + '–' + r : r) + ' · ' + C.rarityLabel(r).name + (e ? ' <i>(' + e + ')</i>' : '') + '</td><td>' + C.rarityPoints(r) + '</td></tr>');
     }
     $('rarityTable').innerHTML = rows.join('');
-    if (M) $('titleLadder').textContent = M.TITLES.map((t) => t.name + (t.xp ? ' ' + fmt(t.xp) : '')).join(' → ') + ' XP. Her oyunda kazandığın puan XP olarak birikir.';
+    if (M) $('titleLadder').textContent = M.TITLES.map((t) => t.name + (t.xp ? ' ' + fmt(t.xp) : '')).join(' → ') + tx(' XP. Her oyunda kazandığın puan XP olarak birikir.', ' XP. The points you earn in every game add up as XP.');
   }
   function renderBook() {
     if (!M) return;
     const c = M.collection(C.rarityLabel);
     const P = M.profile;
-    $('bookSummary').textContent = c.total ? 'Bugüne kadar ' + fmt(c.total) + ' farklı kelime buldun.' : 'Henüz kelime yok. Oynadıkça bulduğun her kelime buraya yazılır.';
-    const order = [['yaygin', 'yaygın'], ['bilinen', 'bilinen'], ['nadir', 'nadir'], ['cok', 'çok nadir'], ['hazine', 'hazine']];
+    $('bookSummary').textContent = c.total ? tx('Bugüne kadar', 'Different words found so far:') + ' ' + fmt(c.total) + ' ' + tx('farklı kelime buldun.', '.') : tx('Henüz kelime yok. Oynadıkça bulduğun her kelime buraya yazılır.', 'No words yet. Every word you find while playing is saved here.');
+    const order = [['yaygin', tx('yaygın', 'common')], ['bilinen', tx('bilinen', 'familiar')], ['nadir', tx('nadir', 'rare')], ['cok', tx('çok nadir', 'very rare')], ['hazine', tx('hazine', 'treasure')]];
     $('bookCounts').innerHTML = order.map(([k, n]) => '<div><b>' + fmt(c.counts[k] || 0) + '</b>' + n + '</div>').join('');
     const top = c.top.filter(([, r]) => r >= 5).slice(0, 60);
     $('bookChips').innerHTML = top.length
       ? top.map(([w, r]) => '<span class="chip' + (r >= 9 ? ' r9' : r >= 7 ? ' r7' : '') + '" title="' + C.rarityLabel(r).name + '">' + esc(w) + '</span>').join('')
-      : '<p>Nadir kelime bulunca burada görünür.</p>';
+      : '<p>' + tx('Nadir kelime bulunca burada görünür.', 'Rare words you find appear here.') + '</p>';
     const st = [];
-    if (P.best) st.push('Oyun rekoru: <b>' + fmt(P.best) + '</b>');
-    if (P.stats.bestWord) st.push('En yüksek puanlı kelime: <b>' + esc(P.stats.bestWord.word) + '</b> · ' + fmt(P.stats.bestWord.points));
-    if (P.stats.bestCombo) st.push('En uzun seri: <b>' + P.stats.bestCombo + '</b>');
-    if (P.daily.best) st.push('En uzun günlük seri: <b>' + P.daily.best + ' gün</b>' + (P.daily.freeze ? ' · 1 seri koruması hazır' : ''));
-    st.push('Oyun: <b>' + fmt(P.games) + '</b> · Toplam XP: <b>' + fmt(P.xp) + '</b>');
+    if (P.best) st.push(tx('Oyun rekoru:', 'Best game:') + ' <b>' + fmt(P.best) + '</b>');
+    if (P.stats.bestWord) st.push(tx('En yüksek puanlı kelime:', 'Highest-scoring word:') + ' <b>' + esc(P.stats.bestWord.word) + '</b> · ' + fmt(P.stats.bestWord.points));
+    if (P.stats.bestCombo) st.push(tx('En uzun seri:', 'Longest streak:') + ' <b>' + P.stats.bestCombo + '</b>');
+    if (P.daily.best) st.push(tx('En uzun günlük seri:', 'Longest daily streak:') + ' <b>' + tx(P.daily.best + ' gün', tx.n(P.daily.best, 'day')) + '</b>' + (P.daily.freeze ? ' ' + tx('· 1 seri koruması hazır', '· 1 streak freeze ready') : ''));
+    st.push(tx('Oyun:', 'Games:') + ' <b>' + fmt(P.games) + '</b> ' + tx('· Toplam XP:', '· Total XP:') + ' <b>' + fmt(P.xp) + '</b>');
     $('bookStats').innerHTML = st.map((x) => '<li>' + x + '</li>').join('');
   }
   function openPanel(sc, render) {
@@ -945,22 +1113,22 @@
   const KASIF_KEY = 'harfuzyon.kasif';
   const kasifOf = () => store.get(KASIF_KEY, {});
   function kasifCheck(word, rarity) {
-    if (rarity < 9 || kasifOf()[word]) return;
+    if (rarity < 9 || kasifOf()[Dil.w(word)]) return;
     const ask = O && O.claimDiscovery ? O.claimDiscovery(word) : Promise.resolve(null);
     ask.then((got) => {
       if (got === false) return;                               // sunucu: başkası daha önce bulmuş
       if (got === null && !(window.V2 && window.V2.TEST)) return; // sunucu yoksa yalnız test sürümünde
-      const k = kasifOf(); k[word] = Date.now(); store.set(KASIF_KEY, k);
+      const k = kasifOf(); k[Dil.w(word)] = Date.now(); store.set(KASIF_KEY, k);
       ev('kasif', { w: word });
       kasifShow(word);
-      if (window.V2 && window.V2.Notifs) window.V2.Notifs.add({ icon: '🧭', title: 'Kâşif oldun!', text: word + ' kelimesini dünyada ilk sen buldun. Defterinde işaretli.' });
+      if (window.V2 && window.V2.Notifs) window.V2.Notifs.add({ icon: '🧭', title: tx('Kâşif oldun!', 'You\'re a discoverer!'), text: tx(word + ' kelimesini dünyada ilk sen buldun. Defterinde işaretli.', 'You are the first person in the world to find “' + word + '”. It is marked in your Word Book.') });
     });
   }
   function kasifShow(word) {
     const d = document.createElement('div');
     d.className = 'kasif';
     d.setAttribute('role', 'status');
-    d.innerHTML = '<span class="kx">🧭</span><b>KÂŞİF!</b><span><i>' + esc(word) + '</i> kelimesini dünyada ilk sen buldun</span>';
+    d.innerHTML = '<span class="kx">' + (window.V2 ? window.V2.ic('compass') : '') + '</span><b>' + tx('KÂŞİF!', 'DISCOVERER!') + '</b><span>' + tx('<i>' + esc(word) + '</i> kelimesini dünyada ilk sen buldun', 'You are the first in the world to find <i>' + esc(word) + '</i>') + '</span>';
     document.body.appendChild(d);
     if (Sound && Sound.play) try { Sound.play('record'); } catch (e) {}
     setTimeout(() => d.remove(), 2600);
@@ -978,13 +1146,14 @@
     S.pausedAt = 0;
     if (!S.busy) runClock();
   }
-  // 2.0: oyun başına en çok 2 durdurma; son hak da kullanılınca durdur düğmesi kalkar
+  // Bir oyunda en çok 2 durdurma (Şamil, 28 Aralık 2026); son hak da kullanılınca durdur düğmesi kalkar.
+  // Dururken ana kelime görünmez, yazılmaz da: durdurup düşünmek avantaj olmasın.
   const PAUSE_IC = $('pauseBtn').innerHTML;
   const EXIT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>';
   function renderPauseBtn() {
     const b = $('pauseBtn'), room = S.mode === 'room';
     b.style.visibility = S.playing && !room && S.pausesLeft <= 0 ? 'hidden' : '';
-    if (b.dataset.room !== String(room)) { b.dataset.room = String(room); b.innerHTML = room ? EXIT_IC : PAUSE_IC; b.setAttribute('aria-label', room ? 'Odadan ayrıl' : 'Oyunu durdur'); }
+    if (b.dataset.room !== String(room)) { b.dataset.room = String(room); b.innerHTML = room ? EXIT_IC : PAUSE_IC; b.setAttribute('aria-label', room ? tx('Odadan ayrıl', 'Leave the room') : tx('Oyunu durdur', 'Pause the game')); }
   }
   function pauseGame() {
     // emniyet: oda oyunu bittiği hâlde oyun ekranı açık kaldıysa çıkış düğmesi her zaman menüye götürür
@@ -994,25 +1163,24 @@
     if (S.mode === 'room') {
       if (!window.V2) return;
       el.input.blur();
-      window.V2.sheet('<h3>Odadan ayrılmak istiyor musun?</h3><p class="muted">Süre akmaya devam ediyor. Ayrılırsan o ana kadarki puanın sıralamada kalır; oda bitince sonucun 🔔 bildirimlere gelir.</p>' +
-        '<button class="opt" type="button" data-stay>Oyuna dön</button><button class="opt danger" type="button" data-leave>Odadan ayrıl</button>', (w, done) => {
+      window.V2.sheet('<h3>' + (duel() ? tx('Düelloyu bitir?', 'End the duel?') : tx('Odadan ayrılmak istiyor musun?', 'Leave the room?')) + '</h3><p class="muted">' + (duel() ? tx('Süre akıyor. Çıkarsan şu anki puanın sayılır, bir daha oynanmaz.', 'The clock is running. If you leave, your current score counts and you can\'t play again.') : tx('Süre akmaya devam ediyor. Ayrılırsan o ana kadarki puanın sıralamada kalır; oda bitince sonucun bildirimlere gelir.', 'The clock is still running. If you leave, your score so far stays in the ranking and your result arrives in notifications when the room ends.')) + '</p>' +
+        '<button class="opt" type="button" data-stay>' + tx('Oyuna dön', 'Back to game') + '</button><button class="opt danger" type="button" data-leave>' + (duel() ? tx('Bitir', 'End') : tx('Odadan ayrıl', 'Leave the room')) + '</button>', (w, done) => {
         w.querySelector('[data-stay]').addEventListener('click', () => { done(); el.input.focus({ preventScroll: true }); });
-        w.querySelector('[data-leave]').addEventListener('click', () => { done(); if (S.playing) { S.leftRoom = true; stopClock(); gameOver('Odadan ayrıldın', '', true); } });
+        w.querySelector('[data-leave]').addEventListener('click', () => { done(); if (S.playing) { S.leftRoom = true; stopClock(); gameOver(tx('Odadan ayrıldın', 'You left the room'), '', true); } });
       });
       return;
     }
     if (S.pausesLeft <= 0) return;
     S.pausesLeft--;
-    hold('Oyun durdu', 'Kalan durdurma hakkın', S.pausesLeft);
+    hold();
   }
-  /** Oyunu bekletir: durdur düğmesi ya da uygulamadan çıkış */
-  function hold(title, label, left) {
+  /** Oyunu bekletir (durdur düğmesi) */
+  function hold() {
     S.userPaused = true;
     freezeClock();
     el.input.blur();
-    $('pauseTitle').textContent = title;
-    $('pauseInfo').innerHTML = '<span class="pleft">' + label + ': <b>' + left + '</b></span>' +
-      '<span class="pstat">' + fmt(S.score) + ' puan · ' + esc(C.upper(S.main)) + ' · ' + (C.RULES.maxStrikes - S.strikes) + ' hak</span>';
+    $('pauseInfo').innerHTML = '<span class="pleft">' + tx('Kalan durdurma hakkın:', 'Pauses left:') + ' <b>' + S.pausesLeft + '</b></span><span class="pstat">' + fmt(S.score) + ' ' + tx('puan ·', 'points ·') + ' ' + tx((C.RULES.maxStrikes - S.strikes) + ' can', tx.n(C.RULES.maxStrikes - S.strikes, 'life', 'lives')) + ' · ' + tx((S.round + 1) + '. kelime', 'word ' + (S.round + 1)) + '</span>' +
+      (S.mode === 'endless' && window.Coin ? '<span class="pcoin">' + window.Coin.IC + '<b>' + fmt(M.coins()) + '</b> · ' + tx(wallet().hint + ' ipucu, ' + wallet().pass + ' pas', tx.n(wallet().hint, 'hint') + ', ' + tx.n(wallet().pass, 'pass', 'passes')) + '</span>' : '');
     renderPauseBtn();
     show(el.pause);
     $('resumeGameBtn').focus({ preventScroll: true });
@@ -1021,8 +1189,9 @@
   function resumeGame() {
     if (!S.playing) return;
     // gece yarısını geçen Günün Akrostişi sürdürülmez; o günün sonucu olarak yazılır
-    if (S.mode === 'daily' && S.today !== C.dayKey()) { stopClock(); gameOver('Günün Akrostişi yenilendi', 'Yarım kalan oyunun o anki puanınla bitti.', true); return; }
-    S.userPaused = false;
+    if (S.mode === 'daily' && S.today !== C.dayKey()) { stopClock(); gameOver(tx('Günün Akrostişi yenilendi', 'A new Daily Acrostic is out'), tx('Yarım kalan oyunun o anki puanınla bitti.', 'Your unfinished game ended with the score you had.'), true); return; }
+    S.userPaused = S.market = false;
+    document.body.classList.remove('market');
     renderPauseBtn();
     show(null);
     el.input.focus({ preventScroll: true }); // dokunma anında: klavye açılsın
@@ -1034,10 +1203,10 @@
   }
 
   // ---------- Aşama 17: süren oyunu kaydet; uygulama kapanıp açılınca "Kaldığın yerden devam" kalsın ----------
-  const SAVE_KEY = 'harfuzyon.save';
+  const SAVE_KEY = Dil.k('harfuzyon.save');
   const SAVE_V = 1;
   const SAVE_FIELDS = ['mode', 'today', 'score', 'streak', 'maxStreak', 'strikes', 'round', 'main', 'letters', 'results', 'idx', 'gold',
-    'recent', 'letterMs', 'wordHadStrike', 'wordUsedHint', 'rewarded', 'cleanRun', 'bestPoem', 'bestWord', 'rarest', 'newWords', 'grid', 'words', 'pausesLeft', 'leavesLeft', 'extraHint', 'hinted', 'firstGame'];
+    'recent', 'letterMs', 'wordHadStrike', 'wordUsedHint', 'rewarded', 'cleanRun', 'bestPoem', 'bestWord', 'rarest', 'newWords', 'grid', 'words', 'extraHint', 'extraPass', 'pausesLeft', 'shopOpens', 'boughtUsed', 'tally', 'hinted', 'firstGame'];
   function saveGame() {
     if (S.mode === 'room') return;
     if (!S.playing || S.ending || !S.main) { store.del(SAVE_KEY); return; }
@@ -1068,14 +1237,14 @@
     renderTiles(true);   // taşlar baştan kurulur: yeni açılışta ekranda hiç taş yok
     freezeBar(S.pendingNext ? 0 : remainingMs() / S.letterMs);
     renderPauseBtn();
-    // çıkış kaydedilemeden kapanmış (çökme, zorla kapatma): o da bir çıkış sayılır
-    if (!snap.held) { S.leavesLeft = Math.max(0, S.leavesLeft - 1); saveGame(); }
+    // oyun sürerken kapanmış (çökme, zorla kapatma): uygulamadan çıkmak gibi oyunu bitirir (açılışta, aşağıda)
+    S.crashed = !snap.held;
     return true;
   }
 
   // ---------- Liderlik (demo: diğer oyuncular örnek veri) ----------
-  const NAMES = ['Elif', 'Mert', 'Zeynep', 'Emir', 'Defne', 'Kerem', 'Ece', 'Arda', 'Duru', 'Kaan', 'Ada', 'Yusuf', 'Nehir', 'Ege', 'Selin', 'Baran', 'Irmak', 'Deniz', 'Asya', 'Alp', 'Lina', 'Efe', 'Mira', 'Can', 'Su', 'Aras', 'Ela', 'Tuna', 'Naz', 'Ozan'];
-  const INIT = 'ABCÇDEFGHİKLMNOÖPRSŞTUÜVYZ';
+  const NAMES = Dil.en ? ['Emma', 'Liam', 'Olivia', 'Noah', 'Ava', 'Ethan', 'Mia', 'Lucas', 'Sofia', 'Leo', 'Chloe', 'Jack', 'Grace', 'Owen', 'Ruby', 'Henry', 'Ella', 'Max', 'Nora', 'Finn', 'Isla', 'Theo', 'Lily', 'Oscar', 'Zoe', 'Sam', 'Ivy', 'Ben', 'Lucy', 'Adam'] : ['Elif', 'Mert', 'Zeynep', 'Emir', 'Defne', 'Kerem', 'Ece', 'Arda', 'Duru', 'Kaan', 'Ada', 'Yusuf', 'Nehir', 'Ege', 'Selin', 'Baran', 'Irmak', 'Deniz', 'Asya', 'Alp', 'Lina', 'Efe', 'Mira', 'Can', 'Su', 'Aras', 'Ela', 'Tuna', 'Naz', 'Ozan'];
+  const INIT = Dil.en ? 'ABCDEFGHIJKLMNOPRSTUVWYZ' : 'ABCÇDEFGHİKLMNOÖPRSŞTUÜVYZ';
   function seeded(seed) { let x = 0; for (const ch of seed) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
   function sampleBoard(kind) {
     const day = C.dayKey();
@@ -1090,7 +1259,7 @@
     return rows;
   }
   function myRecord(kind) {
-    const list = store.get('harfiyen.scores', []);
+    const list = store.get(Dil.k('harfiyen.scores'), []);
     const cut = Date.now() - 24 * 3600 * 1000, today = C.dayKey();
     let best = 0;
     for (const r of list) {
@@ -1105,17 +1274,17 @@
   let boardKind = 'day';
   const BOARD_TOP = 30;
   let boardSeq = 0;
-  const KIND_LABEL = { day: 'son 24 saatteki', all: 'genel', daily: 'bugünkü Günün Akrostişi' };
-  const SCORE_WORD = (k) => (k === 'all' ? 'toplam puanınla' : 'rekorunla');
+  const KIND_LABEL = { day: tx('son 24 saatteki', 'last 24 hours'), all: tx('genel', 'all-time'), daily: tx('bugünkü Günün Akrostişi', 'Daily Acrostic') };
   const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
-  const A_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 1.43c0 1.14-.42 2.2-1.12 3.01-.75.88-1.97 1.56-2.98 1.48-.13-1.1.41-2.25 1.07-2.99.75-.85 2.03-1.48 3.03-1.5zM20.5 17.24c-.55 1.27-.82 1.84-1.53 2.96-.99 1.56-2.39 3.5-4.12 3.51-1.54.02-1.94-1-4.03-.99-2.09.01-2.53 1.01-4.07 1-1.73-.02-3.05-1.77-4.04-3.33C-.06 16.03-.35 10.9 1.43 8.2c1.26-1.92 3.25-3.04 5.12-3.04 1.9 0 3.1 1.04 4.67 1.04 1.53 0 2.46-1.05 4.66-1.05 1.66 0 3.43.91 4.69 2.47-4.12 2.26-3.45 8.14.93 9.62z"/></svg>';
+  // Apple'ın kendi logosu: sistem yazı tipindeki (SF) U+F8FF harfinin çizimi, elle çizilmedi
+  const A_LOGO = '<svg viewBox="0 0 19.51 24" aria-hidden="true"><path fill="currentColor" d="M14.14 5.8Q14.48 5.8 15.3 5.91Q16.12 6.02 17.11 6.52Q18.09 7.03 18.89 8.19Q18.85 8.23 18.44 8.52Q18.04 8.8 17.55 9.35Q17.05 9.9 16.68 10.75Q16.31 11.59 16.31 12.75Q16.31 14.08 16.78 15.01Q17.25 15.94 17.88 16.5Q18.51 17.07 18.99 17.33Q19.48 17.59 19.51 17.61Q19.5 17.67 19.12 18.71Q18.74 19.74 17.87 21.01Q17.11 22.11 16.24 23.04Q15.37 23.97 14.14 23.97Q13.32 23.97 12.8 23.73Q12.27 23.49 11.71 23.25Q11.16 23.01 10.21 23.01Q9.3 23.01 8.69 23.26Q8.08 23.5 7.53 23.75Q6.98 24 6.24 24Q5.11 24 4.26 23.1Q3.4 22.21 2.51 20.95Q1.47 19.47 0.74 17.32Q0 15.18 0 13Q0 10.66 0.88 9.08Q1.76 7.49 3.15 6.68Q4.53 5.86 6.02 5.86Q6.81 5.86 7.5 6.12Q8.2 6.38 8.81 6.64Q9.42 6.9 9.92 6.9Q10.4 6.9 11.03 6.62Q11.67 6.34 12.46 6.07Q13.25 5.8 14.14 5.8ZM13.29 3.84Q12.69 4.56 11.78 5.05Q10.86 5.54 10.04 5.54Q9.87 5.54 9.72 5.51Q9.7 5.46 9.69 5.34Q9.67 5.21 9.67 5.08Q9.67 4.15 10.07 3.27Q10.48 2.4 10.99 1.83Q11.64 1.05 12.63 0.54Q13.62 0.03 14.51 0Q14.56 0.2 14.56 0.48Q14.56 1.41 14.21 2.28Q13.85 3.16 13.29 3.84Z"/></svg>';
   // 2.0: giriş için koşulların ve kullanım verisinin onayı şart (kutu işaretlenmeden giriş başlamaz)
   // Kutu her girişte boş gelir (hazır işaretli onay sayılmaz). 2.0.3 metni: kelimeler hesapla birlikte; sunucuya words_consent ile yazılır (js/services.js)
   const CONSENT_KEY = 'harfuzyon.consent', CONSENT_NEW = 'harfuzyon.consent.words';
   function signinButtons() {
-    return '<label class="consent"><input type="checkbox"><span><a href="kosullar.html" target="_blank" rel="noopener">Koşulları</a>, <a href="gizlilik.html" target="_blank" rel="noopener">gizliliği</a> ve kelimelerimin hesabımla saklanıp incelenmesini kabul ediyorum.</span></label>' +
-      '<button class="sbtn google" type="button" data-provider="google">' + G_LOGO + '<span>Google ile giriş yap</span></button>' +
-      '<button class="sbtn apple" type="button" data-provider="apple">' + A_LOGO + '<span>Apple ile giriş yap</span></button>';
+    return '<label class="consent"><input type="checkbox"><span>' + tx('<a href="kosullar.html" target="_blank" rel="noopener">Koşulları</a>, <a href="gizlilik.html" target="_blank" rel="noopener">gizliliği</a> ve kelimelerimin hesabımla saklanıp incelenmesini kabul ediyorum.', 'I accept the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and agree that my words are stored with my account and reviewed.') + '</span></label>' +
+      '<button class="sbtn google" type="button" data-provider="google">' + G_LOGO + '<span>' + tx('Google ile giriş yap', 'Sign in with Google') + '</span></button>' +
+      '<button class="sbtn apple" type="button" data-provider="apple">' + A_LOGO + '<span>' + tx('Apple ile giriş yap', 'Sign in with Apple') + '</span></button>';
   }
   function bindSignin(root) {
     root.querySelectorAll('[data-provider]').forEach((b) => b.addEventListener('click', () => doSignin(b.dataset.provider, b)));
@@ -1123,7 +1292,7 @@
   function doSignin(provider, btn) {
     const box = btn && btn.parentElement && btn.parentElement.querySelector('.consent input');
     if (box && !box.checked) {
-      toast('Giriş için önce onay kutusunu işaretle.');
+      toast(tx('Giriş için önce onay kutusunu işaretle.', 'Tick the consent box first to sign in.'));
       const l = box.closest('.consent'); l.classList.remove('need'); void l.offsetWidth; l.classList.add('need');
       return;
     }
@@ -1135,7 +1304,7 @@
       else if (O && O.native && btn) { btn.disabled = false; btn.classList.remove('busy'); }
     }).catch(() => {
       if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
-      toast('Giriş başlatılamadı. İnternet bağlantını kontrol et.');
+      toast(tx('Giriş başlatılamadı. İnternet bağlantını kontrol et.', 'Could not start sign-in. Check your internet connection.'));
     });
   }
   let toastTimer = 0;
@@ -1143,6 +1312,9 @@
     let t = $('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
     t.textContent = msg;
+    // 2.0.4: ekranlarda altta çıkar, başlığı örtmez. Oyunda ve klavye açıkken üstte kalır.
+    const f = document.activeElement, typing = f && /^(INPUT|TEXTAREA)$/.test(f.nodeName) && !/checkbox|radio|range/.test(f.type);
+    t.classList.toggle('low', !typing && !!document.querySelector('.v2layer.open, body.onscreen'));
     t.hidden = false;
     restartAnim(t, 'show');
     // 2.0: animasyonun son karesine güvenme: süre dolunca öğeyi tamamen kaldır (hareket azaltma açıkken de)
@@ -1150,9 +1322,21 @@
     toastTimer = setTimeout(() => { t.classList.remove('show'); t.hidden = true; }, 3300);
   }
   const avatarHtml = (src, name) => src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : esc(C.upper(String(name || '?').slice(0, 1)));
+  // Harfüzyon+ işareti: mor rozet içinde altın taç. Harf değil çizim: yazı tipine göre kaymaz.
+  const PLUS_MARK = '<span class="ptag" role="img" aria-label="' + tx('Harfüzyon+ üyesi', 'Letter Fusion+ member') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 8.2l4.3 3.3L12 5.2l4.1 6.3 4.3-3.3-1.6 9.6H5.2z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>';
   const boardItem = (r, i) => '<li class="' + (r.rank <= 3 ? 'm' + r.rank : '') + (r.me ? ' me' : '') + (r.pid && !r.me ? ' rep' : '') + (r.plus ? ' plus' : '') + '" style="--i:' + Math.min(i, 12) + '"' +
-    (r.pid && !r.me ? ' data-pid="' + esc(r.pid) + '" data-name="' + esc(r.name) + '" data-score="' + r.score + '" data-av="' + esc(r.avatar || '') + '"' + (r.plus ? ' data-plus="1"' : '') + ' role="button" tabindex="0" aria-label="' + esc(r.name) + ', ' + fmt(r.score) + ' puan. Profil, gizle ve bildir için dokun"' : '') +
-    '><span class="rk">' + r.rank + '</span><span class="av" aria-hidden="true">' + avatarHtml(r.avatar, r.name) + '</span><span class="nm">' + esc(r.name) + (r.me ? ' (sen)' : '') + (r.plus ? '<em class="ptag" title="Harfüzyon+">+</em>' : '') + '</span><span class="sc">' + fmt(r.score) + '</span></li>';
+    (r.pid && !r.me ? ' data-pid="' + esc(r.pid) + '" data-name="' + esc(r.name) + '" data-score="' + r.score + '" data-av="' + esc(r.avatar || '') + '"' + (r.plus ? ' data-plus="1"' : '') + ' role="button" tabindex="0" aria-label="' + esc(r.name) + ', ' + fmt(r.score) + ' ' + tx('puan. Profil, gizle ve bildir için dokun"', 'points. Tap for profile, block and report"') : '') +
+    '><span class="rk">' + r.rank + '</span><span class="av" aria-hidden="true">' + avatarHtml(r.avatar, r.name) + '</span><span class="nm">' + (r.plus ? '<span class="nmt">' : '') + esc(r.name) + (r.me ? tx(' (sen)', ' (you)') : '') + (r.plus ? '</span>' + PLUS_MARK : '') + '</span><span class="sc">' + fmt(r.score) + '</span></li>';
+  /** 2.0.4: "sen" kartı sırayı tekrar etmek yerine bir üst sıra için gerekeni yazar */
+  function climb(rows, mine) {
+    const up = rows.filter((r) => !r.me && r.score > mine.score).sort((a, b) => a.score - b.score)[0];
+    if (!up) return tx('<b class="inl">Zirvedesin!</b>', '<b class="inl">You are at the top!</b>');
+    const near = up.rank >= mine.rank - 1, gap = up.score - mine.score + 1;
+    const to = near ? tx('Bir üst sıra', 'the next place') : tx(up.rank + '. sıra', 'place ' + up.rank);
+    if (boardKind === 'all') return tx(to + ' için <b class="inl">' + fmt(gap) + '</b> puan kaldı', '<b class="inl">' + tx.n(gap, 'point') + '</b> to ' + to);
+    if (boardKind === 'daily') return tx(to + ': <b class="inl">' + fmt(up.score) + '</b> puan', 'Score for ' + to + ': <b class="inl">' + fmt(up.score) + '</b>');
+    return tx(to + ' için tek oyunda <b class="inl">' + fmt(up.score + 1) + '</b> puan yap', 'Score <b class="inl">' + fmt(up.score + 1) + '</b> in one game to reach ' + to);
+  }
   const isPlus = () => !!(window.Plus && window.Plus.active());
   function paintBoard(rows) {
     // 2.0: bu cihazda gizlenen oyuncular listede görünmez (Ayarlar → Gizlediğim oyuncular'dan geri açılır)
@@ -1162,12 +1346,11 @@
     const mine = rows.find((r) => r.me);
     let html = top.map(boardItem).join('');
     if (mine && !top.includes(mine)) html += '<li class="gap" aria-hidden="true">⋯</li>' + boardItem(mine, BOARD_TOP + 1).replace('<li class="', '<li class="stick ');
-    if (!rows.length) html = '<li class="gap">' + (boardKind === 'daily' ? 'Bugün henüz kimse oynamadı. İlk sen ol.' : 'Bu dönemde henüz skor yok. İlk sen ol.') + '</li>';
+    if (!rows.length) html = '<li class="gap">' + (boardKind === 'daily' ? tx('Bugün henüz kimse oynamadı. İlk sen ol.', 'Nobody has played today yet. Be the first.') : tx('Bu dönemde henüz skor yok. İlk sen ol.', 'No scores for this period yet. Be the first.')) + '</li>';
     $('boardList').innerHTML = html;
-    const acc = Account.get();
     let me;
-    if (!mine) me = '<div class="card meCard"><span>' + (boardKind === 'daily' ? 'Bugünün Akrostişini oynayınca sıralamaya girersin.' : (boardKind === 'all' ? 'Henüz puanın yok. Bir oyun oyna, yerini al.' : 'Son 24 saatte oyunun yok. Bir oyun oyna, yerini al.')) + '</span></div>';
-    else me = '<div class="card meCard"><b>' + mine.rank + '.</b><span>' + esc(acc ? acc.name : '') + ', ' + KIND_LABEL[boardKind] + ' sıralamada <b class="inl">' + fmt(mine.score) + '</b> ' + SCORE_WORD(boardKind) + ' ' + mine.rank + '. sıradasın.</span></div>';
+    if (!mine) me = '<div class="card meCard"><span>' + (boardKind === 'daily' ? tx('Bugünün Akrostişini oynayınca sıralamaya girersin.', 'Play today\'s Daily Acrostic to get on the leaderboard.') : (boardKind === 'all' ? tx('Henüz puanın yok. Bir oyun oyna, yerini al.', 'You have no points yet. Play a game to claim your place.') : tx('Son 24 saatte oyunun yok. Bir oyun oyna, yerini al.', 'No games in the last 24 hours. Play one to claim your place.'))) + '</span></div>';
+    else me = '<div class="card meCard"><b>' + mine.rank + '.</b><span>' + climb(rows, mine) + '<small>' + (boardKind === 'all' ? tx('Toplam puanın:', 'Your total:') : boardKind === 'daily' ? tx('Bugünkü puanın:', 'Your score today:') : tx('Son 24 saatteki en iyi oyunun:', 'Your best game in the last 24 hours:')) + ' ' + fmt(mine.score) + '</small></span></div>';
     $('boardMe').innerHTML = me;
   }
   function renderBoard() {
@@ -1183,7 +1366,7 @@
       for (let i = 0; i < 8; i++) rows.push({ rank: i + 1, name: '■■■■■ ■.'.slice(0, 4 + Math.floor(rnd() * 5)), score: 1000 + Math.floor(rnd() * 9000) });
       $('boardMe').innerHTML = '';
       $('boardList').innerHTML = rows.map((r, i) => '<li class="' + (i < 3 ? 'm' + (i + 1) : '') + '" aria-hidden="true"><span class="rk">' + (i + 1) + '</span><span class="nm">' + r.name + '</span><span class="sc">●●●●</span></li>').join('');
-      $('boardLockText').textContent = 'Sıralamayı görmek için giriş yap. ' + (KIND_LABEL[boardKind][0].toLocaleUpperCase('tr') + KIND_LABEL[boardKind].slice(1)) + ' sıralamada yerini de burada görürsün.';
+      $('boardLockText').textContent = tx('Sıralamayı görmek için giriş yap. ' + (KIND_LABEL[boardKind][0].toLocaleUpperCase('tr') + KIND_LABEL[boardKind].slice(1)) + ' sıralamada yerini de burada görürsün.', 'Sign in to see the leaderboard and your own place on it.');
       return;
     }
     if (!Account.online) {
@@ -1199,7 +1382,7 @@
     }
     const seq = ++boardSeq;
     $('boardMe').innerHTML = '';
-    $('boardList').innerHTML = '<li class="gap">Yükleniyor…</li>';
+    $('boardList').innerHTML = '<li class="gap">' + tx('Yükleniyor…', 'Loading…') + '</li>';
     O.flush();
     const ask = boardKind === 'all'
       ? O.leaderboard('total').then((d) => (d && d.length ? d : O.leaderboard('all'))).catch(() => O.leaderboard('all'))
@@ -1210,7 +1393,7 @@
         avatar: r.is_me ? myAvatar(acc) : (r.avatar ? O.avatarUrl(r.avatar) : '') })));
     }).catch((e) => {
       if (seq !== boardSeq) return;
-      $('boardList').innerHTML = '<li class="gap">' + (/signin/.test(e.message) ? 'Oturumun sona erdi, tekrar giriş yap.' : 'Sıralama yüklenemedi. İnternet bağlantını kontrol et.') + '</li>';
+      $('boardList').innerHTML = '<li class="gap">' + (/signin/.test(e.message) ? tx('Oturumun sona erdi, tekrar giriş yap.', 'Your session has ended. Please sign in again.') : tx('Sıralama yüklenemedi. İnternet bağlantını kontrol et.', 'The leaderboard could not be loaded. Check your internet connection.')) + '</li>';
       if (/signin/.test(e.message)) renderBoard();
     });
   }
@@ -1220,15 +1403,16 @@
     const acc = Account.get();
     const P = M ? M.profile : { best: 0, xp: 0 };
     const t = M ? M.titleOf(P.xp) : { name: '' };
-    const prov = acc ? (acc.provider === 'apple' ? 'Apple' : 'Google') + ' hesabı' + (acc.demo ? ' (demo)' : '') + ' · ' : 'Giriş yapılmadı · ';
+    const prov = acc ? (acc.provider === 'apple' ? 'Apple' : 'Google') + ' ' + tx('hesabı', 'account') + (acc.demo ? ' (demo)' : '') + ' · ' : tx('Giriş yapılmadı ·', 'Not signed in ·') + ' ';
+    const coin = (k) => (window.V2 ? window.V2.coin(k) : '');
     const av = '<div class="avatar' + (isPlus() ? ' plusav' : '') + '" aria-hidden="true">' + avatarHtml(myAvatar(acc), acc ? acc.name : '?') + '</div>';
     $('profCard').innerHTML = (acc
-      ? '<button class="avwrap" type="button" id="avatarBtn" aria-label="Profil fotoğrafını değiştir">' + av + '<span class="cam" aria-hidden="true">' + CAM_ICON + '</span></button>'
+      ? '<button class="avwrap" type="button" id="avatarBtn" aria-label="' + tx('Profil fotoğrafını değiştir', 'Change profile photo') + '">' + av + '<span class="cam" aria-hidden="true">' + CAM_ICON + '</span></button>'
       : av) +
-      '<div><b>' + esc(acc ? acc.name : 'Misafir') + '</b><span class="ptitle">' + (t.icon ? t.icon + ' ' : '') + esc(t.name) + '</span>' + '<span class="prov">' + prov.replace(/ · $/, '') + '</span></div>' +
-      (acc ? '<button class="secondary edit-btn" type="button" id="editBtn">' + PEN_ICON + 'Düzenle</button>' : '') +
-      '<div class="pfoot"><div><b>' + fmt(P.xp) + '</b>toplam puan</div><div><b>' + fmt(P.best) + '</b>rekor' + (P.best && window.Paylas ? '<br><button class="shrec" type="button" id="shareRec">Paylaş</button>' : '') + '</div>' +
-      (M ? '<div><b class="pmed"><span>🥇 ' + P.badges.gold + '</span><span>🥈 ' + P.badges.silver + '</span><span>🥉 ' + P.badges.bronze + '</span></b>rozetler</div>' : '') + '</div>';
+      '<div><b>' + esc(acc ? acc.name : tx('Misafir', 'Guest')) + '</b><span class="ptitle">' + (t.icon ? t.icon + ' ' : '') + esc(t.name) + '</span>' + '<span class="prov">' + prov.replace(/ · $/, '') + '</span></div>' +
+      (acc ? '<button class="secondary edit-btn" type="button" id="editBtn" aria-label="' + tx('Profili düzenle', 'Edit profile') + '">' + PEN_ICON + '</button>' : '') +
+      '<div class="pfoot"><div><b>' + fmt(P.xp) + '</b>' + tx('toplam puan', 'total points') + '</div><div><b>' + fmt(P.best) + '</b>' + tx('rekor', 'record') + (P.best && window.Paylas ? '<br><button class="shrec" type="button" id="shareRec">' + tx('Paylaş', 'Share') + '</button>' : '') + '</div>' +
+      (M ? '<div><b class="pmed"><span>' + coin('gold') + P.badges.gold + '</span><span>' + coin('silver') + P.badges.silver + '</span><span>' + coin('bronze') + P.badges.bronze + '</span></b>' + tx('rozetler', 'badges') + '</div>' : '') + '</div>';
     if (acc) { $('editBtn').addEventListener('click', openEdit); $('avatarBtn').addEventListener('click', openEdit); }
     if ($('shareRec')) $('shareRec').addEventListener('click', () => window.Paylas.record(P.best));
     $('signinBox').hidden = !!acc;
@@ -1248,16 +1432,19 @@
     return src;
   }
   const NAME_BAD = /(amc[ıi]k|siki[şsl]|sikt|sikey|sikim|orospu|yarr?a[kğ]|pezeven|kahpe|puşt|ibne|piç|porno|taşş?a[kğ]|yavşa[kğ]|kaltak|sürtü[kğ]|gavat|kevaşe|şerefsiz|dürzü|kancık|amına|siktir)/;
+  const NAME_BAD_EN = /(fuck|nigger|nigga|faggot|whore|bitch|asshole|motherf)/, NAME_BAD_WORD_EN = /(^|[^a-z])(cunt|cunts|cock|cocks|shit|slut|sluts|rape|rapist|nazi|hitler|porn|penis|vagina|pussy|dildo|retard|kike|spic|fag|fags)($|[^a-z])/;
   const NAME_BAD_WORD = /(^|[^a-zçğıöşü])(sik|göt|çük|zeker|bızır|dılak|emcik|şıllık|yarak|taşak)($|[^a-zçğıöşü])/;
   function nameError(n) {
-    if (n.length < 2) return 'Ad en az 2 harf olmalı.';
-    if (n.length > 18) return 'Ad en çok 18 karakter olabilir.';
-    if (!/^[A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû0-9 ._-]+$/.test(n) || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(n)) return 'Adda yalnızca harf, rakam, boşluk ve . _ - olabilir.';
-    const low = n.toLocaleLowerCase('tr');
-    if (NAME_BAD.test(low.replace(/[^a-zçğıöşüâîû]/g, '')) || NAME_BAD_WORD.test(low)) return 'Bu ad kullanılamaz. Lütfen başka bir ad yaz.';
+    if (n.length < 2) return tx('Ad en az 2 harf olmalı.', 'Your name needs at least 2 letters.');
+    if (n.length > 18) return tx('Ad en çok 18 karakter olabilir.', 'Your name can have up to 18 characters.');
+    // Latin harfler (Türkçe dahil), supabase/v2-dil.sql set_display_name ile aynı
+    if (!/^[A-Za-zÀ-ÖØ-öø-žƠơƯưȘ-țẠ-ỹ0-9 ._-]+$/.test(n) || !/[A-Za-zÀ-ÖØ-öø-žƠơƯưȘ-țẠ-ỹ]/.test(n)) return tx('Adda yalnızca harf, rakam, boşluk ve . _ - olabilir.', 'Names can only use letters, numbers, spaces and . _ -');
+    const low = n.toLocaleLowerCase(Dil.loc), base = low.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+    if (NAME_BAD_EN.test(base.replace(/[^a-z]/g, '')) || NAME_BAD_WORD_EN.test(base)) return tx('Bu ad kullanılamaz. Lütfen başka bir ad yaz.', 'This name can\'t be used. Please choose another.');
+    if (NAME_BAD.test(low.replace(/[^a-zçğıöşüâîû]/g, '')) || NAME_BAD_WORD.test(low)) return tx('Bu ad kullanılamaz. Lütfen başka bir ad yaz.', 'This name can\'t be used. Please choose another.');
     return '';
   }
-  const fmtDate = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  const fmtDate = (t) => new Date(t).toLocaleDateString(Dil.loc, { day: 'numeric', month: 'long' });
   let edPhoto = null; // { blob, url } | 'remove' | null
   function paintEdAvatar() {
     const acc = Account.get();
@@ -1273,8 +1460,8 @@
     const c = Account.changesLeft(acc);
     $('nameInput').disabled = !c.left;
     $('nameNote').textContent = c.left
-      ? 'Adını 15 günde en çok 2 kez değiştirebilirsin. Kalan hakkın: ' + c.left + '.'
-      : 'Ad değiştirme hakkın doldu. ' + fmtDate(c.next) + ' tarihinden sonra tekrar değiştirebilirsin.';
+      ? tx('Adını 15 günde en çok 2 kez değiştirebilirsin. Kalan:', 'You can change your name twice in 15 days. Changes left:') + ' ' + c.left + '.'
+      : tx('Adını 2 kez değiştirdin. ' + fmtDate(c.next) + ' tarihinden sonra tekrar değiştirebilirsin.', 'You have changed your name twice. You can change it again after ' + fmtDate(c.next) + '.');
     $('editErr').textContent = '';
     paintEdAvatar();
     $('editModal').hidden = false;
@@ -1298,14 +1485,14 @@
       closeEdit();
       renderProfile();
       if (!el.board.classList.contains('hidden')) renderBoard();
-      toast('Profilin güncellendi.');
+      toast(tx('Profilin güncellendi.', 'Profile updated.'));
     }).catch((e) => {
       const m = String((e && e.message) || '');
       const lim = m.match(/ad siniri (\S+)/);
-      $('editErr').textContent = lim ? 'Ad değiştirme hakkın doldu. ' + fmtDate(lim[1]) + ' tarihinden sonra tekrar değiştirebilirsin.'
-        : /uygunsuz/.test(m) ? 'Bu ad kullanılamaz. Lütfen başka bir ad yaz.'
-        : /karakter|uzunlu/.test(m) ? 'Adda yalnızca harf, rakam, boşluk ve . _ - olabilir (2-18 karakter).'
-        : 'Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.';
+      $('editErr').textContent = lim ? tx('Adını 2 kez değiştirdin. ' + fmtDate(lim[1]) + ' tarihinden sonra tekrar değiştirebilirsin.', 'You have changed your name twice. You can change it again after ' + fmtDate(lim[1]) + '.')
+        : /uygunsuz/.test(m) ? tx('Bu ad kullanılamaz. Lütfen başka bir ad yaz.', 'This name can\'t be used. Please choose another.')
+        : /karakter|uzunlu/.test(m) ? tx('Adda yalnızca harf, rakam, boşluk ve . _ - olabilir (2-18 karakter).', 'Names can only use letters, numbers, spaces and . _ - (2-18 characters).')
+        : tx('Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.', 'Could not save. Check your internet connection and try again.');
       renderProfile();
     }).finally(() => { btn.disabled = false; });
   }
@@ -1418,13 +1605,13 @@
     input.value = '';
     if (!f) return;
     Crop.open(f).then((r) => { if (r) { edPhoto = r; paintEdAvatar(); } })
-      .catch(() => { $('editErr').textContent = 'Bu fotoğraf açılamadı. Başka bir fotoğraf seç.'; });
+      .catch(() => { $('editErr').textContent = tx('Bu fotoğraf açılamadı. Başka bir fotoğraf seç.', 'This photo could not be opened. Choose another one.'); });
   }
 
   let reportPid = null;
   function openReport(li) {
     reportPid = li.dataset.pid;
-    $('reportText').textContent = '“' + li.dataset.name + '” adlı oyuncunun adı ya da fotoğrafı uygunsuzsa bize bildir. Bu oyuncuyu sıralamada artık görmezsin.';
+    $('reportText').textContent = tx('“' + li.dataset.name + '” adlı oyuncunun adı ya da fotoğrafı uygunsuzsa bize bildir. Bu oyuncuyu sıralamada artık görmezsin.', 'If the name or photo of “' + li.dataset.name + '” is inappropriate, let us know. You will no longer see this player on the leaderboard.');
     $('reportModal').hidden = false;
     $('reportNo').focus({ preventScroll: true });
   }
@@ -1433,8 +1620,8 @@
     const pid = reportPid;
     closeReport();
     if (!pid || !O) return;
-    O.report(pid, 'uygunsuz ad/fotoğraf').then(() => { toast('Bildirdin. Teşekkürler.'); renderBoard(); })
-      .catch(() => toast('Bildirilemedi. İnternet bağlantını kontrol et.'));
+    O.report(pid, 'uygunsuz ad/fotoğraf').then(() => { toast(tx('Bildirdin. Teşekkürler.', 'Reported. Thank you.')); renderBoard(); })
+      .catch(() => toast(tx('Bildirilemedi. İnternet bağlantını kontrol et.', 'Could not send the report. Check your internet connection.')));
   }
 
   function confirmDelete() {
@@ -1443,20 +1630,24 @@
   }
   function closeDelete() { $('deleteModal').hidden = true; }
 
-  // ---------- Sekme gizlenince süre dursun ----------
+  // ---------- Uygulamadan çıkınca ----------
+  const LEFT_TEXT = tx('Oyun o anki puanınla bitti, puanın kaydedildi.', 'The game ended with the score you had, and it is saved.');
   document.addEventListener('visibilitychange', () => {
     if (!S.playing) return;
     if (document.hidden) {
       freezeClock();
-      // 2.0.3: uygulamadan çıkınca oyun bekler, oyun başına en çok 2 kez (sınırsız olsa dışarıda kelime aranırdı).
-      // Durdurulmuş oyunda çıkış hak yemez. Üçüncü çıkışta oyun o anki puanla biter ve puan yazılır.
+      // 2.0.4: oyun sürerken uygulamadan çıkınca (ana ekran, telefon araması) oyun hemen biter, puan yazılır ve
+      // telefona haber gider. Önceden durdurulmuş oyun ve açık ödeme/reklam penceresi bekler.
+      if (duel()) { stopClock(); S.leftRoom = true; gameOver(LEFT_TEXT, '', true); return; }   // çıkıp düşünmek avantaj olmasın
       if (S.mode !== 'room') {
         if (M) M.save();
         if (S.userPaused) { saveGame(); return; }
-        if (S.ending) { gameOver('Hakların bitti', 'Son harfte süre doldu', true); return; }
-        if (S.leavesLeft <= 0) { gameOver('Uygulamadan çıktın', 'Çıkıp devam etme hakkın bitmişti. Puanın kaydedildi.', true); return; }
-        S.leavesLeft--;
-        hold('Oyunun bekliyor', 'Uygulamadan çıkıp devam etme hakkın', S.leavesLeft);
+        if (S.ending) { gameOver(tx('Canların bitti', 'Out of lives'), tx('Son harfte süre doldu', 'Time ran out on the last letter'), true); return; }
+        const score = S.score, daily = S.mode === 'daily';
+        stopClock();
+        S.away = true;
+        gameOver(tx('Uygulamadan çıktın', 'You left the app'), LEFT_TEXT, true);
+        if (window.Services && window.Services.gameEnded) window.Services.gameEnded(score, daily);
         return;
       }
     } else if (S.pausedAt && !S.userPaused) {
@@ -1583,10 +1774,10 @@
     if (!S.playing || !S.userPaused || S.mode === 'room') return false;
     if (mode === 'daily' && S.mode === 'daily') { resumeGame(); return true; }
     if (!window.V2) return false;
-    window.V2.sheet('<h3>Yarım kalan oyunun var</h3><p class="muted">' + (S.mode === 'daily' ? 'Günün Akrostişi' : 'Sonsuz oyun') + ' · ' + fmt(S.score) + ' puan. Yenisine başlamak için önce onu bitirmelisin.</p>' +
-      '<button class="primary center" type="button" data-go>Kaldığın yerden devam et</button><button class="opt plain" type="button" data-end>Bitir, puanımı kaydet</button>', (w, done) => {
+    window.V2.sheet('<h3>' + tx('Yarım kalan oyunun var', 'You have an unfinished game') + '</h3><p class="muted">' + (S.mode === 'daily' ? tx('Günün Akrostişi', 'Daily Acrostic') : tx('Sonsuz oyun', 'Endless game')) + ' · ' + fmt(S.score) + ' ' + tx('puan. Yenisine başlamak için önce onu bitirmelisin.', 'points. Finish it before starting a new one.') + '</p>' +
+      '<button class="primary center" type="button" data-go>' + tx('Kaldığın yerden devam et', 'Continue where you left off') + '</button><button class="opt plain" type="button" data-end>' + tx('Bitir, puanımı kaydet', 'End it and save my score') + '</button>', (w, done) => {
       w.querySelector('[data-go]').addEventListener('click', () => { done(); resumeGame(); });
-      w.querySelector('[data-end]').addEventListener('click', () => { done(); stopClock(); gameOver('Oyunu bitirdin', '', true); });
+      w.querySelector('[data-end]').addEventListener('click', () => { done(); stopClock(); gameOver(tx('Oyunu bitirdin', 'You ended the game'), '', true); });
     });
     return true;
   }
@@ -1595,9 +1786,10 @@
     if (askWaiting('daily')) return;
     // 2.0: bugün oynandıysa tekrar oyunun sayılmayacağını söyle
     if (M && M.dailyStatus(C.dayKey()).played && window.V2) {
-      window.V2.sheet('<h3>Bugünün Akrostişini oynadın</h3><p class="muted">Tekrar oynayabilirsin ama bu oyun sıralamaya, seriye ve toplam puanına sayılmaz.</p>' +
-        '<button class="primary center" type="button" data-go>Yine de oyna</button><button class="opt plain" type="button" data-close>Vazgeç</button>', (w, done) => {
+      window.V2.sheet('<h3>' + tx('Bugünün Akrostişini oynadın', 'You\'ve played today\'s Daily Acrostic') + '</h3><p class="muted">' + tx('Tekrar oynayabilirsin ama bu oyun sıralamaya, seriye ve toplam puanına sayılmaz.', 'You can play again, but it won\'t count toward the leaderboard, your streak or your total.') + '</p>' + (window.Coin ? window.Coin.freezeRow() : '') +
+        '<button class="primary center" type="button" data-go>' + tx('Yine de oyna', 'Play anyway') + '</button><button class="opt plain" type="button" data-close>' + tx('Vazgeç', 'Cancel') + '</button>', (w, done) => {
         w.querySelector('[data-go]').addEventListener('click', () => { done(); startGame('daily'); });
+        if (window.Coin) window.Coin.bindFreeze(w);
       });
       return;
     }
@@ -1621,12 +1813,20 @@
   $('resumeGameBtn').addEventListener('click', resumeGame);
   $('pauseMenuBtn').addEventListener('click', toMenu);
   // Oyunu bitir: süre akmadan, oyun ekranına dönmeden hemen sonuç
-  $('pauseQuitBtn').addEventListener('click', () => { if (S.playing) { stopClock(); gameOver('Oyunu bitirdin', '', true); } });
+  $('pauseQuitBtn').addEventListener('click', () => { if (S.playing) { stopClock(); gameOver(tx('Oyunu bitirdin', 'You ended the game'), '', true); } });
   el.resumeBtn.addEventListener('click', resumeGame);
   document.querySelectorAll('.snd').forEach((b) => b.addEventListener('click', () => { Sound.set(!Sound.on); }));
   $('soundBtn').addEventListener('pointerdown', (e) => { if (S.playing) e.preventDefault(); });
   $('soundToggle').addEventListener('change', (e) => Sound.set(e.target.checked));
   // giriş: Google / Apple (ad sağlayıcıdan gelir)
+  // 2.0.4: Profil iki bölüm: Oyuncu ve Ayarlar
+  function profPart(k) {
+    document.querySelectorAll('[data-prof]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.prof === k)));
+    $('profMe').hidden = k !== 'me'; $('profSet').hidden = k !== 'set';
+    el.profile.scrollTop = 0;
+  }
+  $('profSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-prof]'); if (b) profPart(b.dataset.prof); });
+  el.profileBtn.addEventListener('click', () => profPart('me'));
   $('signinBox').insertAdjacentHTML('afterbegin', signinButtons());
   $('boardLockBtns').innerHTML = signinButtons();
   bindSignin($('signinBox'));
@@ -1650,8 +1850,8 @@
   $('deleteYes').addEventListener('click', () => {
     const b = $('deleteYes');
     b.disabled = true;
-    Account.remove().then(() => { closeDelete(); renderProfile(); toast('Hesabın ve tüm skorların silindi.'); })
-      .catch(() => toast('Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.'))
+    Account.remove().then(() => { closeDelete(); renderProfile(); toast(tx('Hesabın ve tüm skorların silindi.', 'Your account and all your scores have been deleted.')); })
+      .catch(() => toast(tx('Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.', 'The account could not be deleted. Check your internet connection and try again.')))
       .finally(() => { b.disabled = false; });
   });
   if (O) O.onChange(() => { if (!el.profile.classList.contains('hidden')) renderProfile(); if (!el.board.classList.contains('hidden')) renderBoard(); });
@@ -1670,7 +1870,7 @@
   (function floatLetters() {
     const box = document.querySelector('.bgfx');
     if (!box) return;
-    const ABC = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+    const ABC = C.upper(Dil.abc);
     const T = 44; // saniye; her harf sürenin ~%28'inde ekranı geçer → ortalama 8 harf görünür
     const rnd = seeded('harfiyen');
     const order = [...ABC].sort(() => rnd() - 0.5);
@@ -1678,13 +1878,11 @@
       const sp = document.createElement('span');
       sp.className = 'fl';
       sp.textContent = ch;
-      const dir = i % 4, lane = 6 + rnd() * 82, drift = (rnd() - 0.5) * 30, size = 34 + Math.round(rnd() * 14);
+      // 2.0.4: harfler yalnız iki kenarda süzülür (sol yukarı, sağ aşağı; üst üste binmez), yazıların arkasından geçmez
+      const size = 30 + Math.round(rnd() * 12), right = i % 2, up = !right, lane = rnd() * 5, drift = (rnd() - 0.5) * 3;
       const r0 = Math.round((rnd() - 0.5) * 40), r1 = r0 + Math.round((rnd() - 0.5) * 120);
-      let x0, y0, x1, y1;
-      if (dir === 0) { x0 = '-14vw'; x1 = '110vw'; y0 = lane + 'vh'; y1 = (lane + drift) + 'vh'; }
-      else if (dir === 1) { x0 = '110vw'; x1 = '-14vw'; y0 = lane + 'vh'; y1 = (lane - drift) + 'vh'; }
-      else if (dir === 2) { y0 = '-10vh'; y1 = '108vh'; x0 = lane + 'vw'; x1 = (lane + drift) + 'vw'; }
-      else { y0 = '108vh'; y1 = '-10vh'; x0 = lane + 'vw'; x1 = (lane - drift) + 'vw'; }
+      const x = (l) => (right ? 'calc(' + (103 - l).toFixed(1) + 'vw - ' + size + 'px)' : (l - 3).toFixed(1) + 'vw');
+      const x0 = x(lane), x1 = x(lane + drift), y0 = up ? '108vh' : '-10vh', y1 = up ? '-10vh' : '108vh';
       const st = sp.style;
       st.setProperty('--s', size + 'px'); st.setProperty('--T', T + 's'); st.setProperty('--dl', (-(i * T) / ABC.length).toFixed(2) + 's');
       st.setProperty('--x0', x0); st.setProperty('--y0', y0); st.setProperty('--x1', x1); st.setProperty('--y1', y1);
@@ -1701,30 +1899,40 @@
     if (!b) return;
     ev('suggest', { w: b.dataset.suggest, l: S.letters[S.idx], main: S.main });
     if (O && O.suggestWord) O.suggestWord(b.dataset.suggest);
-    b.replaceWith(Object.assign(document.createElement('span'), { className: 'tag', textContent: '· önerin alındı, teşekkürler' }));
+    b.replaceWith(Object.assign(document.createElement('span'), { className: 'tag', textContent: tx('· önerin alındı, teşekkürler', '· suggestion received, thank you') }));
     if (S.playing) el.input.focus({ preventScroll: true });
   });
 
   // Sunucudaki toplam puan yerelden büyükse (yeni telefon, uygulamayı silip kurma) unvan geri gelir
   // 2.0.3: puanın tek kaynağı sunucu; yerel sayıya eklenmez, yeniden hesaplanır (js/sync.js ile aynı kural)
-  const roomPending = () => Object.values(store.get(ROOM_WAIT, {})).reduce((a, x) => a + (Date.now() - x.t < 864e5 ? x.s : 0), 0);
+  const roomPending = (lang) => Object.values(store.get(ROOM_WAIT, {})).reduce((a, x) => a + (Date.now() - x.t < 864e5 && (x.lang || 'tr') === (lang || Dil.lang) ? x.s : 0), 0);
   if (O && M) {
-    O.onTotal((total) => { if (M.setServerTotal(total, O.pending().points + roomPending()) && !el.start.classList.contains('hidden')) renderStart(); });
-    O.onLost((score) => M.credit(score));
+    O.onTotal((total, lang) => { const p = O.pending(); if ((lang || 'tr') === Dil.lang && M.setServerTotal(total, ((Dil.en ? p.en : p) || { points: 0 }).points + roomPending()) && !el.start.classList.contains('hidden')) renderStart(); });
+    O.onLost((score, lang) => M.credit(score, lang));
   }
 
   // 2.0 ekranlarının (js/v2.js, js/rooms.js) oyunla konuştuğu kapı
   window.Game = {
-    C, M, E, ev, store, Account, O: O, el, esc, fmt, toast, show, openPanel, toMenu, renderStart, renderBoard, renderProfile, avatarHtml, myAvatar, swipeBack, Sound,
+    plusMark: PLUS_MARK,
+    C, M, E, ev, store, Account, O: O, el, esc, fmt, toast, fx, show, openPanel, toMenu, renderStart, renderBoard, renderProfile, avatarHtml, myAvatar, swipeBack, Sound,
     signinButtons, bindSignin, roomPending,
-    roomWait(code, score) { const w = store.get(ROOM_WAIT, {}); if (score) w[code] = { s: score, t: Date.now() }; else delete w[code]; store.set(ROOM_WAIT, w); },
+    roomWait(code, score) { const w = store.get(ROOM_WAIT, {}); if (score) w[code] = Object.assign({ s: score, t: Date.now() }, Dil.en ? { lang: Dil.lang } : null); else delete w[code]; store.set(ROOM_WAIT, w); },
     seenMains,
     startRoom(room) { startGame('room', room); },
     get state() { return S; },
     // ana menüde bekleyen oyun "oynanıyor" sayılmaz (hesap eşitleme beklemesin)
     playing: () => !!S.playing && !(S.userPaused && !el.start.classList.contains('hidden')),
-    quitRoom() { if (S.playing && S.mode === 'room') { S.strikes = C.RULES.maxStrikes; gameOver('Odadan çıktın', ''); } }
+    quitRoom() { if (S.playing && S.mode === 'room') { S.strikes = C.RULES.maxStrikes; gameOver(tx('Odadan çıktın', 'You left the room'), ''); } }
   };
+
+  // ---------- Dil (js/dil.js): yönetici panelden çevirdiyse oyun o dile geçer; oyun ya da ödeme sürerken beklenir ----------
+  async function panelLang() {
+    const busy = () => (S.playing && !(S.userPaused && !el.start.classList.contains('hidden'))) || !!document.querySelector('.mk, #plusLayer:not(.hidden)');
+    if (!O || !O.myLang || !O.user() || busy()) return;
+    const l = await O.myLang();
+    if (l !== undefined && !busy()) Dil.fromPanel(l, saveGame);
+  }
+  el.input.lang = Dil.lang;
 
   // ---------- Açılış ----------
   syncSound();
@@ -1733,18 +1941,21 @@
   if (O) {
     const afterSignin = (r) => {
       if (!r) { O.flush(); return; }
-      if (r.ok) { const u = O.user(); toast('Hoş geldin' + (u ? ', ' + u.name : '') + '!'); if (!S.playing) openPanel(el.board, renderBoard); }
-      else toast('Giriş tamamlanamadı: ' + r.error);
+      if (r.ok) { const u = O.user(); toast(tx('Hoş geldin', 'Welcome') + (u ? ', ' + u.name : '') + '!'); if (!S.playing) openPanel(el.board, renderBoard); }
+      else toast(tx('Giriş tamamlanamadı:', 'Sign-in could not be completed:') + ' ' + r.error);
     };
     O.onReturn(afterSignin);
     O.handleRedirect().then(afterSignin);
     if (O.user()) O.refreshProfile(); // ad/fotoğraf başka cihazda değişmiş olabilir
   }
+  if (O) { O.onChange(panelLang); document.addEventListener('visibilitychange', () => { if (!document.hidden) panelLang(); }); window.addEventListener('load', panelLang); }
   reset();
   renderTop(false);
   setBar(1);
   restoreGame();   // 2.0.3: yarım kalan oyun "Kaldığın yerden devam et" ile sürer
   renderStart();
+  // Oyun sürerken kapanmış: diğer dosyalar yüklenince o anki puanla biter
+  if (S.crashed) window.addEventListener('load', () => { if (S.playing && S.crashed) { stopClock(); S.away = true; gameOver(tx('Uygulama kapandı', 'The app was closed'), LEFT_TEXT, true); } });
   if (!el.startBtn.disabled) el.startBtn.focus({ preventScroll: true });
   // Ayarlardaki sayfalardan (Kaynaklar, Gizlilik, Koşullar) dönünce profil açık gelsin
   if (location.hash === '#profil') {

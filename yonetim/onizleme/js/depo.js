@@ -16,7 +16,8 @@
     'harfiyen.session', 'harfiyen.sound', 'akrostis.profile', 'akrostis.best',
     'harfuzyon.consent', 'harfuzyon.consent.words', 'harfuzyon.consent.asked', 'harfuzyon.telemetry', 'harfuzyon.device', 'harfuzyon.push.on', 'harfuzyon.push.asked', 'harfuzyon.review.asked',
     'harfuzyon.ads.room', 'harfuzyon.ads.endless', 'harfuzyon.ads.hint', 'harfuzyon.ann.seen', 'harfuzyon.sync.owner', 'harfuzyon.sync.base', 'harfuzyon.sync.rev',
-    'harfiyen.pending', 'harfuzyon.plus', 'harfuzyon.plus.sent', 'harfuzyon.promo', 'harfuzyon.theme', 'harfuzyon.theme.asked', 'harfuzyon.hours', 'harfuzyon.save'
+    'harfiyen.pending', 'harfuzyon.plus', 'harfuzyon.plus.sent', 'harfuzyon.promo', 'harfuzyon.theme', 'harfuzyon.theme.asked', 'harfuzyon.hours', 'harfuzyon.save',
+    'harfuzyon.lang', 'harfuzyon.lang.panel', 'harfuzyon.save.en'
   ];
   const keep = new Set(KEEP);
 

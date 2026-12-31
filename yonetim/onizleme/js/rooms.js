@@ -17,15 +17,17 @@
  */
 (function () {
   'use strict';
+  const tx = (typeof window !== 'undefined' && window.tx) || Object.assign((tr) => tr, { n: (n, w) => n + ' ' + w });   // js/dil.js
   const G = window.Game, V = window.V2;
   if (!G || !V) return;
   const { C, M, esc, fmt, toast } = G;
   const $ = (id) => document.getElementById(id);
   const rnd = Math.random;
+  const nth = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');   // İngilizce sıra: 1st, 2nd
   const pick = (a) => a[Math.floor(rnd() * a.length)];
 
   // ---------- botlar ----------
-  const BOT_NAMES = ['Zeynep_K', 'mert.yazar', 'Elif', 'KelimeAvcısı', 'Deniz 🌊', 'Burak', 'ayşe.nur', 'Kerem', 'Selin', 'Okur_Emre',
+  const BOT_NAMES = window.Dil.en ? ['Emma_K', 'liam.writes', 'Olivia', 'WordHunter', 'Noah 🌊', 'Ava', 'mia.rose', 'Ethan', 'Sofia', 'Reader_Leo', 'Chloe', 'Jack', 'Grace', 'Owen_T', 'Ruby', 'Letter Henry', 'Ella', 'Max', 'Nora', 'Finn', 'Wordsmith', 'Isla', 'Theo', 'Lily'] : ['Zeynep_K', 'mert.yazar', 'Elif', 'KelimeAvcısı', 'Deniz 🌊', 'Burak', 'ayşe.nur', 'Kerem', 'Selin', 'Okur_Emre',
     'Hilal', 'Can', 'Defne', 'Yusuf_T', 'Ece', 'Harfçi Baran', 'Naz', 'Onur', 'Gizem', 'Tuna', 'Sözcük Ustası', 'İrem', 'Kaan', 'Melis'];
   const BOT_SAY = ['👋', '🔥', '😮', '👏', '😂', '🤝', 'GG'];
   const REACTS = ['👏', '🔥', '😮', '😂', '🤝', 'GG'];
@@ -73,7 +75,7 @@
   const newCode = () => Array.from({ length: 6 }, () => CODE_ABC[Math.floor(rnd() * CODE_ABC.length)]).join('');
   function me() {
     const a = G.Account.get();
-    return { id: 'me', me: true, name: a && a.name ? a.name : 'Sen', avatar: G.myAvatar(a) || '', ready: true };
+    return { id: 'me', me: true, name: a && a.name ? a.name : tx('Sen', 'You'), avatar: G.myAvatar(a) || '', ready: true };
   }
   function makeRoom({ max, rounds, pub, host }) {
     const seed = 'oda-' + Date.now().toString(36) + '-' + Math.floor(rnd() * 1e9).toString(36);
@@ -119,58 +121,60 @@
     G.toMenu();
     if (LIVE && uid() && wantCode) { const c = wantCode; wantCode = ''; liveJoin(c, null); } else if (LIVE) resume();
     const b = M.profile.badges;
-    const el = V.layer('rmHome', 'Harf Odası');
+    const el = V.layer('rmHome', tx('Harf Odası', 'Letter Room'));
     if (LIVE && !uid()) {
       // gerçek oda için giriş gerekir (rozet ve puan hesabına yazılır)
-      V.open(el, '<div class="rmhome v2stack"><h2>Harf Odası</h2><p class="sub">Arkadaşlarınla aynı kelimelerle, aynı anda yarış. Odaya girmek için giriş yap: rozetlerin ve puanın hesabına yazılsın.</p>' +
+      V.open(el, '<div class="rmhome v2stack"><h2>' + tx('Harf Odası', 'Letter Room') + '</h2><p class="sub">' + tx('Arkadaşlarınla aynı kelimelerle, aynı anda yarış. Odaya girmek için giriş yap: rozetlerin ve puanın hesabına yazılsın.', 'Race your friends with the same words at the same time. Sign in to enter a room, so your badges and points are saved to your account.') + '</p>' +
         '<div class="v2stack signin">' + G.signinButtons() + '</div>' +
-        '<button class="badgebar" type="button" data-a="info"><span>Füzyon rozetlerin</span><span>🥇 ' + b.gold + '</span><span>🥈 ' + b.silver + '</span><span>🥉 ' + b.bronze + '</span><span class="i" aria-label="Bilgi">i</span></button></div>');
+        '<button class="badgebar" type="button" data-a="info"><span>' + tx('Füzyon rozetlerin', 'Your Fusion badges') + '</span><span>' + V.coin('gold') + b.gold + '</span><span>' + V.coin('silver') + b.silver + '</span><span>' + V.coin('bronze') + b.bronze + '</span><span class="i" aria-label="' + tx('Bilgi', 'Info') + '">i</span></button></div>');
       G.bindSignin(el);
       el.onclick = (e) => { if (e.target.closest('[data-a="info"]')) badgeInfo(); };
       const off = O.onChange(() => { off(); if (el.classList.contains('open') && uid()) openHome(); });
       return;
     }
-    V.open(el, '<div class="rmhome v2stack"><h2>Harf Odası</h2><p class="sub">Arkadaşlarınla aynı kelimelerle, aynı anda yarış. Canlı sıralamayı izle, kürsüye çık.</p>' +
-      '<div class="big2"><button class="primary" type="button" data-a="create"><span class="bigic">' + PLUS_IC + '</span>Oda kur</button><button class="secondary" type="button" data-a="find"><span class="bigic">' + SEARCH_IC + '</span>Oda ara</button></div>' +
-      '<button class="primary daily center" type="button" data-a="quick">⚡ Hızlı eşleş</button>' +
-      '<button class="badgebar" type="button" data-a="info"><span>Füzyon rozetlerin</span><span>🥇 ' + b.gold + '</span><span>🥈 ' + b.silver + '</span><span>🥉 ' + b.bronze + '</span><span class="i" aria-label="Bilgi">i</span></button>' +
-      '<button class="hbtn" type="button" data-a="hist"><span>🕘 Geçmiş oyunların</span><b>' + (history().length ? history().length + ' ' : '') + '›</b></button>' +
-      (LIVE ? '' : '<p class="testnote">Test sürümü: odadaki diğer oyuncular bottur.</p>') + '</div>');
+    V.open(el, '<div class="rmhome v2stack"><h2>' + tx('Harf Odası', 'Letter Room') + '</h2><p class="sub">' + tx('Arkadaşlarınla aynı kelimelerle, aynı anda yarış. Canlı sıralamayı izle, kürsüye çık.', 'Race your friends with the same words at the same time. Watch the live ranking and reach the podium.') + '</p>' +
+      '<div class="big2"><button class="primary" type="button" data-a="create"><span class="bigic">' + PLUS_IC + '</span>' + tx('Oda kur', 'Create room') + '</button><button class="secondary" type="button" data-a="find"><span class="bigic">' + SEARCH_IC + '</span>' + tx('Oda ara', 'Find a room') + '</button></div>' +
+      '<button class="primary daily center" type="button" data-a="quick">' + V.ic('bolt') + tx('Hızlı eşleş', 'Quick match') + '</button>' +
+      (window.Duello && window.Duello.enabled ? '<button class="secondary center" type="button" data-a="duel">' + V.ic('bolt') + tx('Arkadaşına meydan oku', 'Challenge a friend') + '</button>' : '') +
+      '<button class="badgebar" type="button" data-a="info"><span>' + tx('Füzyon rozetlerin', 'Your Fusion badges') + '</span><span>' + V.coin('gold') + b.gold + '</span><span>' + V.coin('silver') + b.silver + '</span><span>' + V.coin('bronze') + b.bronze + '</span><span class="i" aria-label="' + tx('Bilgi', 'Info') + '">i</span></button>' +
+      '<button class="hbtn" type="button" data-a="hist"><span>' + V.ic('clock') + tx('Geçmiş oyunların', 'Your past games') + '</span><b>' + (history().length ? history().length + ' ' : '') + '›</b></button>' +
+      (LIVE ? '' : '<p class="testnote">' + tx('Test sürümü: odadaki diğer oyuncular bottur.', 'Test version: the other players in the room are bots.') + '</p>') + '</div>');
     el.onclick = (e) => {
       const a = e.target.closest('[data-a]'); if (!a) return;
       if (a.dataset.a === 'create') openCreate();
       if (a.dataset.a === 'find') openFind();
       if (a.dataset.a === 'info') badgeInfo();
+      if (a.dataset.a === 'duel') window.Duello.openHome();
       if (a.dataset.a === 'hist') openHistory();
       if (a.dataset.a === 'quick') {
         if (LIVE) { liveQuick(a); return; }
         refreshList();
         const list = visibleRooms();
-        if (list.length) joinRoom(pick(list)); else toast('Şu an uygun oda yok. Bir oda kur!');
+        if (list.length) joinRoom(pick(list)); else toast(tx('Şu an uygun oda yok. Bir oda kur!', 'No open room right now. Create one!'));
       }
     };
   }
   function badgeInfo() {
-    V.sheet('<h3>Füzyon rozetleri</h3>' +
-      '<div class="binfo"><div><b>4-5 kişilik oda</b><span>🥇 1. · 🥈 2. · 🥉 3.</span></div><div><b>3 kişilik oda</b><span>🥈 1. · 🥉 2.</span></div><div><b>2 kişilik oda</b><span>🥈 1.</span></div></div>' +
-      '<p class="muted">Sonuncu rozet almaz. Eşit puan aynı rozeti alır. Hakların bitse de puanın sıralamada kalır: ilk üçe girersen rozetin 🔔 bildirimlere gelir.</p>' +
-      '<p class="muted">Rozet için oyun sonuna kadar oynanmalı; oda erken kapanırsa rozet verilmez. Aynı kişilerle günde en çok 3 odadan rozet kazanılır.</p>' +
-      '<button class="opt plain" data-close type="button">Tamam</button>');
+    V.sheet('<h3>' + tx('Füzyon rozetleri', 'Fusion badges') + '</h3>' +
+      '<div class="binfo"><div><b>' + tx('4-5 kişilik oda', 'Room of 4-5') + '</b><span>' + V.coin('gold') + '1. ' + V.coin('silver') + '2. ' + V.coin('bronze') + '3.</span></div><div><b>' + tx('3 kişilik oda', 'Room of 3') + '</b><span>' + V.coin('silver') + '1. ' + V.coin('bronze') + '2.</span></div><div><b>' + tx('2 kişilik oda', 'Room of 2') + '</b><span>' + V.coin('silver') + '1.</span></div></div>' +
+      '<p class="muted">' + tx('Sonuncu rozet almaz. Eşit puan aynı rozeti alır. Hakların bitse de puanın sıralamada kalır: ilk üçe girersen rozetin bildirimlere gelir.', 'Last place gets no badge. Equal scores get the same badge. Even if you run out of lives your score stays in the ranking: finish in the top three and your badge arrives in notifications.') + '</p>' +
+      '<p class="muted">' + tx('Rozet için oyun sonuna kadar oynanmalı; oda erken kapanırsa rozet verilmez. Aynı kişilerle günde en çok 3 odadan rozet kazanılır.', 'The game must be played to the end to earn badges; no badges if the room closes early. You can earn badges from up to 3 rooms a day with the same people.') + '</p>' +
+      '<button class="opt plain" data-close type="button">' + tx('Tamam', 'OK') + '</button>');
   }
 
   // ---------- 2) Oda kur ----------
   function openCreate() {
     const cfg = { max: 4, rounds: 10, pub: false };
-    const leftText = () => (window.Ads.roomLeft() === Infinity ? 'Harfüzyon+ · sınırsız oda' : window.Ads.roomLimited && !window.Ads.roomLimited() ? '' : window.Ads.roomLeft() > 0 ? 'Bugün ' + window.Ads.roomLeft() + ' ücretsiz oda hakkın var.' : 'Bugünkü ücretsiz odaların bitti: 🎬 kısa bir reklamla 1 oda daha kurabilirsin.');
-    const el = V.layer('rmCreate', 'Oda kur');
+    const leftText = () => (window.Ads.roomLeft() === Infinity ? tx('Harfüzyon+ · sınırsız oda', 'Letter Fusion+ · unlimited rooms') : window.Ads.roomLimited && !window.Ads.roomLimited() ? '' : window.Ads.roomLeft() > 0 ? tx('Bugün', 'Free rooms left today:') + ' ' + window.Ads.roomLeft() + ' ' + tx('ücretsiz odan var.', '') : tx('Bugünkü ücretsiz odaların bitti: kısa bir reklamla 1 oda daha kurabilirsin.', 'You\'ve used today\'s free rooms: watch a short ad to create 1 more.'));
+    const el = V.layer('rmCreate', tx('Oda kur', 'Create room'));
     const paint = () => {
-      V.open(el, '<div class="v2stack"><h2>Oda kur</h2>' +
+      V.open(el, '<div class="v2stack"><h2>' + tx('Oda kur', 'Create room') + '</h2>' +
         '<div class="v2card v2stack">' +
-        '<div class="stepper"><span class="lbl">Oyuncu sayısı<small style="display:block;font-weight:600;opacity:.6">sen dahil</small></span><span class="ctl"><button type="button" data-s="max:-1"' + (cfg.max <= 2 ? ' disabled' : '') + '>−</button><span class="val">' + cfg.max + '</span><button type="button" data-s="max:1"' + (cfg.max >= 5 ? ' disabled' : '') + '>+</button></span></div>' +
-        '<div class="stepper"><span class="lbl">Tur sayısı</span><span class="ctl"><button type="button" data-s="rounds:-5"' + (cfg.rounds <= 5 ? ' disabled' : '') + '>−</button><span class="val">' + cfg.rounds + '</span><button type="button" data-s="rounds:5"' + (cfg.rounds >= 50 ? ' disabled' : '') + '>+</button></span></div>' +
-        '<div class="seg2"><button type="button" data-p="0" class="' + (!cfg.pub ? 'on' : '') + '">🔒 Gizli</button><button type="button" data-p="1" class="' + (cfg.pub ? 'on' : '') + '">🌍 Herkese açık</button></div>' +
-        '<p class="muted" style="margin:0;font-size:14px">' + (cfg.pub ? 'Odan "Oda ara" listesinde koduyla görünür, herkes katılabilir.' : 'Yalnız oda kodunu verdiğin kişiler katılabilir.') + ' ' + cfg.rounds + ' tur yaklaşık ' + Math.round(cfg.rounds * 0.9) + ' dakika sürer.</p></div>' +
-        '<button class="primary" type="button" data-go>Odayı kur</button>' +
+        '<div class="stepper"><span class="lbl">' + tx('Oyuncu sayısı', 'Players') + '<small style="display:block;font-weight:600;opacity:.6">' + tx('sen dahil', 'including you') + '</small></span><span class="ctl"><button type="button" data-s="max:-1"' + (cfg.max <= 2 ? ' disabled' : '') + '>−</button><span class="val">' + cfg.max + '</span><button type="button" data-s="max:1"' + (cfg.max >= 5 ? ' disabled' : '') + '>+</button></span></div>' +
+        '<div class="stepper"><span class="lbl">' + tx('Tur sayısı', 'Rounds') + '</span><span class="ctl"><button type="button" data-s="rounds:-5"' + (cfg.rounds <= 5 ? ' disabled' : '') + '>−</button><span class="val">' + cfg.rounds + '</span><button type="button" data-s="rounds:5"' + (cfg.rounds >= 50 ? ' disabled' : '') + '>+</button></span></div>' +
+        '<div class="seg2"><button type="button" data-p="0" class="' + (!cfg.pub ? 'on' : '') + '">' + V.ic('lock') + tx('Gizli', 'Private') + '</button><button type="button" data-p="1" class="' + (cfg.pub ? 'on' : '') + '">' + V.ic('globe') + tx('Herkese açık', 'Public') + '</button></div>' +
+        '<p class="muted" style="margin:0;font-size:14px">' + (cfg.pub ? tx('Odan "Oda ara" listesinde koduyla görünür, herkes katılabilir.', 'Your room appears in the "Find a room" list and anyone can join.') : tx('Yalnız oda kodunu verdiğin kişiler katılabilir.', 'Only people you give the room code to can join.')) + ' ' + tx(cfg.rounds + ' tur yaklaşık ' + Math.round(cfg.rounds * 0.9) + ' dakika sürer.', cfg.rounds + ' rounds take about ' + Math.round(cfg.rounds * 0.9) + ' minutes.') + '</p></div>' +
+        '<button class="primary" type="button" data-go>' + tx('Odayı kur', 'Create room') + '</button>' +
         (window.Ads ? '<p class="muted" data-left style="margin:0;text-align:center;font-size:13.5px">' + leftText() + '</p>' : '') + '</div>');
     };
     el.onclick = (e) => {
@@ -196,15 +200,15 @@
   function openFind() {
     if (LIVE) lobbyList = []; else refreshList();
     let q = '';
-    const el = V.layer('rmFind', 'Oda ara');
-    V.open(el, '<div class="v2stack"><div class="titlerow"><h2>Oda ara</h2><button class="iconbtn" type="button" data-r aria-label="Yenile">↻</button></div>' +
-      '<div class="codein"><input id="rmCode" maxlength="6" placeholder="Oda kodu" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="minibtn" type="button" data-code>Katıl</button></div>' +
-      '<p class="sub" style="font-size:14px">Arkadaşının verdiği kodu yaz ya da herkese açık bir odaya katıl.</p><div id="rmList"></div></div>');
+    const el = V.layer('rmFind', tx('Oda ara', 'Find a room'));
+    V.open(el, '<div class="v2stack"><div class="titlerow"><h2>' + tx('Oda ara', 'Find a room') + '</h2><button class="iconbtn" type="button" data-r aria-label="' + tx('Yenile', 'Refresh') + '">↻</button></div>' +
+      '<div class="codein"><input id="rmCode" maxlength="6" placeholder="' + tx('Oda kodu', 'Room code') + '" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="minibtn" type="button" data-code>' + tx('Katıl', 'Join') + '</button></div>' +
+      '<p class="sub" style="font-size:14px">' + tx('Arkadaşının verdiği kodu yaz ya da herkese açık bir odaya katıl.', 'Type the code a friend gave you, or join a public room.') + '</p><div id="rmList"></div></div>');
     const paintList = () => {
       const list = visibleRooms().filter((r) => !q || r.code.startsWith(q));
-      if (LIVE && loadingList) { $('rmList').innerHTML = '<div class="waitbox"><div class="spin"></div><span>Odalar yükleniyor…</span></div>'; return; }
-      $('rmList').innerHTML = list.length ? '<ul class="rlist">' + list.map((r) => '<li><span class="rc">' + r.code + '</span><span class="grow"><small>' + (r.n || r.players.length) + '/' + r.max + ' oyuncu · ' + r.rounds + ' tur</small></span><button class="minibtn" type="button" data-j="' + r.code + '">Katıl</button></li>').join('') + '</ul>'
-        : '<p class="empty">' + (q ? 'Bu kodla herkese açık oda yok. Kod tamamsa "Katıl"a bas.' : 'Şu an açık oda yok. Sen kur!') + '</p>';
+      if (LIVE && loadingList) { $('rmList').innerHTML = '<div class="waitbox"><div class="spin"></div><span>' + tx('Odalar yükleniyor…', 'Loading rooms…') + '</span></div>'; return; }
+      $('rmList').innerHTML = list.length ? '<ul class="rlist">' + list.map((r) => '<li><span class="rc">' + r.code + '</span><span class="grow"><small>' + (r.n || r.players.length) + '/' + r.max + ' ' + tx('oyuncu ·', 'players ·') + ' ' + r.rounds + ' ' + tx('tur', 'rounds') + '</small></span><button class="minibtn" type="button" data-j="' + r.code + '">' + tx('Katıl', 'Join') + '</button></li>').join('') + '</ul>'
+        : '<p class="empty">' + (q ? tx('Bu kodla herkese açık oda yok. Kod tamamsa "Katıl"a bas.', 'No public room has this code. If the code is complete, tap "Join".') : tx('Şu an açık oda yok. Sen kur!', 'No open rooms right now. Create one!')) + '</p>';
     };
     const inp = $('rmCode');
     inp.addEventListener('input', () => { q = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); inp.value = q; paintList(); });
@@ -212,13 +216,13 @@
       const j = e.target.closest('[data-j]'); if (j) { if (LIVE) liveJoin(j.dataset.j, j); else joinRoom(lobbyList.find((r) => r.code === j.dataset.j)); return; }
       if (e.target.closest('[data-r]')) { if (LIVE) loadList(paintList); else { refreshList(); paintList(); } return; }
       if (e.target.closest('[data-code]')) {
-        if (q.length !== 6) { toast('Oda kodu 6 karakter olmalı.'); return; }
+        if (q.length !== 6) { toast(tx('Oda kodu 6 karakter olmalı.', 'A room code has 6 characters.')); return; }
         if (LIVE) { liveJoin(q, e.target.closest('[data-code]')); return; }
         const found = lobbyList.find((r) => r.code === q);
         if (found) { joinRoom(found); return; }
         // test: arkadaşının gizli odası (bot kurar)
         const host = makeBot(new Set());
-        if (!host) { toast('Oda bulunamadı.'); return; }
+        if (!host) { toast(tx('Oda bulunamadı.', 'Room not found.')); return; }
         const r = makeRoom({ max: 4, rounds: 10, pub: false, host: host.id });
         r.code = q; r.players.push(fresh(Object.assign(host, { ready: true })));
         joinRoom(r);
@@ -231,7 +235,7 @@
   function joinRoom(r) {
     if (!r) return;
     fastForward();
-    if (hasBlocked(r)) { toast('Bu odada engellediğin biri var, katılamazsın.'); return; }
+    if (hasBlocked(r)) { toast(tx('Bu odada engellediğin biri var, katılamazsın.', 'Someone you blocked is in this room, so you can\'t join.')); return; }
     r.players.push(fresh(Object.assign(me(), { ready: false })));
     lobbyList = lobbyList.filter((x) => x !== r);
     enterLobby(r);
@@ -248,7 +252,7 @@
     R = r; R.state = 'lobby'; R.created = Date.now();
     ['rmCreate', 'rmFind', 'rmEnd'].forEach((id) => { const x = $(id); if (x) { x.onclose = null; V.close(x); } });
     stopAfter();
-    lobbyEl = V.layer('rmLobby', 'Oda');
+    lobbyEl = V.layer('rmLobby', tx('Oda', 'Room'));
     lobbyEl._parts = null;
     lobbyEl.onclose = () => { if (R && R.state === 'lobby') leaveRoom(); };
     paintLobby();
@@ -294,7 +298,7 @@
   function kick(id) {
     const p = R.players.find((x) => x.id === id); if (!p) return;
     R.players = R.players.filter((x) => x !== p);
-    toast(p.name + ' odadan çıkarıldı.');
+    toast(p.name + ' ' + tx('odadan çıkarıldı.', 'was removed from the room.'));
     paintLobby();
     later(arrive, 3000 + rnd() * 3000);
   }
@@ -306,25 +310,25 @@
     const slots = [];
     for (let i = 0; i < R.max; i++) {
       const p = R.players[i];
-      if (!p) { slots.push('<li class="wait">Oyuncu bekleniyor…</li>'); continue; }
-      const st = p.away ? '<small class="no">' + (p.id === R.host ? '👑 ' : '') + 'uygulamadan çıktı, bekleniyor</small>' : p.id === R.host ? '<small>👑 kurucu</small>' : p.ready ? '<small class="ok">✓ hazır</small>' : '<small class="no">hazır değil</small>';
-      slots.push('<li data-pid="' + esc(p.id) + '"' + (p.me ? ' data-me' : '') + (p.away ? ' class="away"' : '') + '>' + V.avatar(p.avatar, p.name) + '<span class="grow">' + esc(p.name) + (p.me && p.name !== 'Sen' ? ' (sen)' : '') + st + '</span>' +
+      if (!p) { slots.push(i === R.players.length ? '<li class="invite"><button type="button" data-share>' + V.ic('plus') + tx('Arkadaşını davet et', 'Invite a friend') + '</button></li>' : '<li class="wait">' + tx('Oyuncu bekleniyor…', 'Waiting for a player…') + '</li>'); continue; }
+      const st = p.away ? '<small class="no">' + (p.id === R.host ? V.ic('crown') : '') + tx('uygulamadan çıktı, bekleniyor', 'left the app, waiting') + '</small>' : p.id === R.host ? '<small>' + V.ic('crown') + tx('kurucu', 'host') + '</small>' : p.ready ? '<small class="ok">' + tx('✓ hazır', '✓ ready') + '</small>' : '<small class="no">' + tx('hazır değil', 'not ready') + '</small>';
+      slots.push('<li data-pid="' + esc(p.id) + '"' + (p.me ? ' data-me' : '') + (p.away ? ' class="away"' : '') + '>' + V.avatar(p.avatar, p.name) + '<span class="grow">' + esc(p.name) + (p.me && p.name !== tx('Sen', 'You') ? tx(' (sen)', ' (you)') : '') + st + '</span>' +
         '<span class="rbub" data-b="' + esc(p.id) + '"></span>' +
-        (host && !p.me ? '<button class="kick" type="button" data-kick="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' odadan çıkar">' + TRASH + '</button>' : '') + '</li>');
+        (host && !p.me ? '<button class="kick" type="button" data-kick="' + esc(p.id) + '" aria-label="' + tx(esc(p.name) + ' odadan çıkar', 'Remove ' + esc(p.name)) + '">' + TRASH + '</button>' : '') + '</li>');
     }
     // uygulamadan çıkan oyuncu 10 dk yerinde bekler ama başlatmayı durdurmaz (oyun o olmadan başlar)
     const here = R.players.filter((p) => !p.away);
     const waiting = here.filter((p) => p.id !== R.host && !p.ready).length;
     const canStart = host && here.length >= 2 && !waiting;
     // Yalnız değişen parça çizilir. Hepsi baştan çizilirse fotoğraflar yeniden yüklenir, geri sayımda (saniyede 4 kez) oyuncular titrer.
-    const head = '<div class="titlerow"><h2 class="code">' + R.code + '</h2><button class="leave" type="button" data-leave>Ayrıl</button></div>' +
-      '<div class="lobbymeta"><span>' + (R.pub ? '🌍 Herkese açık' : '🔒 Gizli') + ' · ' + R.rounds + ' tur · ' + R.players.length + '/' + R.max + ' oyuncu</span>' +
-        (R.live ? '<button class="minibtn" type="button" data-share>Davet et</button>' : '') + '</div>';
-    const foot = countdown ? '<div class="waitbox"><div class="spin"></div><b>Oyun <span data-cd></span> sn içinde başlıyor</b></div>'
-        : host ? '<button class="primary" type="button" data-start' + (canStart ? '' : ' disabled') + '>' +
-            (here.length < 2 ? (R.players.length < 2 ? 'En az 2 oyuncu gerekli' : 'Oyuncuların dönmesi bekleniyor') : waiting ? waiting + ' oyuncunun hazır olması bekleniyor' : 'Oyunu başlat (' + here.length + ' kişi)') + '</button>'
-          : '<button class="primary ' + (meP.ready ? 'resume' : '') + '" type="button" data-ready>' + (meP.ready ? '✓ Hazırsın · geri al' : 'Hazırım') + '</button>' +
-            '<p class="sub center">' + (R.await ? 'Kurucunun bekleme odasına gelmesi bekleniyor…' : meP.ready ? 'Kurucunun başlatması bekleniyor…' : 'Hazır olduğunda kurucu oyunu başlatabilir.') + '</p>';
+    const head = '<div class="titlerow"><h2 class="code">' + R.code + '</h2><button class="leave" type="button" data-leave>' + tx('Ayrıl', 'Leave') + '</button></div>' +
+      '<div class="lobbymeta"><span>' + (R.pub ? V.ic('globe') + tx('Herkese açık', 'Public') : V.ic('lock') + tx('Gizli', 'Private')) + ' · ' + R.rounds + ' ' + tx('tur ·', 'rounds ·') + ' ' + R.players.length + '/' + R.max + ' ' + tx('oyuncu', 'players') + '</span></div>';
+    const foot = countdown ? '<div class="waitbox"><div class="spin"></div><b>' + tx('Oyun <span data-cd></span> sn içinde başlıyor', 'Starting in <span data-cd></span> s') + '</b></div>'
+        : host && !canStart ? '<p class="lobbynote" role="status">' + V.ic('clock') + '<span>' +
+            (here.length < 2 ? (R.players.length < 2 ? tx('En az 2 oyuncu gerekli', 'At least 2 players needed') : tx('Oyuncuların dönmesi bekleniyor', 'Waiting for players to come back')) : waiting ? tx(waiting + ' kişi daha hazır olmalı', 'Waiting for ' + tx.n(waiting, 'player') + ' to be ready') : '') + '</span></p>'
+        : host ? '<button class="primary" type="button" data-start>' + tx('Oyunu başlat (' + here.length + ' kişi)', 'Start (' + here.length + ' players)') + '</button>'
+          : '<button class="primary ' + (meP.ready ? 'resume' : '') + '" type="button" data-ready>' + (meP.ready ? tx('✓ Hazırsın · geri al', '✓ You\'re ready · undo') : tx('Hazırım', 'I\'m ready')) + '</button>' +
+            '<p class="sub center">' + (R.await ? tx('Kurucunun bekleme odasına gelmesi bekleniyor…', 'Waiting for the host to come to the lobby…') : meP.ready ? tx('Kurucunun başlatması bekleniyor…', 'Waiting for the host to start…') : tx('Hazır olduğunda kurucu oyunu başlatabilir.', 'Once you\'re ready, the host can start the game.')) + '</p>';
     const was = lobbyEl._parts;
     if (!was || was.slots.length !== slots.length || !lobbyEl.querySelector('[data-foot]')) {
       V.open(lobbyEl, '<div class="v2stack"><div class="v2stack" data-head>' + head + '</div><ul class="plist">' + slots.join('') + '</ul>' +
@@ -364,7 +368,7 @@
     if (!R || R.state !== 'lobby' || !R.players.some((p) => p.id === id)) return;
     if (isHost() && R.live) liveKick(id, true);
     else if (isHost()) { R.players = R.players.filter((p) => p.id !== id); paintLobby(); later(arrive, 3000); }
-    else { V.close(lobbyEl); toast('Engellediğin oyuncunun odasından ayrıldın.'); }
+    else { V.close(lobbyEl); toast(tx('Engellediğin oyuncunun odasından ayrıldın.', 'You left the blocked player\'s room.')); }
   }
 
   // ---------- tepkiler ----------
@@ -412,7 +416,7 @@
       onWord: (w) => {
         if (live) send('word', { p_code: code, p_round: w.round, p_idx: w.idx, p_word: w.word, p_points: w.points, p_score: w.score });
         if (!R || R.code !== code) return;
-        mine.score = w.score; mine.round = w.round; mine.words.push({ r: w.round, i: w.idx, w: w.word, p: w.points, t: w.rarity }); paintStrip(); if (w.rarity >= 9) botWow();
+        mine.score = w.score; mine.round = w.round; mine.words.push({ r: w.round, i: w.idx, w: live ? w.word : w.shown || w.word, p: w.points, t: w.rarity }); paintStrip(); if (w.rarity >= 9) botWow();
       },
       onEnd: (res) => {
         // biten oyunun ekranı altta kalmasın: üstteki katman (bekleme, sonuç, lobi) hangi yoldan kapanırsa kapansın menü görünür
@@ -448,7 +452,7 @@
       const w = think >= limit || rnd() < missChance ? null : botWord(letter, m.word, b.skill, used);
       if (!w) {
         b.strikes++; b.streak = 0;
-        // hakları biten oyuncu odadan ayrılır (sonuncu sayılmaz, puanı kalır)
+        // canları biten oyuncu odadan ayrılır (sonuncu sayılmaz, puanı kalır)
         if (b.strikes >= C.RULES.maxStrikes) { b.done = true; b.out = true; paintStrip(); checkEnd(); return false; }
       } else {
         const t = C.rarityOf(w);
@@ -481,7 +485,7 @@
     if (R && R.state === 'bg') finish();
   }
 
-  // canlı şerit: yalnız oyunda kalanlar (hakları bitenler şeritten çıkar)
+  // canlı şerit: yalnız oyunda kalanlar (canları bitenler şeritten çıkar)
   function paintStrip() {
     if (!R) return;
     const lane = strip.firstElementChild;
@@ -508,7 +512,7 @@
     return ps;
   }
 
-  // ---------- 6) Sen bitirdin ya da hakların bitti ----------
+  // ---------- 6) Sen bitirdin ya da canların bitti ----------
   let waitEl = null;
   function userDone() {
     if (!R) return;
@@ -516,14 +520,14 @@
     if (!R.live && R.players.every((p) => p.done)) { finish(); return; }
     clearAll();
     if (mine.out || mine.left) {
-      // hakların bitti ya da odadan ayrıldın: oda arka planda sürer, sonuç bildirimlere düşer
+      // canların bitti ya da odadan ayrıldın: oda arka planda sürer, sonuç bildirimlere düşer
       R.state = 'bg'; speed = 4;
       strip.hidden = true; document.body.classList.remove('inroom');
       G.toMenu();
-      toast((mine.out ? 'Hakların bitti, odadan ayrıldın.' : 'Odadan ayrıldın.') + ' Oda bitince sonucun 🔔 bildirimlere gelecek.');
+      toast((mine.out ? tx('Hakların bitti, odadan ayrıldın.', 'You ran out of lives and left the room.') : tx('Odadan ayrıldın.', 'You left the room.')) + ' ' + tx('Oda bitince sonucun bildirimlere gelecek.', 'Your result will arrive in notifications when the room ends.'));
     } else {
       R.state = 'wait'; speed = 6;
-      waitEl = V.layer('rmWait', 'Bekleniyor');
+      waitEl = V.layer('rmWait', tx('Bekleniyor', 'Waiting'));
       paintWait();
     }
     R.players.filter((p) => p.bot && !p.done).forEach((b) => later(() => botLetter(b), 300));
@@ -531,15 +535,15 @@
   function paintWait() {
     if (!waitEl || !R) return;
     const ps = ranked();
-    V.open(waitEl, '<div class="v2stack"><h2>Bitirdin!</h2>' +
-      '<div class="waitbox"><div class="spin"></div><span>Diğer oyuncular bitiriyor…</span></div>' +
-      '<button class="primary" type="button" data-leave>Ana menüye git</button><p class="sub center" style="font-size:14px;margin-top:-4px">Beklemek zorunda değilsin: oda bitince sonucun 🔔 bildirim olarak gelir, Harf Odası → Geçmiş oyunlar\'da da durur.</p>' +
+    V.open(waitEl, '<div class="v2stack"><h2>' + tx('Bitirdin!', 'You finished!') + '</h2>' +
+      '<div class="waitbox"><div class="spin"></div><span>' + tx('Diğer oyuncular bitiriyor…', 'The others are finishing…') + '</span></div>' +
+      '<button class="primary" type="button" data-leave>' + tx('Ana menüye git', 'Go to main menu') + '</button><p class="sub center" style="font-size:14px;margin-top:-4px">' + tx('Beklemek zorunda değilsin: oda bitince sonucun bildirim olarak gelir, Harf Odası → Geçmiş oyunlar\'da da durur.', 'You don\'t have to wait: your result arrives as a notification when the room ends, and stays in Letter Room → Past games.') + '</p>' +
       '<ol class="standings">' + ps.map((p) => '<li class="' + (p.me ? 'me' : '') + '"><span>' + p.rank + '.</span>' + V.avatar(p.avatar, p.name, 'sm') + '<span class="grow">' + esc(p.name) +
-        '<small style="display:block;font-size:12px;opacity:.6">' + (p.out ? 'ayrıldı' : p.done ? 'bitirdi' : 'tur ' + Math.min(R.rounds, p.round + 1) + '/' + R.rounds) + '</small></span><b>' + fmt(p.score) + '</b></li>').join('') + '</ol>' +
+        '<small>' + (p.out ? tx('ayrıldı', 'left') : p.done ? tx('bitirdi', 'finished') : tx('tur ', 'round ') + Math.min(R.rounds, p.round + 1) + '/' + R.rounds) + '</small></span><b>' + fmt(p.score) + '</b></li>').join('') + '</ol>' +
       '<div class="reacts">' + REACTS.map((x) => '<button type="button" data-re="' + x + '">' + x + '</button>').join('') + '</div></div>');
     waitEl.onclick = (e) => {
       if (e.target.closest('[data-leave]')) { goBackground(); return; }
-      const re = e.target.closest('[data-re]'); if (re) { toast(re.dataset.re + ' gönderildi'); if (R && R.live) call('react', { p_code: R.code, p_emoji: re.dataset.re }).catch(() => {}); else botReply(); }
+      const re = e.target.closest('[data-re]'); if (re) { toast(re.dataset.re + ' ' + tx('gönderildi', 'sent')); if (R && R.live) call('react', { p_code: R.code, p_emoji: re.dataset.re }).catch(() => {}); else botReply(); }
     };
     waitEl.onclose = () => { if (R && R.state === 'wait') goBackground(true); };
   }
@@ -550,7 +554,7 @@
     const w = waitEl; waitEl = null;
     if (w && !closed) { w.onclose = null; V.close(w); }
     G.toMenu();
-    toast('Oda bitince sonucun 🔔 bildirimlere gelecek.');
+    toast(tx('Oda bitince sonucun bildirimlere gelecek.', 'Your result will arrive in notifications when the room ends.'));
   }
   function checkEnd() {
     if (!R) return;
@@ -561,7 +565,7 @@
   // ---------- 7) Sonuç ----------
   /** Osman'ın kuralı: 2 kişi → [gümüş] · 3 kişi → [gümüş, bronz] · 4-5 kişi → [altın, gümüş, bronz]. Sonuncu almaz. */
   function medalsFor(n) { const all = ['gold', 'silver', 'bronze']; const from = n >= 4 ? 0 : 1; return all.slice(from, from + Math.min(3, n - 1)); }
-  const MNAME = { gold: 'Altın', silver: 'Gümüş', bronze: 'Bronz' };
+  const MNAME = { gold: tx('Altın', 'Gold'), silver: tx('Gümüş', 'Silver'), bronze: tx('Bronz', 'Bronze') };
   function finish() {
     if (!R || R.state === 'end') return;
     clearAll();
@@ -586,10 +590,10 @@
     G.ev('room_end', { code: R.code, n, rounds: R.rounds, rank: mine.rank, score: mine.score, medal: mine.medal || '', out: mine.out, bots: true });
     const entry = saveHistory(R, ps, medals, farm);
     V.Notifs.add(mine.medal
-      ? { icon: MEDALS[mine.medal], title: MNAME[mine.medal] + ' Füzyon rozeti kazandın!', text: R.code + ' odasında ' + mine.rank + '. oldun · ' + fmt(mine.score) + ' puan' + (mine.out ? ' (hakların bitmişti, puanın yetti)' : ''), room: entry.id }
-      : { icon: '🏁', title: R.code + ' odası bitti', text: n + ' kişi içinde ' + mine.rank + '. oldun · ' + fmt(mine.score) + ' puan', room: entry.id });
+      ? { icon: MEDALS[mine.medal], title: MNAME[mine.medal] + ' ' + tx('Füzyon rozeti kazandın!', 'Fusion badge won!'), text: tx(R.code + ' odasında ' + mine.rank + '. oldun · ' + fmt(mine.score) + ' puan' + (mine.out ? ' (canların bitmişti, puanın yetti)' : ''), 'You finished ' + nth(mine.rank) + ' in room ' + R.code + ' · ' + tx.n(mine.score, 'point') + (mine.out ? ' (you were out of lives, but your score was enough)' : '')), room: entry.id }
+      : { icon: '🏁', title: tx(R.code + ' odası bitti', 'Room ' + R.code + ' is over'), text: tx(n + ' kişi içinde ' + mine.rank + '. oldun · ' + fmt(mine.score) + ' puan', 'You finished ' + nth(mine.rank) + ' of ' + n + ' · ' + tx.n(mine.score, 'point')), room: entry.id });
     R = null;
-    if (bg) { toast((mine.medal ? MEDALS[mine.medal] + ' Rozet kazandın! ' : '🏁 ' + entry.code + ' odası bitti. ') + 'Sonuç 🔔 bildirimlerde.'); return; }
+    if (bg) { toast((mine.medal ? tx(MNAME[mine.medal] + ' rozet kazandın!', MNAME[mine.medal] + ' badge won!') + ' ' : tx(entry.code + ' odası bitti. ', 'Room ' + entry.code + ' is over. ')) + tx('Sonuç bildirimlerde.', 'The result is in notifications.')); return; }
     showResult(entry, true);
     later(() => { const bots = ps.filter((p) => p.bot && !p.out); if (bots.length) react(pick(bots), 'GG'); }, 1500);
   }
@@ -611,21 +615,21 @@
     return e;
   }
   const avOf = (p) => (p.me ? G.myAvatar(G.Account.get()) || '' : p.avatar || '');
-  const whenOf = (t) => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const whenOf = (t) => new Date(t).toLocaleString(window.Dil.loc, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   function openHistory() {
     const all = history();
     let shown = 0;
-    const el = V.layer('rmHist', 'Geçmiş oyunlar');
-    V.open(el, '<div class="v2stack"><h2>Geçmiş oyunlar</h2>' +
-      (all.length ? '<p class="sub">' + all.length + ' oda · en yenisi üstte. Ayrıntı için odaya dokun.</p><ul class="hlist" id="hList"></ul><button class="secondary" type="button" id="hMore">Daha fazla göster</button>'
-        : '<p class="empty">Henüz bitmiş bir Harf Odası oyunun yok. Oynadığın her oda buraya düşer.</p>') + '</div>');
+    const el = V.layer('rmHist', tx('Geçmiş oyunlar', 'Past games'));
+    V.open(el, '<div class="v2stack"><h2>' + tx('Geçmiş oyunlar', 'Past games') + '</h2>' +
+      (all.length ? '<p class="sub">' + tx(all.length + ' oda · en yenisi üstte. Ayrıntı için odaya dokun.', tx.n(all.length, 'room') + ' · newest first. Tap a room for details.') + '</p><ul class="hlist" id="hList"></ul><button class="secondary" type="button" id="hMore">' + tx('Daha fazla göster', 'Show more') + '</button>'
+        : V.emptyBox('clock', tx('Henüz bitmiş bir Harf Odası oyunun yok. Oynadığın her oda buraya düşer.', 'You haven\'t finished a Letter Room game yet. Every room you play shows up here.'), tx('Oda kur', 'Create room'))) + '</div>');
     const list = $('hList'), more = $('hMore');
     const page = () => {
       const part = all.slice(shown, shown + 10);
       list.insertAdjacentHTML('beforeend', part.map((e) => {
         const m = e.ps.find((p) => p.me) || {};
-        return '<li data-h="' + esc(e.id) + '"><span class="hmed">' + (m.medal ? MEDALS[m.medal] : m.rank + '.') + '</span><span class="grow"><b>' + esc(e.code) + '</b>' +
-          '<small>' + whenOf(e.t) + ' · ' + e.n + ' kişi · ' + e.rounds + ' tur</small></span><span class="hsc"><b>' + fmt(m.score || 0) + '</b><small>' + m.rank + '/' + e.n + '</small></span></li>';
+        return '<li data-h="' + esc(e.id) + '"><span class="hmed">' + (m.medal ? V.coin(m.medal) : V.ic('flag')) + '</span><span class="grow"><b>' + esc(e.code) + '</b>' +
+          '<small>' + whenOf(e.t) + ' · ' + e.n + ' ' + tx('kişi ·', 'players ·') + ' ' + e.rounds + ' ' + tx('tur', 'rounds') + '</small></span><span class="hsc"><b>' + fmt(m.score || 0) + '</b><small>' + tx(m.rank + '. oldun', 'finished ' + nth(m.rank)) + '</small></span></li>';
       }).join(''));
       shown += part.length;
       if (more) more.hidden = shown >= all.length;
@@ -636,7 +640,7 @@
       // sona yaklaşınca kendiliğinden 10 tane daha
       el.addEventListener('scroll', () => { if (shown < all.length && el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 60) page(); }, { passive: true });
     }
-    el.onclick = (ev) => { const li = ev.target.closest('[data-h]'); if (li) openHistoryItem(li.dataset.h); };
+    el.onclick = (ev) => { if (ev.target.closest('[data-empty]')) { V.close(el); if (LIVE && !uid()) openHome(); else openCreate(); return; } const li = ev.target.closest('[data-h]'); if (li) openHistoryItem(li.dataset.h); };
   }
   // opts.home: bildirimden açıldıysa Geri doğrudan Füzyonla ekranına döner
   function openHistoryItem(id, opts) {
@@ -644,11 +648,11 @@
     if (!e && LIVE && uid() && /^[A-Z0-9]{6}$/.test(id)) {
       // uygulama kapalıyken biten oda: sonucu sunucudan al
       call('state', { p_code: id, p_since: 0 }).then((s) => {
-        if (s && s.room && s.room.state === 'end') { recordLive(s); openHistoryItem(id, opts); } else toast('Bu oda kaydı bulunamadı.');
-      }).catch(() => toast('Oda sonucu yüklenemedi. İnternetini kontrol et.'));
+        if (s && s.room && s.room.state === 'end') { recordLive(s); openHistoryItem(id, opts); } else toast(tx('Bu oda kaydı bulunamadı.', 'This room record was not found.'));
+      }).catch(() => toast(tx('Oda sonucu yüklenemedi. İnternetini kontrol et.', 'The room result could not be loaded. Check your internet connection.')));
       return;
     }
-    if (!e) { toast('Bu oda kaydı bulunamadı.'); return; }
+    if (!e) { toast(tx('Bu oda kaydı bulunamadı.', 'This room record was not found.')); return; }
     showResult(e, false);
     if (opts && opts.home) { const el = document.getElementById('rmHistItem'); if (el) el.onclose = () => { V.closeAll(); G.toMenu(); }; }
   }
@@ -657,24 +661,26 @@
     const mine = ps.find((p) => p.me) || {};
     const top = [ps[1], ps[0], ps[2]];
     if (live && mine.rank === 1 && mine.score && ps.length > 1 && window.Services && window.Services.noteMood) window.Services.noteMood(true);   // 2.0.4: puanlama sorusu
-    const podium = '<div class="podium">' + top.map((p, i) => p ? '<div class="p p' + [2, 1, 3][i] + '">' + V.avatar(p.avatar, p.name) + '<span>' + esc(p.name) + '</span><span class="sc">' + fmt(p.score) + '</span><div class="stand">' + (p.medal ? MEDALS[p.medal] : p.rank) + '</div></div>' : '<div></div>').join('') + '</div>';
-    const head = mine.medal ? MEDALS[mine.medal] + ' ' + MNAME[mine.medal] + ' rozet kazandın!' : !mine.score ? 'Oda bitti' : mine.rank === 1 ? 'Birincisin!' : mine.rank + '. oldun';
-    const el = V.layer(live ? 'rmEnd' : 'rmHistItem', live ? 'Oda sonucu' : e.code);
+    const podium = '<div class="podium">' + top.map((p, i) => p ? '<div class="p p' + [2, 1, 3][i] + '">' + V.avatar(p.avatar, p.name) + '<span>' + esc(p.name) + '</span><span class="sc">' + fmt(p.score) + '</span><div class="stand r' + p.rank + '">' + p.rank + '</div></div>' : '<div></div>').join('') + '</div>';
+    const head = !mine.score ? tx('Oda bitti', 'Room over') : mine.rank === 1 ? tx('Birincisin!', 'You came first!') : tx(mine.rank + '. oldun', 'You finished ' + nth(mine.rank));
+    const el = V.layer(live ? 'rmEnd' : 'rmHistItem', live ? tx('Oda sonucu', 'Room result') : e.code);
     if (live) el.onclose = () => { leaveAfter(); G.toMenu(); };
     V.open(el, '<div class="v2stack"><h2>' + head + '</h2>' +
-      '<p class="sub">' + esc(e.code) + ' · ' + whenOf(e.t) + ' · ' + e.n + ' kişi · ' + e.rounds + ' tur' + (e.farm ? '<br><b>Aynı kişilerle o gün 3 odadan fazla oynandığı için rozet verilmedi.</b>' : '') + '</p>' +
+      '<p class="sub">' + esc(e.code) + ' · ' + whenOf(e.t) + ' · ' + e.n + ' ' + tx('kişi ·', 'players ·') + ' ' + e.rounds + ' ' + tx('tur', 'rounds') + (e.farm ? '<br><b>' + tx('Aynı kişilerle o gün 3 odadan fazla oynandığı için rozet verilmedi.', 'No badges, because more than 3 rooms were played with the same people that day.') + '</b>' : '') + '</p>' +
+      // 2.0.4: sıra ile rozet ayrı. 2-3 kişilik odada birinci gümüş alır; kürsüde "2" yazan madalya kafa karıştırıyordu.
+      (mine.medal ? '<div class="badgewon">' + V.coin(mine.medal) + '<span><b>' + tx(MNAME[mine.medal] + ' rozet kazandın', MNAME[mine.medal] + ' badge won') + '</b>' + (mine.rank === 1 && mine.medal !== 'gold' ? '<small>' + tx('Altın rozet için odada en az 4 kişi olmalı.', 'Gold badges need at least 4 players in the room.') + '</small>' : '') + '</span></div>' : '') +
       podium +
-      '<ol class="standings">' + ps.map((p) => '<li class="' + (p.me ? 'me' : '') + '"><span>' + p.rank + '.</span>' + V.avatar(p.avatar, p.name, 'sm') + '<span class="grow">' + esc(p.name) + (p.me && p.name !== 'Sen' ? ' (sen)' : '') +
-        (p.out ? '<small style="display:block;font-size:12px;opacity:.6">hakları bitti</small>' : '') + '</span><b>' + fmt(p.score) + '</b><span class="md">' + (p.medal ? MEDALS[p.medal] : '') + '</span></li>').join('') + '</ol>' +
-      (live ? '<p class="testnote">+' + fmt(mine.score) + ' puan toplam puanına eklendi.</p>' +
+      '<ol class="standings">' + ps.map((p) => '<li class="' + (p.me ? 'me' : '') + '"><span>' + p.rank + '.</span>' + V.avatar(p.avatar, p.name, 'sm') + '<span class="grow">' + esc(p.name) + (p.me && p.name !== tx('Sen', 'You') ? tx(' (sen)', ' (you)') : '') +
+        (p.medal || p.out ? '<small>' + [p.medal ? tx(MNAME[p.medal] + ' rozet', MNAME[p.medal] + ' badge') : '', p.out ? tx('canları bitti', 'out of lives') : ''].filter(Boolean).join(' · ') + '</small>' : '') + '</span><b>' + fmt(p.score) + '</b></li>').join('') + '</ol>' +
+      (live ? '<p class="testnote">' + tx('+' + fmt(mine.score) + ' puan toplam puanına eklendi.', tx.n(mine.score, 'point') + ' added to your total.') + '</p>' +
         '<div class="reacts">' + REACTS.map((x) => '<button type="button" data-re="' + x + '">' + x + '</button>').join('') + '</div>' +
-        '<div class="v2btnrow"><button class="primary" type="button" data-again>Tekrar oyna</button><button class="secondary" type="button" data-menu>Ana menü</button></div>' +
-        (LIVE ? '<p class="sub center" data-after style="font-size:14px" aria-live="polite">Tekrar oyna\'ya basanlar aynı bekleme odasında buluşur.</p>' : '') : '') +
-      '<h3>Kim ne yazdı?</h3><div class="cmp">' + compare(ps, e) + '</div></div>');
+        '<div class="v2btnrow"><button class="primary" type="button" data-again>' + tx('Tekrar oyna', 'Play again') + '</button><button class="secondary" type="button" data-menu>' + tx('Ana menü', 'Main menu') + '</button></div>' +
+        (LIVE ? '<p class="sub center" data-after style="font-size:14px" aria-live="polite">' + tx('Tekrar oyna\'ya basanlar aynı bekleme odasında buluşur.', 'Everyone who taps Play again meets in the same lobby.') + '</p>' : '') : '') +
+      '<h3>' + tx('Kim ne yazdı?', 'Who typed what?') + '</h3><div class="cmp">' + compare(ps, e) + '</div></div>');
     el.onclick = (ev) => {
       const ag = ev.target.closest('[data-again]'); if (ag) { again(e, ag); return; }
       if (ev.target.closest('[data-menu]')) { V.close(el); return; }
-      const re = ev.target.closest('[data-re]'); if (re) { toast(re.dataset.re + ' gönderildi'); }
+      const re = ev.target.closest('[data-re]'); if (re) { toast(re.dataset.re + ' ' + tx('gönderildi', 'sent')); }
     };
     if (live && LIVE) watchAfter(e.code);
   }
@@ -699,14 +705,14 @@
     const b = el.querySelector('[data-again]'), t = el.querySelector('[data-after]');
     if (!b || !t) return;
     if (!b.classList.contains('busy')) b.disabled = !s.open;
-    t.textContent = s.next === 'play' ? 'Yeni oyun sensiz başladı.'
-      : !s.open ? 'Kurucu ana menüye döndü, bu odayla tekrar oynanamaz.'
-      : s.n ? s.n + ' kişi bekleme odasında seni bekliyor.'
-      : s.host ? 'Kurucu sensin: ana menüye dönersen diğerleri bu odayla tekrar oynayamaz.'
-      : 'Tekrar oyna\'ya basanlar aynı bekleme odasında buluşur.';
+    t.textContent = s.next === 'play' ? tx('Yeni oyun sensiz başladı.', 'The new game started without you.')
+      : !s.open ? tx('Kurucu ana menüye döndü, bu odayla tekrar oynanamaz.', 'The host went back to the main menu, so this room can\'t play again.')
+      : s.n ? tx(s.n + ' kişi bekleme odasında seni bekliyor.', tx.n(s.n, 'player') + ' waiting for you in the lobby.')
+      : s.host ? tx('Kurucu sensin: ana menüye dönersen diğerleri bu odayla tekrar oynayamaz.', 'You are the host: if you go back to the main menu, the others can\'t play again in this room.')
+      : tx('Tekrar oyna\'ya basanlar aynı bekleme odasında buluşur.', 'Everyone who taps Play again meets in the same lobby.');
   }
   function compare(ps, e) {
-    if (!ps.some((p) => p.w)) return '<p class="empty">Bu eski odanın kelimeleri saklanmadı (yalnız son ' + H_WORDS + ' odanın kelimeleri tutulur).</p>';
+    if (!ps.some((p) => p.w)) return '<p class="empty">' + tx('Bu eski odanın kelimeleri saklanmadı (yalnız son ' + H_WORDS + ' odanın kelimeleri tutulur).', 'The words of this older room were not kept (only the last ' + H_WORDS + ' rooms keep them).') + '</p>';
     const played = Math.max(...ps.map((p) => Math.max(-1, ...(p.w || []).map((w) => w[0])))) + 1;
     const out = [];
     for (let r = 0; r < Math.min(played, e.rounds); r++) {
@@ -716,9 +722,9 @@
         const best = Math.max(0, ...cells.map((c) => (c ? c[3] : 0)));
         return '<tr><td class="l">' + esc(C.upper(l)) + '</td>' + cells.map((c) => c ? '<td class="' + (c[3] === best ? 'star' : '') + '">' + esc(c[2]) + ' <small>' + c[3] + '</small></td>' : '<td class="none">—</td>').join('') + '</tr>';
       }).join('');
-      out.push('<details class="rw"' + (r === 0 ? ' open' : '') + '><summary class="mw">' + (r + 1) + '. tur · ' + esc(C.upper(main)) + '</summary><table><tr><th></th>' + ps.map((p) => '<th>' + esc(p.me ? 'Sen' : p.name) + '</th>').join('') + '</tr>' + rows + '</table></details>');
+      out.push('<details class="rw"' + (r === 0 ? ' open' : '') + '><summary class="mw">' + tx((r + 1) + '. tur', 'Round ' + (r + 1)) + ' · ' + esc(C.upper(main)) + '</summary><table><tr><th></th>' + ps.map((p) => '<th>' + esc(p.me ? tx('Sen', 'You') : p.name) + '</th>').join('') + '</tr>' + rows + '</table></details>');
     }
-    return out.join('') || '<p class="empty">Kelime yok.</p>';
+    return out.join('') || '<p class="empty">' + tx('Kelime yok.', 'No words.') + '</p>';
   }
   function again(e, btn) {
     if (LIVE) { liveAgain(e, btn); return; }
@@ -740,18 +746,19 @@
   const uid = () => (O && O.user() ? O.user().id : null);
   const call = (fn, args) => O.room(fn, args);
   const ERR = {
-    yok: 'Bu kodla açık oda bulunamadı.', dolu: 'Oda dolu.', basladi: 'Bu odada oyun başladı.', atildi: 'Bu odadan çıkarıldın, tekrar giremezsin.',
-    az: 'En az 2 oyuncu gerekli.', hazir: 'Herkes hazır olmadan başlatılamaz.'
+    yok: tx('Bu kodla açık oda bulunamadı.', 'No open room with this code.'), dolu: tx('Oda dolu.', 'The room is full.'), basladi: tx('Bu odada oyun başladı.', 'The game in this room has started.'), atildi: tx('Bu odadan çıkarıldın, tekrar giremezsin.', 'You were removed from this room and can\'t rejoin.'),
+    az: tx('En az 2 oyuncu gerekli.', 'At least 2 players are needed.'), hazir: tx('Herkes hazır olmadan başlatılamaz.', 'It can\'t start until everyone is ready.')
   };
   const ERR_AGAIN = {
-    kurucu: 'Kurucu ana menüye döndü, bu odayla tekrar oynanamaz.', basladi: 'Yeni oyun sensiz başladı.', dolu: 'Oda dolu.',
-    atildi: 'Bu odadan çıkarıldın, tekrar giremezsin.', yok: 'Bu oda artık açık değil. Yeni bir oda kurabilirsin.'
+    kurucu: tx('Kurucu ana menüye döndü, bu odayla tekrar oynanamaz.', 'The host went back to the main menu, so this room can\'t play again.'), basladi: tx('Yeni oyun sensiz başladı.', 'The new game started without you.'), dolu: tx('Oda dolu.', 'The room is full.'),
+    atildi: tx('Bu odadan çıkarıldın, tekrar giremezsin.', 'You were removed from this room and can\'t rejoin.'), yok: tx('Bu oda artık açık değil. Yeni bir oda kurabilirsin.', 'This room is no longer open. You can create a new one.'),
+    dil: tx('Bu oda İngilizce oynanıyor.', 'This room is played in Turkish.')
   };
-  const GONE = { host: 'Kurucu ana menüye döndü, bekleme odası kapandı.', kicked: 'Kurucu seni odadan çıkardı.', closed: 'Oda kapandı.', dropped: 'Uzun süre dönmediğin için odadan çıktın.' };
+  const GONE = { host: tx('Kurucu ana menüye döndü, bekleme odası kapandı.', 'The host went back to the main menu and the lobby closed.'), kicked: tx('Kurucu seni odadan çıkardı.', 'The host removed you from the room.'), closed: tx('Oda kapandı.', 'The room closed.'), dropped: tx('Uzun süre dönmediğin için odadan çıktın.', 'You were away too long and left the room.') };
   function netErr(e) {
     const m = (e && e.message) || '';
-    toast(/signin/.test(m) ? 'Oturumun sona erdi, tekrar giriş yap.' : /oda siniri/.test(m) ? 'Bugün çok oda kurdun, yarın tekrar dene.'
-      : /kisitli/.test(m) ? 'Hesabın kısıtlandı.' : 'Bağlantı kurulamadı. İnternetini kontrol et.');
+    toast(/signin/.test(m) ? tx('Oturumun sona erdi, tekrar giriş yap.', 'Your session has ended. Please sign in again.') : /oda siniri/.test(m) ? tx('Bugün çok oda kurdun, yarın tekrar dene.', 'You created a lot of rooms today. Try again tomorrow.')
+      : /kisitli/.test(m) ? tx('Hesabın kısıtlandı.', 'Your account has been restricted.') : tx('Bağlantı kurulamadı. İnternetini kontrol et.', 'Could not connect. Check your internet connection.'));
   }
   const busy = (btn, on) => { if (btn) { btn.disabled = on; btn.classList.toggle('busy', on); } };
   let pollT = null, cdT = null, since = 0, skew = 0, queue = Promise.resolve(), loadingList = false;
@@ -812,7 +819,7 @@
       // engellediğin biri odaya girdiyse: kurucuysan çıkar, değilsen sen ayrıl
       const bad = R.players.find((p) => !p.me && blocked(p.id));
       if (bad && isHost()) liveKick(bad.id, true);
-      else if (bad) { V.close(lobbyEl); toast('Engellediğin bir oyuncu odaya girdi, odadan ayrıldın.'); return; }
+      else if (bad) { V.close(lobbyEl); toast(tx('Engellediğin bir oyuncu odaya girdi, odadan ayrıldın.', 'A player you blocked joined, so you left the room.')); return; }
       // lobi yalnız değişince çizilir (yoksa ekrandaki tepki baloncukları silinir)
       const sig = JSON.stringify([R.host, R.await, R.max, R.players.map((p) => [p.id, p.ready, p.name, p.avatar, p.away])]);
       if (R.sstate === 'play') liveCountdown(); else if (sig !== R.sig) paintLobby();
@@ -885,7 +892,8 @@
     busy(btn, true);
     try {
       const j = await call('join', { p_code: code });
-      if (j && j.error) toast(ERR[j.error] || ERR.yok);
+      if (j && j.error === 'dil') toast(tx('Bu oda İngilizce oynanıyor, giremezsin.', 'This room is played in Turkish, so you can\'t join it.'));
+      else if (j && j.error) toast(ERR[j.error] || ERR.yok);
       else await liveEnter(j.code);
     } catch (e) { netErr(e); } finally { busy(btn, false); }
   }
@@ -903,16 +911,16 @@
     try {
       const l = await call('list', {});
       const ok = (l || []).filter((r) => !(r.ids || []).some((id) => blocked(id)));
-      if (!ok.length) { toast('Şu an açık oda yok. Bir oda kur, kodunu arkadaşlarına gönder!'); return; }
+      if (!ok.length) { toast(tx('Şu an açık oda yok. Bir oda kur, kodunu arkadaşlarına gönder!', 'No open rooms right now. Create one and send the code to your friends!')); return; }
       const j = await call('join', { p_code: pick(ok).code });
-      if (j && j.error) toast('Oda doldu, bir daha dene.'); else await liveEnter(j.code);
+      if (j && j.error) toast(tx('Oda doldu, bir daha dene.', 'The room filled up, try again.')); else await liveEnter(j.code);
     } catch (e) { netErr(e); } finally { busy(btn, false); }
   }
   async function liveStart(btn) {
     busy(btn, true);
     try {
       const j = await call('start', { p_code: R.code });
-      if (j && j.error) { toast(ERR[j.error] || 'Başlatılamadı.'); return; }
+      if (j && j.error) { toast(ERR[j.error] || tx('Başlatılamadı.', 'Could not start.')); return; }
       R.sstate = 'play'; R.start = j.start;
       liveCountdown();
       poll();
@@ -922,7 +930,7 @@
     const p = R.players.find((x) => x.id === id);
     R.players = R.players.filter((x) => x.id !== id);
     paintLobby();
-    if (p && !quiet) toast(p.name + ' odadan çıkarıldı.');
+    if (p && !quiet) toast(p.name + ' ' + tx('odadan çıkarıldı.', 'was removed from the room.'));
     call('kick', { p_code: R.code, p_user: id }).catch(netErr);
   }
   function shareCode() {
@@ -946,13 +954,13 @@
     const mine = ps.find((p) => p.me);
     if (!mine) return null;
     const n = ps.length;
-    if (mine.medal) M.addBadge(mine.medal);
+    if (mine.medal) { M.addBadge(mine.medal); if (window.Coin) window.Coin.badge(mine.medal); }
     const room = { code, rounds: s.room.rounds, mains: s.room.mains };
     const entry = saveHistory(room, ps, medalsFor(n), !!s.room.farm, code);
     G.ev('room_end', { code, n, rounds: s.room.rounds, rank: mine.rank, score: mine.score, medal: mine.medal || '', out: mine.out, bots: false });
     V.Notifs.add(mine.medal
-      ? { icon: MEDALS[mine.medal], title: MNAME[mine.medal] + ' Füzyon rozeti kazandın!', text: code + ' odasında ' + mine.rank + '. oldun · ' + fmt(mine.score) + ' puan' + (mine.out ? ' (hakların bitmişti, puanın yetti)' : ''), room: code }
-      : { icon: '🏁', title: code + ' odası bitti', text: n + ' kişi içinde ' + mine.rank + '. oldun · ' + fmt(mine.score) + ' puan', room: code });
+      ? { icon: MEDALS[mine.medal], title: MNAME[mine.medal] + ' ' + tx('Füzyon rozeti kazandın!', 'Fusion badge won!'), text: tx(code + ' odasında ' + mine.rank + '. oldun · ' + fmt(mine.score) + ' puan' + (mine.out ? ' (canların bitmişti, puanın yetti)' : ''), 'You finished ' + nth(mine.rank) + ' in room ' + code + ' · ' + tx.n(mine.score, 'point') + (mine.out ? ' (you were out of lives, but your score was enough)' : '')), room: code }
+      : { icon: '🏁', title: tx(code + ' odası bitti', 'Room ' + code + ' is over'), text: tx(n + ' kişi içinde ' + mine.rank + '. oldun · ' + fmt(mine.score) + ' puan', 'You finished ' + nth(mine.rank) + ' of ' + n + ' · ' + tx.n(mine.score, 'point')), room: code });
     return { entry, mine, ps };
   }
   function finishLive(s) {
@@ -966,7 +974,7 @@
     const rec = recordLive(s);
     R = null;
     if (!rec) return;
-    if (bg || inLobby) { toast((rec.mine.medal ? MEDALS[rec.mine.medal] + ' Rozet kazandın! ' : '🏁 ' + rec.entry.code + ' odası bitti. ') + 'Sonuç 🔔 bildirimlerde.'); return; }
+    if (bg || inLobby) { toast((rec.mine.medal ? tx(MNAME[rec.mine.medal] + ' rozet kazandın!', MNAME[rec.mine.medal] + ' badge won!') + ' ' : tx(rec.entry.code + ' odası bitti. ', 'Room ' + rec.entry.code + ' is over. ')) + tx('Sonuç bildirimlerde.', 'The result is in notifications.')); return; }
     showResult(rec.entry, true);
   }
   // uygulama kapanırken süren odalar: bittiyse geçmişe yaz; bekleme odasıysa (sunucu 10 dk yer tutar) geri dön;
@@ -986,9 +994,10 @@
         else if (s.room.state === 'closed') forget(x.code);
         else {
           const me = s.players.find((p) => p.id === uid());
-          if (s.room.state === 'lobby') {
+          if (s.room.state === 'lobby' && (s.room.lang || 'tr') !== Dil.lang) { call('leave', { p_code: x.code }).catch(() => {}); forget(x.code); }   // bu arada dil değiştirildi
+          else if (s.room.state === 'lobby') {
             // oyun sırasında ekranı değiştirme: oda beklemede kalır, Harf Odası'na girince açılır
-            if (me && !R && !wantCode && !G.playing()) { await liveEnter(x.code).then(() => toast('Odana geri döndün.')).catch(() => {}); }
+            if (me && !R && !wantCode && !G.playing()) { await liveEnter(x.code).then(() => toast(tx('Odana geri döndün.', 'You\'re back in your room.'))).catch(() => {}); }
           } else if (me && !me.done) call('leave', { p_code: x.code }).catch(() => {});
         }
       }
@@ -997,14 +1006,18 @@
   // Paylaşılan oda bağlantısı (indir.html → app.harfuzyon.oyun://oda?kod=ABC123)
   let wantCode = '', lastLink = '';
   function openLink(url) {
+    // 2.1: düello ve davet bağlantıları (js/duello.js, js/davet.js)
+    const l = window.Paylas ? window.Paylas.from(url) : null;
+    if (l && l.kind === 'duello') { if (window.Duello) window.Duello.join(l.code); return; }
+    if (l && l.kind === 'davet') { if (window.Davet) window.Davet.take(l.code); return; }
     const code = window.Paylas ? window.Paylas.roomFrom(url) : '';
     if (!code || !LIVE) return;
     if (R && R.code === code) return;
-    if (G.playing() || (R && R.state !== 'lobby')) { toast('Oyunun bitince Harf Odası → Oda ara\'ya şu kodu yaz: ' + code); return; }
+    if (G.playing() || (R && R.state !== 'lobby')) { toast(tx('Oyunun bitince Harf Odası → Oda ara\'ya şu kodu yaz:', 'When your game ends, open Letter Room → Find a room and type this code:') + ' ' + code); return; }
     wantCode = code;
     V.closeAll();
     openHome();
-    if (!uid()) toast(code + ' odasına girmek için giriş yap.');
+    if (!uid()) toast(tx(code + ' odasına girmek için giriş yap.', 'Sign in to join room ' + code + '.'));
   }
   if (LIVE) {
     const app = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
